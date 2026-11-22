@@ -1,0 +1,312 @@
+# Stage 1 guide: hardware spike
+
+Goal: GPi Case 2W + Pi Zero 2 W boots, shows a 640×480 screen, plays audio, reads buttons, and the power switch shuts down safely.
+
+Rules while following this guide:
+
+- Do one part at a time. Don't continue until the check passes.
+- Never commit Wi-Fi names/passwords, your username, SSH keys, IPs or logs. Use `<user>`, `<hostname>`, `<wifi>` in notes.
+- Write results in `docs/poc/stage1-results.md` (versions, what worked, what didn't).
+
+Assembly steps below come from the paper manual in the box (steps 1–10). Retroflag's pages and the patch repo are the sources for the software parts. Items marked **VERIFY** are unproven for this exact setup.
+
+---
+
+## Part 0: What you need
+
+- [x] GPi Case 2W (box says Zero / Zero W / Zero 2 W)
+- [x] Pi Zero 2 W, headerless (listing: "unbestückter 40-Pin GPIO Connector")
+- [x] microSD card: SanDisk High Endurance 64 GB microSDXC (V30, U3), with SD adapter
+- [ ] USB-to-DC cable from the case + 5 V USB-A charger
+- [ ] Micro-USB cable + USB power for the first boot outside the case
+- [ ] Mac with a microSD reader (the card's SD adapter works in an SD slot)
+- [ ] Small screwdriver (in the case box)
+- [ ] Raspberry Pi Imager: https://www.raspberrypi.com/software/
+
+---
+
+## Part 1: Check the Pi header
+
+The case connects to the Pi through pogo pins, so the Pi must have **no soldered header**: just 40 empty holes.
+
+The shop listing says the header is unpopulated. Still check the board itself, since listing photos can be generic.
+
+- [ ] Look at the Pi. Empty holes along the long edge = good.
+- [ ] If there are soldered pins, stop. The Pi probably won't fit the case.
+
+Note the model printed on the board: Zero 2 W. (A Pi Zero W or Zero 1 also fits the case but is far too slow for this plan.)
+
+---
+
+## Part 2: Flash the SD card
+
+1. Insert the card into your Mac.
+2. Open Raspberry Pi Imager.
+3. **Device**: Raspberry Pi Zero 2 W.
+4. **OS**: Raspberry Pi OS (other) → **Raspberry Pi OS Lite (64-bit)**.
+5. **Storage**: your card. Check the size; this erases it.
+6. In the customisation screen set:
+   - Hostname: e.g. `gpi-music`
+   - Username + password: pick your own. Don't reuse a real password.
+   - Wi-Fi: your **2.4 GHz** network (the Zero 2 W only does 802.11 b/g/n at 2.4 GHz). A router that uses one name for both bands normally works. Set the country.
+   - Locale and timezone.
+   - Enable SSH. Prefer **public key**: paste the output of `cat ~/.ssh/id_ed25519.pub`. If you have no key: `ssh-keygen -t ed25519`.
+7. Write and wait for verify to finish.
+
+Check:
+- [ ] Imager says the write finished and verified.
+
+Don't eject yet.
+
+---
+
+## Part 3: Boot the Pi alone first (no case)
+
+This proves the Pi, card and Wi-Fi work before you add anything else.
+
+1. Eject the card, put it in the Pi's microSD slot.
+2. Power the Pi from a micro-USB cable in the port marked **PWR IN** (at the board's end). The middle port marked **USB** is for data only.
+3. Wait about 2 minutes (the first boot is slow).
+4. On the Mac: `ssh <user>@<hostname>.local`
+
+Check:
+- [ ] You get a shell prompt.
+
+If it fails:
+- Wait 5 minutes and try again.
+- Check your router's device list for the hostname.
+- Re-flash and re-check the Wi-Fi name, password and country.
+- The network must be 2.4 GHz.
+
+Then run these on the Pi and save the output in `docs/poc/stage1-results.md`:
+
+```sh
+sudo apt update && sudo apt full-upgrade -y
+cat /etc/os-release | head -3
+uname -r
+cat /proc/device-tree/model; echo
+```
+
+Reboot if it asks, then `sudo poweroff`. Wait until the green LED stops blinking, then unplug.
+
+---
+
+## Part 4: Assemble the case
+
+Work on a table with the switch on the case set to **OFF**. Don't force anything.
+
+1. Case switch to **OFF**. Slide the cartridge-style top cover off (manual step 1).
+2. Open the two shells. Take out the PCB **[A]** and the SD extension cover **[B]** from shell 1 (manual step 2).
+3. Fit the small black FPC adapter **[C]** onto the Pi's **camera connector**, next to the micro-USB ports. Lift the connector latch, insert the adapter, press the latch down (manual step 3).
+4. Lay the Pi in shell 1. The pogo-pin side faces the pin holes along the bottom edge. The Pi's holes line up with the 4 corner posts (manual step 4).
+5. Place the PCB **[A]** over it. Connect its flat cable to adapter **[C]** (manual steps 5–6). The ribbon must be fully seated and the latch closed.
+6. Insert the microSD extension **[B]** into the Pi's card slot and seat it in shell 1's side slot (manual step 7).
+7. Close shell 2 on top (manual step 8).
+8. Fit the 4 screws **[D]**. Snug only; don't over-tighten (manual step 9).
+9. Slide the cartridge cover back on (manual step 10).
+
+Photos help: take one after step 5 before closing the shells.
+
+Check:
+- [ ] Shells close flat with no pinched cables.
+- [ ] The microSD extension sticks out of the side slot.
+
+The microSD card goes into this **side slot** (card contacts facing the manual's drawing).
+
+---
+
+## Part 5: Display, audio and power config
+
+**Important:** Retroflag's patch targets Recalbox and RetroPie. It uses legacy display settings that Flutter can't use. Plain Pi OS needs a KMS-compatible DPI config. This part is an experiment: record each attempt.
+
+What Retroflag's `config.txt` for the Zero 2 W uses (from their GitHub patch repo, Recalbox version):
+
+```
+dtoverlay=dpi-pizero-gpicase
+enable_dpi_lcd=1
+display_default_lcd=1
+dpi_group=2
+dpi_mode=87
+dpi_output_format=0x00016
+hdmi_timings=640 0 1 1 20 480 0 1 1 2 0 0 0 60 0 19200000 1
+framebuffer_width=640
+framebuffer_height=480
+dtoverlay=pwm-audio-pizero-gpicase
+audio_pwm_mode=2
+disable_pvt=1
+dtparam=audio=on
+```
+
+Timings in plain numbers: 640×480 at 60 Hz, 19.2 MHz pixel clock, horizontal front/sync/back = 1/1/20, vertical = 1/1/2.
+
+The overlays `dpi-pizero-gpicase` and `pwm-audio-pizero-gpicase` are **not part of stock Pi OS**, so they must be taken from Retroflag's zip.
+
+### 5a. Get the manufacturer files
+
+On the Mac:
+
+1. Open https://support.retroflag.com and find "GPi Case 2W" downloads (also see https://github.com/RetroFlag/GPICASE2W-display-patch).
+2. Download the RetroPie + Zero 2 patch zip and the safe shutdown script for the 2W.
+3. Unzip into a **new empty folder** (outside this repo). **Read** every file before using it.
+4. Note where the `.dtbo` overlay files and any `config.txt` lines are.
+
+Check:
+- [ ] You can describe what the patch changes in 3 lines.
+
+### 5b. Try the legacy config first (proves the hardware works)
+
+1. Power the Pi off, pull the card, put it in the Mac.
+2. Open the `bootfs` volume on the card.
+3. Copy the `.dtbo` files from the zip into `bootfs/overlays/`.
+4. Back up `config.txt` as `config.txt.orig`.
+5. Append the patch's display and audio settings to `config.txt`. Don't copy kernel overclock lines.
+6. Put the card in the case's side slot, switch **ON**.
+
+Check:
+- [ ] The screen shows boot text at the right orientation, 640×480.
+- [ ] You can still `ssh` in.
+
+Screen black? Wait 2 minutes, then SSH in and look at `dmesg | grep -i -E "dpi|drm|panel"`. Use the **power cable only** while testing (DC input on the case).
+
+### 5c. KMS display (what Flutter needs)
+
+Pi OS defaults to `dtoverlay=vc4-kms-v3d`. A DPI panel on KMS uses `vc4-kms-dpi-generic` with timings. The candidate below is translated from Retroflag's patch ([commit `19a2ac5`](https://github.com/RetroFlag/GPICASE2W-display-patch/tree/19a2ac5d8c067a84e6eb4174aad8e86857c99401)) using the [overlay docs](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm/boot/dts/overlays/README), and is **untested on the real panel**.
+
+Experiment on the Pi: back up `/boot/firmware/config.txt`, **remove** the legacy DPI lines (don't layer both), and try:
+
+```
+dtoverlay=vc4-kms-v3d
+# RGB666 padded pin map: GPIO0-9, 12-17, 20-25.
+# Leaves GPIO18/19 for PWM audio and GPIO26/27 for the case power switch.
+dtoverlay=vc4-kms-dpi-generic,rgb666-padhi
+dtparam=hactive=640,hfp=20,hsync=1,hbp=20
+dtparam=vactive=480,vfp=1,vsync=1,vbp=2
+dtparam=clock-frequency=19200000
+```
+
+Pin map rules:
+
+- Keep `rgb666-padhi`. The unpadded RGB666 map collides with PWM audio (GPIO18/19).
+- **Don't use `rgb888`/24-bit**: it claims GPIO26/27, which the power switch needs.
+- If colours are swapped, try `bgr666-padhi` before anything else.
+
+Timing note: the research translated the patch archive as `hfp=20` (about 58 Hz). The patch README line reads as `hfp=1` (about 60 Hz). If the picture is shifted or unstable, try `hfp=1`.
+
+Test:
+
+```sh
+sudo apt install kmscube libdrm-tests
+modetest -c        # DPI connector listed with a 640x480 mode
+kmscube            # spinning cube on the panel
+```
+
+Record: working overlay lines, orientation, colour order, `modetest -c` output. If nothing works after an afternoon, stop and note the blocker (the plan says to revisit the embedder choice).
+
+### 5d. Audio
+
+PWM audio on the Zero is on GPIO 18/19 (that's why 5c uses the padded pin map). Try:
+
+```
+dtparam=audio=off
+dtoverlay=audremap,pins_18_19
+```
+
+or the Retroflag overlay from the zip. Test:
+
+```sh
+sudo apt install alsa-utils
+aplay -l
+speaker-test -t sine -f 440 -c 2
+```
+
+Check:
+- [ ] A tone from the speaker.
+- [ ] The tone also reaches headphones (plug them in).
+- [ ] The wheel changes volume. If not, note it for later.
+
+---
+
+## Part 6: Safe shutdown
+
+Do this before building anything else. The switch must shut the OS down cleanly and cut power.
+
+Retroflag's scripts are reported to watch **GPIO26** (switch position) and drive **GPIO27** (power hold/cut). **VERIFY** by reading the official script. Don't assume plain `poweroff` removes power.
+
+1. Read the official safe-shutdown script from step 5a.
+2. Copy it to the Pi (e.g. `/opt/gpi/safe-shutdown.py`).
+3. Check it does a **clean `shutdown -h now`**, not a `reboot` (the plan notes the linked script calls `reboot`).
+4. Run it in the foreground first, flip the switch, watch what happens.
+5. When happy, wrap in a systemd unit (`/etc/systemd/system/gpi-safe-shutdown.service`, `Restart=always`) and enable it.
+
+Check, repeat each **5 times**:
+- [ ] Switch to OFF while idle: logs show a clean shutdown, power cuts, screen goes dark.
+- [ ] Switch to ON: it boots again.
+- [ ] Flip OFF during boot.
+- [ ] Flip OFF while on the charger.
+- [ ] After all this, `sudo journalctl -b -1 | tail` shows no filesystem errors.
+
+Only `dmesg` and `journalctl` outputs with no private data go into the results doc.
+
+---
+
+## Part 7: Buttons
+
+```sh
+sudo apt install evtest
+sudo evtest
+```
+
+Choose the device that shows the GPi buttons (could be GPIO keys, or none, depending on the case wiring: **VERIFY**). Press every button and the D-pad; note the key names. Also check the volume wheel.
+
+Check:
+- [ ] Table in results: physical input → key code.
+- [ ] Turbo/swap features: a held button doesn't auto-repeat (turbo off).
+
+---
+
+## Part 8: flutter-pi test
+
+Only start after display (5c) works.
+
+Known from testing on an Apple Silicon Mac:
+
+- With Flutter 3.47.6, the released `flutterpi_tool` 0.12.0 doesn't compile. Upstream commit [`248d799`](https://github.com/ardera/flutterpi_tool/commit/248d79914b84ce89b44435ad8f104e81a37e1ffc) works.
+- `flutterpi_tool build --arch=arm64 --debug` works on the Mac. A **release** build doesn't (it needs an x86_64 `gen_snapshot`): build release in a Linux builder (e.g. a container or CI) or with Rosetta.
+- Test with a small display probe app: a border on all four edges, colour bars, and a label that changes on left/right and A/Enter.
+
+Steps:
+
+1. Install flutter-pi on the Pi following https://github.com/ardera/flutter-pi (64-bit, KMS). Skip its old Fake KMS instructions.
+2. Build the display probe with the pinned `flutterpi_tool`. Debug first, release once a builder is set up.
+3. Copy it to the Pi and run it on the panel. **Pin and record** Flutter, engine, flutter-pi and tool versions.
+
+Check:
+- [ ] Image at the correct 640×480 orientation; all four border edges visible; colour bars correct.
+- [ ] Button presses reach the app (via evdev).
+- [ ] Idle memory and CPU recorded with `free -m` and `top`.
+
+---
+
+## Part 9: Wrap up
+
+- [ ] Fill in `docs/poc/stage1-results.md`: OS, kernel, working config, overlays, script, button table.
+- [ ] Tick off `docs/poc/status.md`.
+- [ ] Run a secret check before committing (look for Wi-Fi, passwords, keys, hostnames, IPs, serials).
+- [ ] Commit only text/config examples, e.g. `config/config.txt.example`.
+
+Then: stage 2 (offline player).
+
+---
+
+## Problems you may hit
+
+| Symptom | Likely cause |
+|---|---|
+| No SSH after first boot | Wrong Wi-Fi, 5 GHz network, wrong country, card not flashed |
+| Black screen in case | Display ribbon not seated, wrong overlay, KMS config not matching |
+| Wrong colours | Wrong RGB mode in the DPI overlay (try `bgr666-padhi`) |
+| Power switch stops working after display change | Display pin map claims GPIO26/27 (don't use `rgb888`) |
+| Sound stops after display change | Display pin map claims GPIO18/19 (use a padded map) |
+| No sound | Wrong audio overlay / PWM pins |
+| Power stays on after OFF | Script doesn't drive the power-cut pin |
+| Won't power on | Switch OFF, empty battery (charge first), cable in wrong port |

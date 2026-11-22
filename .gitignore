@@ -1,0 +1,33 @@
+# Allowlist: ignore everything, then unignore intended project files.
+*
+!*/
+!.gitignore
+!README.md
+!docs/
+!docs/**/*.md
+!docs/**/*.svg
+!docs/**/*.png
+!notes/
+!notes/**/*.md
+!scripts/
+!scripts/**/*.sh
+!scripts/**/*.py
+!config/
+!config/**/*.example
+!config/**/*.txt
+
+# Later: app/ (Flutter UI) and service/ (Python player service) get unignored when created.
+
+# Never commit secrets, tokens, Wi-Fi config, SD images, device dumps or raw logs.
+.env
+.env.*
+*.log
+*.img
+*.img.xz
+wpa_supplicant.conf
+**/secrets/
+dumps/
+captures/
+.DS_Store
+__pycache__/
+*.pyc
