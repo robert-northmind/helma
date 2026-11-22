@@ -1,0 +1,20 @@
+# Lines appended to /boot/firmware/config.txt on Raspberry Pi OS Lite 64-bit (trixie)
+# for the Retroflag GPi Case 2W + Raspberry Pi Zero 2 W. Verified in stage 1.
+# Keep the stock lines above (including dtoverlay=vc4-kms-v3d and dtparam=audio=on).
+
+[all]
+# Display: KMS DPI 640x480, RGB666 padded high.
+# Leaves GPIO18/19 for audio and GPIO26/27 for the power switch.
+dtoverlay=vc4-kms-dpi-generic,rgb666-padhi
+dtparam=hactive=640,hfp=20,hsync=1,hbp=20
+dtparam=vactive=480,vfp=1,vsync=1,vbp=2
+dtparam=clock-frequency=19200000
+
+# Audio: PWM on GPIO18/19 to the case speaker and headphone jack.
+dtoverlay=audremap,pins_18_19,swap_lr
+
+# Safe shutdown (set the case's SAFE SHUTDOWN switch to ON):
+# GPIO26 = power switch (low when switched off), GPIO27 = power hold.
+gpio=27=op,dh
+dtoverlay=gpio-poweroff,gpiopin=27,active_low=1
+dtoverlay=gpio-shutdown,gpio_pin=26,active_low=1,gpio_pull=up

@@ -54,7 +54,11 @@ Python device service (systemd)
 
 The stack barely affects battery. Power goes mostly to the Pi being on, the screen backlight, the speaker amp and the radios, so savings come from turning those off, not from a different toolkit. Flutter draws nothing when the screen doesn't change, and an event-driven Python service uses almost no CPU while waiting.
 
-**Screen sleep** after a configurable idle time (default about 2 min, set in Settings). Music keeps playing. Best to worst, depending on what stage 1 finds:
+**Screen sleep** after a configurable idle time (default about 2 min, set in Settings). Music keeps playing.
+
+**Stage 1 result:** options 1 and 2 don't work as-is. There is no backlight device, and turning the display output off leaves the backlight glowing. So screen sleep shows black (option 3) and the real saving comes from **auto power-off**. A hardware mod to switch the backlight from a spare GPIO is a possible later investigation, only if measurements show the backlight is a big share of the draw.
+
+Options, best to worst:
 
 1. **Backlight off.** Only if the Pi can control the case's backlight (GPIO, PWM or the case's controller). Unknown.
 2. **Display output off** (KMS DPMS). Saves power only if the backlight goes dark with it. flutter-pi holds the display, so the UI may need to do this rather than the service.

@@ -10,6 +10,8 @@ Rules while following this guide:
 
 Assembly steps below come from the paper manual in the box (steps 1–10). Retroflag's pages and the patch repo are the sources for the software parts. Items marked **VERIFY** are unproven for this exact setup.
 
+**Verified so far (2026-11-22):** parts 1–7 work; see [stage1-results.md](stage1-results.md). The working boot config is in [`config/config.txt.example`](../../config/config.txt.example).
+
 ---
 
 ## Part 0: What you need
@@ -95,7 +97,9 @@ Reboot if it asks, then `sudo poweroff`. Wait until the green LED stops blinking
 
 Work on a table with the switch on the case set to **OFF**. Don't force anything.
 
-1. Case switch to **OFF**. Slide the cartridge-style top cover off (manual step 1).
+1. Case switch to **OFF**. Slide the cartridge-style top cover off (manual step 1). Leave the small **SAFE SHUTDOWN** switch on **OFF** (default) until Part 6.
+
+   The manual's step 1 (safe shutdown script) and step 2 (GPi Case patch) are software. Skip them here: this guide does them in Part 5 (display/audio) and Part 6 (shutdown), adapted for current Pi OS.
 2. Open the two shells. Take out the PCB **[A]** and the SD extension cover **[B]** from shell 1 (manual step 2).
 3. Fit the small black FPC adapter **[C]** onto the Pi's **camera connector**, next to the micro-USB ports. Lift the connector latch, insert the adapter, press the latch down (manual step 3).
 4. Lay the Pi in shell 1. The pogo-pin side faces the pin holes along the bottom edge. The Pi's holes line up with the 4 corner posts (manual step 4).
@@ -128,7 +132,7 @@ display_default_lcd=1
 dpi_group=2
 dpi_mode=87
 dpi_output_format=0x00016
-hdmi_timings=640 0 1 1 20 480 0 1 1 2 0 0 0 60 0 19200000 1
+hdmi_timings=640 0 20 1 20 480 0 1 1 2 0 0 0 60 0 19200000 1
 framebuffer_width=640
 framebuffer_height=480
 dtoverlay=pwm-audio-pizero-gpicase
@@ -137,7 +141,7 @@ disable_pvt=1
 dtparam=audio=on
 ```
 
-Timings in plain numbers: 640×480 at 60 Hz, 19.2 MHz pixel clock, horizontal front/sync/back = 1/1/20, vertical = 1/1/2.
+Timings in plain numbers: 640×480 at 60 Hz, 19.2 MHz pixel clock, horizontal front/sync/back = 20/1/20, vertical = 1/1/2.
 
 The overlays `dpi-pizero-gpicase` and `pwm-audio-pizero-gpicase` are **not part of stock Pi OS**, so they must be taken from Retroflag's zip.
 
@@ -153,7 +157,9 @@ On the Mac:
 Check:
 - [ ] You can describe what the patch changes in 3 lines.
 
-### 5b. Try the legacy config first (proves the hardware works)
+### 5b. Legacy config (only if 5c shows nothing)
+
+Skip this unless the KMS config stays black. It then helps tell a wiring problem from a config problem.
 
 1. Power the Pi off, pull the card, put it in the Mac.
 2. Open the `bootfs` volume on the card.
@@ -190,7 +196,7 @@ Pin map rules:
 - **Don't use `rgb888`/24-bit**: it claims GPIO26/27, which the power switch needs.
 - If colours are swapped, try `bgr666-padhi` before anything else.
 
-Timing note: the research translated the patch archive as `hfp=20` (about 58 Hz). The patch README line reads as `hfp=1` (about 60 Hz). If the picture is shifted or unstable, try `hfp=1`.
+Confirmed from the patch zip (`GPiCase2Wpatch_retropie+zero2.zip`, `config.txt`): `hdmi_timings=640 0 20 1 20 480 0 1 1 2 0 0 0 60 0 19200000 1` (so `hfp=20`, about 59 Hz) and `dpi_output_format=0x00016` (18-bit RGB666 "configuration 2", RGB order), which matches `rgb666-padhi`. The zip's other files: a RetroPie `dpi24.dtbo`, an unused `pwm-audio-pi-zero.dtbo`, and Windows `.bat` installers. None are needed for KMS.
 
 Test:
 
@@ -207,11 +213,10 @@ Record: working overlay lines, orientation, colour order, `modetest -c` output. 
 PWM audio on the Zero is on GPIO 18/19 (that's why 5c uses the padded pin map). Try:
 
 ```
-dtparam=audio=off
-dtoverlay=audremap,pins_18_19
+dtoverlay=audremap,pins_18_19,swap_lr
 ```
 
-or the Retroflag overlay from the zip. Test:
+This is the line from Retroflag's patch (`swap_lr` swaps left/right). Keep `dtparam=audio=on`. Test:
 
 ```sh
 sudo apt install alsa-utils
@@ -259,13 +264,35 @@ If you have an inline USB power meter: with the battery full, note the draw with
 
 Do this before building anything else. The switch must shut the OS down cleanly and cut power.
 
-Retroflag's scripts are reported to watch **GPIO26** (switch position) and drive **GPIO27** (power hold/cut). **VERIFY** by reading the official script. Don't assume plain `poweroff` removes power.
+**What the case does** (from Retroflag's [`SafeShutdown_gpi.py`](https://github.com/RetroFlag/retroflag-picase/blob/master/SafeShutdown_gpi.py)):
 
-1. Read the official safe-shutdown script from step 5a.
-2. Copy it to the Pi (e.g. `/opt/gpi/safe-shutdown.py`).
-3. Check it does a **clean `shutdown -h now`**, not a `reboot` (the plan notes the linked script calls `reboot`).
-4. Run it in the foreground first, flip the switch, watch what happens.
-5. When happy, wrap in a systemd unit (`/etc/systemd/system/gpi-safe-shutdown.service`, `Restart=always`) and enable it.
+- The case has a small **SAFE SHUTDOWN** slide switch (on the back near the top, see the manual drawing; default **OFF**). With it OFF, the power switch cuts power instantly. With it ON, the case lets the Pi shut down first.
+- **GPIO26** = power switch. It reads low when the switch is turned off (internal pull-up).
+- **GPIO27** = power hold. The Pi keeps it high while running; when it drops, the case cuts power.
+
+**Don't use Retroflag's installer** (`install_gpi.sh`). It is for RetroPie: it pipes a script into `sudo bash`, downloads with certificate checks disabled, relies on `/etc/rc.local` (not on current Pi OS), and its handler calls `reboot` instead of a shutdown.
+
+**Our approach: kernel overlays, no script.** **VERIFY** on the hardware. Add to `/boot/firmware/config.txt`:
+
+```
+# GPi Case safe shutdown
+gpio=27=op,dh                                              # hold power on from early boot
+dtoverlay=gpio-poweroff,gpiopin=27,active_low=1            # drop GPIO27 only at the very end of poweroff
+dtoverlay=gpio-shutdown,gpio_pin=26,active_low=1,gpio_pull=up   # switch off = power key = clean shutdown
+```
+
+- `gpio-shutdown` turns the switch into a power key; systemd-logind runs a normal `poweroff`.
+- `gpio-poweroff` releases the power hold only after filesystems are unmounted, so power can't be cut mid-shutdown. A `reboot` doesn't touch it.
+- A Python script that holds GPIO27 would release it when systemd stops the script, which can be before the disks are unmounted.
+
+Steps:
+
+1. Add the lines, then `sudo reboot` with the SAFE SHUTDOWN switch still **OFF**.
+2. Check: `pinctrl get 26,27` shows 26 as input with pull-up (high), 27 as output high.
+3. `sudo poweroff`, unplug, then set SAFE SHUTDOWN to **ON** and power on with the main switch.
+4. Watch over SSH: `journalctl -f`. Flip the main switch to OFF. Expect "Power key pressed" and a normal shutdown, then the screen goes dark and power cuts.
+
+If it doesn't work: set SAFE SHUTDOWN back to OFF, remove the three lines, and report what happened. Fallback is a small systemd service with gpiozero that watches GPIO26 and runs `systemctl poweroff`, keeping the `gpio-poweroff` line for the power cut.
 
 Check, repeat each **5 times**:
 - [ ] Switch to OFF while idle: logs show a clean shutdown, power cuts, screen goes dark.
@@ -337,5 +364,6 @@ Then: stage 2 (offline player).
 | Power switch stops working after display change | Display pin map claims GPIO26/27 (don't use `rgb888`) |
 | Sound stops after display change | Display pin map claims GPIO18/19 (use a padded map) |
 | No sound | Wrong audio overlay / PWM pins |
-| Power stays on after OFF | Script doesn't drive the power-cut pin |
+| Power stays on after OFF | SAFE SHUTDOWN switch is OFF, or GPIO27 isn't released at poweroff |
+| Turns off by itself shortly after boot | SAFE SHUTDOWN is ON but nothing holds GPIO27 high yet |
 | Won't power on | Switch OFF, empty battery (charge first), cable in wrong port |
