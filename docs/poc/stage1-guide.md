@@ -1,6 +1,6 @@
 # Stage 1 guide: hardware spike
 
-Goal: GPi Case 2W + Pi Zero 2 W boots, shows a 640×480 screen, plays audio, reads buttons, and the power switch shuts down safely.
+Goal: GPi Case 2W + Pi Zero 2 W boots, shows a 640×480 screen, plays audio, reads buttons, and the power switch shuts down safely. Also find out whether the Pi can turn the screen dark (for battery-saving screen sleep).
 
 Rules while following this guide:
 
@@ -224,6 +224,35 @@ Check:
 - [ ] The tone also reaches headphones (plug them in).
 - [ ] The wheel changes volume. If not, note it for later.
 
+### 5e. Can the Pi turn the screen dark?
+
+This decides how screen sleep works (see "Battery life" in the plan). Run it in a dark room so you can see whether the backlight glows. Nothing else should be using the display (stop `kmscube`).
+
+1. Look for a backlight device:
+
+   ```sh
+   ls /sys/class/backlight/
+   ```
+
+   If something is listed, try `echo 0 | sudo tee /sys/class/backlight/*/brightness`, then set it back to the value from `cat .../max_brightness`.
+2. Blank the console (this asks KMS to turn the display output off):
+
+   ```sh
+   sudo setterm --blank force --term /dev/tty1 < /dev/tty1
+   # wake again:
+   sudo setterm --blank poke --term /dev/tty1 < /dev/tty1
+   ```
+
+3. **VERIFY** alternative: find the connector ID with `modetest -c`, then `sudo modetest -M vc4 -w <id>:DPMS:3` (off) and `:DPMS:0` (on).
+4. Check Retroflag's patch files from 5a for any backlight GPIO or brightness setting.
+
+Check (record each in the results):
+- [ ] Backlight goes fully dark, stays lit with a black picture, or something else?
+- [ ] The display comes back correctly after waking.
+- [ ] The case's own brightness control (if any): how it's operated.
+
+If you have an inline USB power meter: with the battery full, note the draw with screen on, screen blanked, and Wi-Fi off (`sudo rfkill block wifi`, only from the local console, not over SSH).
+
 ---
 
 ## Part 6: Safe shutdown
@@ -289,7 +318,7 @@ Check:
 
 ## Part 9: Wrap up
 
-- [ ] Fill in `docs/poc/stage1-results.md`: OS, kernel, working config, overlays, script, button table.
+- [ ] Fill in `docs/poc/stage1-results.md`: OS, kernel, working config, overlays, script, button table, screen-dark result, power readings.
 - [ ] Tick off `docs/poc/status.md`.
 - [ ] Run a secret check before committing (look for Wi-Fi, passwords, keys, hostnames, IPs, serials).
 - [ ] Commit only text/config examples, e.g. `config/config.txt.example`.

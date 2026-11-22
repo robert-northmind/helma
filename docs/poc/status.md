@@ -10,6 +10,7 @@ All parts in hand. Next: stage 1, the hardware spike ([guide](stage1-guide.md)).
 - [ ] Assemble case, first boot in the case, SSH in
 - [ ] Display works at correct 640×480 orientation (KMS)
 - [ ] Audio works through speaker and headphones
+- [ ] Known whether the Pi can turn the screen/backlight dark, and how to wake it
 - [ ] All buttons and volume wheel show up via evdev
 - [ ] Power switch triggers safe shutdown and power-on boots
 - [ ] flutter-pi renders a test screen
