@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
-import '../../../core/theme/app_theme.dart';
 import '../domain/app_ready_provider.dart';
 
 /// Shown while the library loads. Never starts playback.
@@ -17,24 +16,14 @@ class SplashScreen extends ConsumerWidget {
         context.go(Routes.home);
       }
     });
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.headphones_rounded,
-              size: 120,
-              color: Palette.accent,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'GPi Player',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-      ),
+    // The same picture the boot splash showed, so the handover is invisible.
+    return Image.asset(
+      'assets/splash.png',
+      width: 640,
+      height: 480,
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.none,
+      gaplessPlayback: true,
     );
   }
 }

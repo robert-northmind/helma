@@ -1,6 +1,6 @@
 #!/bin/sh
 # One-time (re-runnable) device setup for the GPi player. Run on the Pi as root
-# from a copy of this repo's scripts/ and system/ folders:
+# from a copy of this repo's scripts/, system/ and app/assets/ folders:
 #   sudo sh scripts/setup_device.sh
 # Then install the app with scripts/deploy.sh from the Mac.
 #
@@ -11,6 +11,7 @@
 # - systemd units, polkit rules (gpi may power off; sudo group may restart
 #   the gpi units), Debian's own MPD disabled
 # - quiet boot: kernel messages and login prompt off the panel; cloud-init off
+# - boot splash from the initramfs (display driver loaded early)
 set -eu
 
 [ "$(id -u)" = 0 ] || { echo "run with sudo" >&2; exit 1; }
@@ -57,5 +58,17 @@ if ! grep -q 'logo.nologo' "$cmdline"; then
   sed -i -e 's/console=tty1/console=tty3/' \
     -e 's/$/ quiet loglevel=3 logo.nologo vt.global_cursor_default=0/' "$cmdline"
 fi
+
+echo "== boot splash (initramfs)"
+# The display driver and app/assets/splash.png go into the initramfs, so the
+# panel shows the splash seconds before the app starts. The first run keeps
+# the original initramfs as initramfs8.before-gpi on the boot partition: to
+# undo from another computer, copy it back over initramfs8.
+install -d /etc/gpi
+install -m 644 "$here/app/assets/splash.png" /etc/gpi/splash.png
+install -m 755 "$here/system/initramfs/hooks/gpi-splash" /etc/initramfs-tools/hooks/
+install -m 755 "$here/system/initramfs/scripts/init-top/gpi-splash" /etc/initramfs-tools/scripts/init-top/
+[ -f /boot/firmware/initramfs8.before-gpi ] || cp /boot/firmware/initramfs8 /boot/firmware/initramfs8.before-gpi
+update-initramfs -u
 
 echo "done. Next: scripts/deploy.sh from the Mac, then reboot."

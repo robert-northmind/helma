@@ -28,7 +28,7 @@ Open from stage 1: switch-off while charging not tested; buttons need a uinput b
 
 Stage 3 (boot, robustness, battery) in progress ([results](stage3-results.md)):
 
-- [x] Autostart on boot as a `gpi` user; UI at about 15 s, home at about 17 s from kernel start
+- [x] Autostart on boot as a `gpi` user; boot splash at about 10 s after switch-on (from the initramfs), home at about 25 s
 - [ ] Screen sleep after 2 min (first press only wakes); auto power-off after 20 min paused/stopped
 - [ ] Read-only root + data partition (re-flash with a setup script)
 - [ ] 20 switch-offs mid-playback without damage

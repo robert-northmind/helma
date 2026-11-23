@@ -1,0 +1,25 @@
+#!/bin/sh
+# Boot splash: load the display driver from the initramfs (normally it only
+# loads seconds later from root) and draw the splash picture. Runs in the
+# background and never fails or delays the boot. flutter-pi later shows the
+# same picture, then the app.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+
+(
+  modprobe -q panel-simple
+  modprobe -q vc4 || exit 0
+  n=0
+  until grep -q vc4 /sys/class/graphics/fb0/name 2>/dev/null; do
+    n=$((n + 1))
+    [ "$n" -gt 50 ] && exit 0   # 5 s
+    sleep 0.1
+  done
+  bpp=$(cat /sys/class/graphics/fb0/bits_per_pixel)
+  [ "$(cat /sys/class/graphics/fb0/stride)" = $((640 * bpp / 8)) ] || exit 0
+  [ -f "/gpi/splash-$bpp.raw" ] || exit 0
+  cat "/gpi/splash-$bpp.raw" > /dev/fb0
+  echo "gpi-splash: shown at ${bpp} bpp" > /dev/kmsg
+) </dev/null >/dev/null 2>&1 &
+exit 0

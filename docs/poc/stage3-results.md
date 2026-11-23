@@ -31,4 +31,18 @@ What made the difference:
 - Not needed on the player and disabled: `e2scrub_reap` (10 s of disk I/O), `udisks2`, `keyboard-setup`, `console-setup`, `NetworkManager-wait-online`, `bluetooth` (until stage 4), apt and man-db timers.
 - The service starts in parallel with MPD and imports Pillow and the MPD client only when needed.
 
-The panel itself only lights up when the `vc4` GPU driver binds (about 14 s), so a static boot image would gain at most 1–2 s. Loading `vc4` earlier from an initramfs could bring the whole UI forward; to look at with the read-only root.
+## Boot splash
+
+The panel only lights up when the `vc4` GPU driver binds; from root that happened at about 14 s. Pi OS already boots through an initramfs (`auto_initramfs=1`), so [`system/initramfs/`](../../system/initramfs/) adds `vc4` and `panel-simple` to it, and an `init-top` script draws the splash picture straight into the framebuffer (`/dev/fb0`, 16 bpp) in the background. It never blocks or fails the boot; the original initramfs is kept as `initramfs8.before-gpi` on the boot partition (copy it back over `initramfs8` to undo).
+
+The picture is the app's [`assets/splash.png`](../../app/assets/splash.png) (rendered from the `SplashArt` widget by `test/tools/render_splash_test.dart`), and the Flutter splash screen shows the same PNG, so the handover looks the same.
+
+| From switch-on (observed) / kernel start (log) | Before | Now |
+|---|---|---|
+| Firmware loads kernel + initramfs (panel dark) | about 7 s | about 7 s |
+| Splash on the panel | about 20 s (Flutter) | about 10.5 s / 3.7 s |
+| flutter-pi starts | | 13.2 s (log) |
+| Flutter's first frame (same splash) | | about 24 s |
+| Home | about 25 s | about 26 s |
+
+flutter-pi starts only once udev has given `/dev/dri/card0` its group (it runs as `gpi`), and needs about 4 s for its first frame while the rest of the system boots. Its mode switch shows as a short flicker between the boot splash and Flutter's splash; avoiding it would need a change in flutter-pi.

@@ -81,7 +81,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('GPi Player'), findsOneWidget);
+    expect(find.image(const AssetImage('assets/splash.png')), findsOneWidget);
     await _shot(tester, key, '1-splash');
 
     await tester.pump(const Duration(milliseconds: 200));

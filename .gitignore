@@ -26,6 +26,7 @@
 !system/**/*.service
 !system/**/*.rules
 !system/*.conf
+!system/initramfs/**
 !app/
 !app/README.md
 !app/pubspec.yaml
@@ -33,6 +34,8 @@
 !app/analysis_options.yaml
 !app/lib/**/*.dart
 !app/test/**/*.dart
+!app/assets/
+!app/assets/*.png
 # Generated locally by `flutter create`; see app/README.md.
 app/macos/
 !service/
