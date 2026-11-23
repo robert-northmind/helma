@@ -1,7 +1,8 @@
 """Local HTTP/WebSocket API for the UI, bound to loopback only.
 
 HTTP
-    GET /api/library        [{id, title, kind, source, trackCount, cover}]
+    GET /api/library        [{id, title, kind, source, trackCount, cover,
+                              resumeTrack, resumeTrackTitle, resumePosition}]
     GET /covers/<id>.jpg    pre-sized cover (240x240 JPEG)
 WebSocket /api/ws (JSON messages)
     service -> UI  {"type": "state", itemId, trackIndex, trackCount,
@@ -68,9 +69,12 @@ async def _send(ws: web.WebSocketResponse, data: str):
 
 
 async def _library(request: web.Request) -> web.Response:
-    items = request.app[STORE].items()
-    return web.json_response(
-        [
+    store = request.app[STORE]
+    out = []
+    for i in store.items():
+        track, position = store.resume(i.id)
+        tracks = store.tracks(i.id)
+        out.append(
             {
                 "id": i.id,
                 "title": i.title,
@@ -78,10 +82,12 @@ async def _library(request: web.Request) -> web.Response:
                 "source": i.source,
                 "trackCount": i.track_count,
                 "cover": f"/covers/{quote(i.id)}.jpg" if i.has_cover else None,
+                "resumeTrack": track,
+                "resumeTrackTitle": tracks[track].title if track < len(tracks) else "",
+                "resumePosition": position,
             }
-            for i in items
-        ]
-    )
+        )
+    return web.json_response(out)
 
 
 async def _cover(request: web.Request) -> web.StreamResponse:

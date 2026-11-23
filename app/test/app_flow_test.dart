@@ -99,13 +99,27 @@ void main() {
     expect(find.text('12 chapters'), findsOneWidget);
     await _shot(tester, key, '3-library');
 
+    // A opens the cover's page without playing; A again plays.
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(find.text('Start from the beginning'), findsOneWidget);
+    expect(find.text('NOW PLAYING'), findsNothing);
+    expect(backend.state.value.itemId, isNull);
+    await _shot(tester, key, '4-item');
     await _press(tester, LogicalKeyboardKey.enter);
     expect(backend.state.value.playing, isTrue);
     expect(find.text('Chapter 1'), findsOneWidget);
+    expect(find.text('NOW PLAYING'), findsOneWidget);
+    // X here is a no-op: one B still leaves the page.
+    await _press(tester, LogicalKeyboardKey.keyX);
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(find.text('NOW PLAYING'), findsNothing);
+    expect(find.text('The Brave Little Fox'), findsOneWidget); // library
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(find.text('NOW PLAYING'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowRight);
     expect(find.text('Chapter 2'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
-    await _shot(tester, key, '4-now-playing');
+    await _shot(tester, key, '5-now-playing');
 
     await _press(tester, LogicalKeyboardKey.enter);
     expect(backend.state.value.playing, isFalse);
@@ -131,7 +145,7 @@ void main() {
     await _press(tester, LogicalKeyboardKey.arrowRight);
     await _press(tester, LogicalKeyboardKey.enter);
     expect(find.text('Wi-Fi'), findsOneWidget);
-    await _shot(tester, key, '5-settings');
+    await _shot(tester, key, '6-settings');
     await _press(tester, LogicalKeyboardKey.home);
     expect(find.text('The Brave Little Fox'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.escape);
@@ -143,14 +157,23 @@ void main() {
     await _press(tester, LogicalKeyboardKey.escape);
     expect(find.text('Settings'), findsOneWidget);
 
-    // Another cover resumes where it was left.
+    // Opening another cover doesn't touch playback; A switches to it.
     await _press(tester, LogicalKeyboardKey.arrowLeft); // Settings → Music
     await _press(tester, LogicalKeyboardKey.enter);
     await _press(tester, LogicalKeyboardKey.arrowLeft);
     await _press(tester, LogicalKeyboardKey.enter);
+    expect(find.text('Start from the beginning'), findsOneWidget);
+    expect(backend.state.value.itemId, 'fox', reason: 'still loaded, paused');
+    await _press(tester, LogicalKeyboardKey.enter);
     expect(backend.state.value.itemId, 'songs');
+    expect(find.text('Song 1'), findsOneWidget);
+
+    // The fox's page now shows where it will continue.
     await _press(tester, LogicalKeyboardKey.escape);
     await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(find.textContaining('Chapter 2 · '), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.enter);
     expect(backend.state.value.itemId, 'fox');
     expect(backend.state.value.trackIndex, 1);

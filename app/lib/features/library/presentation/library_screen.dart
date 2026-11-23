@@ -25,8 +25,7 @@ class LibraryScreen extends ConsumerWidget {
         case PadAction.right:
           actions.moveSelection(1);
         case PadAction.a when state.selectedItem != null:
-          actions.playSelected();
-          Navigator.of(context).pushNamed(Routes.nowPlaying);
+          openItem(context, state.selectedItem!.id);
         case PadAction.start:
           actions.togglePause();
         case PadAction.b:

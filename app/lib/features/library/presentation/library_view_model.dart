@@ -28,8 +28,6 @@ class LibraryUiState extends Equatable {
 abstract interface class LibraryActions {
   void moveSelection(int delta);
 
-  /// Plays (or resumes) the selected cover.
-  void playSelected();
   void togglePause();
 }
 
@@ -63,12 +61,6 @@ class LibraryViewModel extends Notifier<LibraryUiState>
     final n = state.items.length;
     if (n == 0) return;
     ref.read(_selectionProvider.notifier).set((state.selected + delta) % n);
-  }
-
-  @override
-  void playSelected() {
-    final item = state.selectedItem;
-    if (item != null) ref.read(playerBackendProvider).play(item.id);
   }
 
   @override

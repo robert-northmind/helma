@@ -15,8 +15,8 @@ void main() {
       overrides: [playerBackendProvider.overrideWithValue(backend)],
     );
     addTearDown(container.dispose);
-    final sub = container.listen(nowPlayingViewModelProvider, (_, _) {});
-    final vm = container.read(nowPlayingViewModelProvider.notifier);
+    final sub = container.listen(nowPlayingViewModelProvider(null), (_, _) {});
+    final vm = container.read(nowPlayingViewModelProvider(null).notifier);
     // The fake's calls finish on zero-length timers; pump() alone won't run them.
     Future<void> settle() => tester.pump(const Duration(milliseconds: 1));
     // Fake time: start the calls, then pump instead of awaiting them.
@@ -51,5 +51,41 @@ void main() {
     vm.skipReleased(-1);
     await settle();
     expect(sub.read().player.position, const Duration(seconds: 50));
+  });
+
+  testWidgets('a cover opened from the library is a preview until A', (
+    tester,
+  ) async {
+    final backend = FakeBackend(latency: Duration.zero);
+    final container = ProviderContainer(
+      overrides: [playerBackendProvider.overrideWithValue(backend)],
+    );
+    addTearDown(container.dispose);
+    Future<void> settle() => tester.pump(const Duration(milliseconds: 1));
+    container.listen(libraryProvider, (_, _) {});
+    backend.play('songs');
+    await settle();
+
+    final sub = container.listen(nowPlayingViewModelProvider('fox'), (_, _) {});
+    final vm = container.read(nowPlayingViewModelProvider('fox').notifier);
+    await settle();
+    expect(sub.read().isPreview, isTrue);
+    expect(sub.read().item?.id, 'fox');
+    expect(sub.read().item?.startsFromBeginning, isTrue);
+
+    vm.skipPressed(1); // ignored in a preview
+    vm.skipReleased(1);
+    await settle();
+    expect(backend.state.value.itemId, 'songs');
+    expect(backend.state.value.playing, isTrue, reason: 'music keeps playing');
+
+    vm.playOrToggle();
+    await settle();
+    expect(sub.read().isPreview, isFalse);
+    expect(backend.state.value.itemId, 'fox');
+    expect(backend.state.value.playing, isTrue);
+    vm.playOrToggle(); // now a normal page: pauses
+    await settle();
+    expect(backend.state.value.playing, isFalse);
   });
 }

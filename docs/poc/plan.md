@@ -97,9 +97,9 @@ The signing key's private half stays out of the repo (GitHub Actions secret).
 | Input | Library | Now playing |
 |---|---|---|
 | D-pad left/right | Previous/next cover | Tap: previous/next track; hold: seek back/forward, faster the longer it's held |
-| A | Open and play | Play/pause |
+| A | Open the cover's page (shows where it would continue; playback unchanged) | On a cover's page: play it. Otherwise play/pause |
 | B | Back | Back to the previous screen, keep playing |
-| X | Now playing (from any screen) | — |
+| X | Now playing (from any screen) | Nothing (already there) |
 | Start / star | Play/pause | Play/pause |
 | Home (flag button) | Library | Library |
 | Volume wheel | Volume, capped by parent limit | Same |

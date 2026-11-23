@@ -60,6 +60,11 @@ async def test_library_and_covers(env):
         ("Songs", "Morning Songs", "album", 2),
     ]
     assert items[0]["cover"] == "/covers/Fox.jpg" and items[1]["cover"] is None
+    assert (items[0]["resumeTrack"], items[0]["resumeTrackTitle"], items[0]["resumePosition"]) == (
+        0,
+        "Chapter 1",
+        0,
+    )
     resp = await client.get("/covers/Fox.jpg")
     assert resp.status == 200
     with Image.open(tmp_path / "cache" / "covers" / "Fox.jpg") as img:
@@ -95,6 +100,9 @@ async def test_play_skip_resume(env):
     state = await _next_state(ws)
     assert not state["playing"] and state["position"] == pytest.approx(42)
     assert store.resume("Fox") == (1, pytest.approx(42))
+    fox = (await (await client.get("/api/library")).json())[0]
+    assert (fox["resumeTrack"], fox["resumeTrackTitle"]) == (1, "Chapter 2")
+    assert fox["resumePosition"] == pytest.approx(42)
 
     # Another item, then back: Fox resumes at chapter 2, 0:42.
     await ws.send_json({"type": "play", "itemId": "Songs"})

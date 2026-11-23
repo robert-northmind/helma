@@ -109,6 +109,9 @@ class ServiceBackend implements PlayerBackend {
       trackCount: j['trackCount']! as int,
       coverUrl: cover == null ? null : base.resolve(cover).toString(),
       color: _colorFor(j['id']! as String),
+      resumeTrack: j['resumeTrack'] as int? ?? 0,
+      resumeTrackTitle: j['resumeTrackTitle'] as String? ?? '',
+      resumePosition: _seconds(j['resumePosition'] ?? 0),
     );
   }
 

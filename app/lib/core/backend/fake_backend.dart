@@ -79,7 +79,14 @@ class FakeBackend implements PlayerBackend {
   @override
   Future<List<LibraryItem>> library() async {
     await Future<void>.delayed(latency);
-    return [for (final i in _items) i.item];
+    _saveResume();
+    return [
+      for (final i in _items)
+        if (_resume[i.item.id] case final r?)
+          i.item.withResume(r.track, i.tracks[r.track].$1, r.position)
+        else
+          i.item.withResume(0, i.tracks.first.$1, Duration.zero),
+    ];
   }
 
   @override

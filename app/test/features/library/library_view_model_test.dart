@@ -5,7 +5,7 @@ import 'package:gpi_player/core/backend/fake_backend.dart';
 import 'package:gpi_player/features/library/presentation/library_view_model.dart';
 
 void main() {
-  test('selection wraps and play loads the selected cover', () async {
+  test('selection wraps and the loaded cover is marked', () async {
     final backend = FakeBackend(latency: Duration.zero);
     final container = ProviderContainer(
       overrides: [playerBackendProvider.overrideWithValue(backend)],
@@ -21,7 +21,7 @@ void main() {
     vm.moveSelection(2);
     expect(sub.read().selected, 1);
 
-    vm.playSelected();
+    await backend.play(sub.read().selectedItem!.id);
     await pumpEventQueue();
     expect(sub.read().selectedIsLoaded, isTrue);
     expect(sub.read().player.playing, isTrue);

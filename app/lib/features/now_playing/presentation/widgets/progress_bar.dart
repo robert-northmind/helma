@@ -64,14 +64,15 @@ class _ProgressBarState extends State<ProgressBar> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(_fmt(pos), style: text.bodyMedium),
-            Text(_fmt(s.duration), style: text.bodyMedium),
+            Text(formatDuration(pos), style: text.bodyMedium),
+            Text(formatDuration(s.duration), style: text.bodyMedium),
           ],
         ),
       ],
     );
   }
-
-  static String _fmt(Duration d) =>
-      '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 }
+
+/// m:ss, e.g. 4:07.
+String formatDuration(Duration d) =>
+    '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';

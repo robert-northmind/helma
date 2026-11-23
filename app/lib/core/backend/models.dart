@@ -11,6 +11,9 @@ class LibraryItem extends Equatable {
     required this.trackCount,
     this.coverUrl,
     this.color = 0xff4a6fa5,
+    this.resumeTrack = 0,
+    this.resumeTrackTitle = '',
+    this.resumePosition = Duration.zero,
   });
 
   final String id;
@@ -23,8 +26,39 @@ class LibraryItem extends Equatable {
   final String? coverUrl;
   final int color;
 
+  /// Where playback would continue; saved by the service.
+  final int resumeTrack;
+  final String resumeTrackTitle;
+  final Duration resumePosition;
+
+  bool get startsFromBeginning =>
+      resumeTrack == 0 && resumePosition < const Duration(seconds: 1);
+
+  LibraryItem withResume(int track, String trackTitle, Duration position) =>
+      LibraryItem(
+        id: id,
+        title: title,
+        kind: kind,
+        trackCount: trackCount,
+        coverUrl: coverUrl,
+        color: color,
+        resumeTrack: track,
+        resumeTrackTitle: trackTitle,
+        resumePosition: position,
+      );
+
   @override
-  List<Object?> get props => [id, title, kind, trackCount, coverUrl, color];
+  List<Object?> get props => [
+    id,
+    title,
+    kind,
+    trackCount,
+    coverUrl,
+    color,
+    resumeTrack,
+    resumeTrackTitle,
+    resumePosition,
+  ];
 }
 
 /// Snapshot of playback, sent by the backend only when something changes.

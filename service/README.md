@@ -17,6 +17,7 @@ Without `item.json`, the title is the folder name and a folder with `.m4b` files
 
 ## Behaviour
 
+- `/api/library` includes each item's resume point (track, track title, position).
 - Never autoplays. At start the last played item is cued: reported as paused at its resume point while MPD stays empty, until the UI sends play or toggle.
 - Resume position (track and time) per item, saved on pause, track change, item change, every 15 s while playing and on stop. Finishing an item rewinds it to the start.
 - Software volume is capped by the `volume_cap` setting (default 70); the hardware wheel turns down from there.
