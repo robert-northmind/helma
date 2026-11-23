@@ -10,6 +10,9 @@ WebSocket /api/ws (JSON messages)
                    {"type": "button", "action": "left"|"right"|"up"|"down"|
                     "a"|"b"|"x"|"y"|"select"|"start"|"home", "pressed": bool}
                    {"type": "library"}   the library changed: GET it again
+                   {"type": "screen", "on": bool}   on connect and on change;
+                    off: draw black (the first press after it only wakes and
+                    isn't sent as a button)
     UI -> service  {"type": "play", "itemId": "..."} | {"type": "toggle"} |
                    {"type": "next"} | {"type": "prev"} |
                    {"type": "seek", "by": seconds}      (negative: back)
@@ -25,6 +28,7 @@ from urllib.parse import quote
 from aiohttp import WSMsgType, web
 
 from .player import Player
+from .screen import Screen
 from .store import Store
 
 log = logging.getLogger(__name__)
@@ -33,12 +37,15 @@ PLAYER = web.AppKey("player", Player)
 STORE = web.AppKey("store", Store)
 COVERS = web.AppKey("covers", Path)
 SOCKETS = web.AppKey("sockets", set)
+SCREEN = web.AppKey("screen", Screen)
 
 _SAFE_ID = re.compile(r"^[^/\\\x00]+$")
 
 
-def make_app(player: Player, store: Store, cover_dir: Path) -> web.Application:
+def make_app(player: Player, store: Store, cover_dir: Path, screen: Screen | None = None) -> web.Application:
     app = web.Application()
+    if screen is not None:
+        app[SCREEN] = screen
     app[PLAYER] = player
     app[STORE] = store
     app[COVERS] = cover_dir
@@ -107,6 +114,8 @@ async def _ws(request: web.Request) -> web.WebSocketResponse:
     player = app[PLAYER]
     try:
         await ws.send_json(player.state())
+        if SCREEN in app:
+            await ws.send_json(app[SCREEN].message())
         async for msg in ws:
             if msg.type != WSMsgType.TEXT:
                 continue

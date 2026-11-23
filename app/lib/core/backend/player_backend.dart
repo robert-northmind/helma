@@ -12,6 +12,9 @@ abstract class PlayerBackend {
   /// Gamepad presses and releases read by the device service.
   Stream<PadEvent> get buttons;
 
+  /// False while the screen sleeps: the UI draws black. Music keeps playing.
+  ValueListenable<bool> get screenOn;
+
   /// Fires when the library changed (e.g. the service's rescan at boot).
   Stream<void> get libraryChanges;
 

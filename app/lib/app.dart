@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/backend/backend_providers.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 
@@ -17,16 +18,34 @@ class GpiApp extends ConsumerWidget {
     // window and any flutter-pi pixel ratio show the same picture.
     builder: (context, child) => ColoredBox(
       color: Colors.black,
-      child: FittedBox(
-        child: SizedBox.fromSize(
-          size: screenSize,
-          child: MediaQuery(
-            data: MediaQuery.of(context).copyWith(size: screenSize),
-            child: child!,
+      child: _Sleep(
+        child: FittedBox(
+          child: SizedBox.fromSize(
+            size: screenSize,
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(size: screenSize),
+              child: child!,
+            ),
           ),
         ),
       ),
     ),
     routerConfig: ref.watch(appRouterProvider),
   );
+}
+
+/// While the screen sleeps, shows black and stops animations and the
+/// progress tick, so nothing redraws. Screens keep their state.
+class _Sleep extends ConsumerWidget {
+  const _Sleep({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(screenOnProvider);
+    return TickerMode(
+      enabled: on,
+      child: Offstage(offstage: !on, child: child),
+    );
+  }
 }

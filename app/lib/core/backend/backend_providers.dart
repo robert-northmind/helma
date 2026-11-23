@@ -36,6 +36,22 @@ class PlayerStateNotifier extends Notifier<PlayerState> {
   }
 }
 
+/// False while the screen sleeps (set by the device service).
+final screenOnProvider = NotifierProvider<ScreenOnNotifier, bool>(
+  ScreenOnNotifier.new,
+);
+
+class ScreenOnNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final source = ref.watch(playerBackendProvider).screenOn;
+    void update() => state = source.value;
+    source.addListener(update);
+    ref.onDispose(() => source.removeListener(update));
+    return source.value;
+  }
+}
+
 /// The library of covers; loaded while the splash shows. Reloaded when the
 /// service reports a change, and when the loaded item changes, so the item
 /// left behind shows its new resume point (the loaded item itself is shown

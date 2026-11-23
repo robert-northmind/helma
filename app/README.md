@@ -27,6 +27,8 @@ Riverpod is used for both state and dependency injection; tests swap the backend
 
 Screens react to semantic actions (`lib/core/input/`): from the keyboard on the Mac, from the service's `button` messages on the Pi.
 
+While the service reports the screen asleep (`PlayerBackend.screenOn`), the app shows black over its screens, which keep their state, with tickers and the progress tick stopped. The service swallows the waking press, so screens never see it.
+
 | Key | Pad | Action |
 |---|---|---|
 | Arrows | D-pad | Move; in now playing, tap left/right to skip tracks, hold to seek |

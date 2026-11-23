@@ -7,6 +7,7 @@ from PIL import Image
 from gpi_service import library
 from gpi_service.api import broadcast, make_app
 from gpi_service.player import Player
+from gpi_service.screen import Screen
 from gpi_service.store import Store
 
 from .fake_mpd import FakeMPD
@@ -204,4 +205,42 @@ async def test_commands_wait_for_mpd(tmp_path):
     await player.start()
     await asyncio.wait_for(pending, 1)
     assert (mpd.queue[0], mpd.state) == ("Fox/01.m4b", "play")
+    store.close()
+
+
+async def test_screen_sleeps_and_first_press_only_wakes():
+    sent = []
+    screen = Screen(0.05, sent.append)
+    assert screen.button("a", True) and screen.button("a", False)
+    await asyncio.sleep(0.1)
+    assert sent == [{"type": "screen", "on": False}]
+    # The waking press and its release are swallowed; the next press passes.
+    assert not screen.button("left", True)
+    assert sent[-1] == {"type": "screen", "on": True}
+    assert not screen.button("left", False)
+    assert screen.button("left", True) and screen.button("left", False)
+    # Presses restart the timer.
+    for _ in range(3):
+        await asyncio.sleep(0.03)
+        screen.button("b", True)
+    assert screen.on
+    screen.close()
+
+
+async def test_screen_never_sleeps_at_zero():
+    sent = []
+    screen = Screen(0, sent.append)
+    await asyncio.sleep(0.05)
+    assert screen.on and not sent and screen.button("a", True)
+
+
+async def test_screen_state_sent_on_connect(tmp_path, aiohttp_client):
+    store = Store(tmp_path / "gpi.db")
+    assert store.setting("screen_sleep_s") == "120"
+    screen = Screen(0, lambda m: None)
+    screen.on = False
+    app = make_app(Player(None, store, lambda m: None), store, tmp_path, screen)
+    ws = await (await aiohttp_client(app)).ws_connect("/api/ws")
+    assert (await ws.receive_json())["type"] == "state"
+    assert await ws.receive_json() == {"type": "screen", "on": False}
     store.close()

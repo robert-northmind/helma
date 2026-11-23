@@ -213,4 +213,37 @@ void main() {
     expect(find.text('Morning Songs'), findsNothing);
     expect(find.text('Music'), findsOneWidget);
   });
+
+  testWidgets('sleeping screen is black and keeps the screen below', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final backend = FakeBackend();
+    addTearDown(backend.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playerBackendProvider.overrideWithValue(backend),
+          splashMinTimeProvider.overrideWithValue(Duration.zero),
+          screenTransitionProvider.overrideWithValue(Duration.zero),
+        ],
+        child: const GpiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Morning Songs'), findsOneWidget);
+
+    backend.screenOn.value = false;
+    await tester.pump();
+    expect(find.text('Morning Songs'), findsNothing);
+
+    backend.screenOn.value = true;
+    await tester.pump();
+    expect(find.text('Morning Songs'), findsOneWidget, reason: 'same screen');
+  });
 }

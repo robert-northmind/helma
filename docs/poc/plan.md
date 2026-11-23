@@ -8,7 +8,7 @@ A kids' music and audiobook player: Retroflag GPi Case 2W + headerless Raspberry
 - On power-up: a splash screen, then a home screen with **Music** and **Settings**.
 - Music: browse parent-approved covers, play/pause, skip, volume. Works offline after a cold boot. Resumes position per audiobook/album. Never autoplays after boot.
 - Settings: Wi-Fi, Bluetooth, software update, and later a parent mode (PIN-protected) for library and volume limit.
-- Long battery life: the screen sleeps after a configurable idle time (e.g. 2 min) and wakes on any button; the device powers off after a long idle; software stays cheap when nothing happens.
+- Long battery life: the screen sleeps after a configurable idle time (e.g. 2 min) and wakes on any button; software stays cheap when nothing happens. (Auto power-off after a long idle: dropped for now, see Battery life.)
 - Updates without taking out the SD card.
 - Open source: no personal data, credentials or device identifiers in the repo.
 
@@ -66,7 +66,7 @@ Options, best to worst:
 
 **Wake:** the service keeps reading buttons while the screen sleeps. The first press only wakes the screen and is not passed on as an action, so a child can't skip a track by accident. The volume wheel keeps working without waking.
 
-**Auto power-off:** when paused or stopped with no input for a configurable time (e.g. 20 min), the device runs the normal safe shutdown. Flip the switch off and on to start again.
+**Auto power-off:** dropped for now. Stage 3 result: the case cuts power only when its switch is off; after a software `poweroff` with the switch on, Linux halts but the case and backlight stay on (lit, blank screen) until the switch goes off and on. Revisit with measurements (halted vs idle draw) or a hardware mod.
 
 **Rules for the software:**
 
@@ -117,8 +117,8 @@ Optional and conditional. Account playback, the Web API and Spotify's developer 
 |---|---|---|
 | 1 | Hardware spike ([guide](stage1-guide.md)) | KMS display, audio, all buttons, safe switch off/on, flutter-pi renders; known whether the Pi can turn the screen dark; baseline power draw recorded; versions recorded |
 | 2 | Offline player | Cold boot without Wi-Fi; browse, play, skip, resume; volume cap; state survives reboot |
-| 3 | Boot, robustness and battery | Splash → app on boot; read-only root + data partition; 20 switch-offs mid-playback without damage; screen sleeps after idle and the first press only wakes it; auto power-off after long idle |
-| 4 | Settings | Wi-Fi scan/connect and Bluetooth pairing from the D-pad; parent PIN; screen sleep and auto power-off times |
+| 3 | Boot, robustness and battery | Splash → app on boot; read-only root + data partition; 20 switch-offs mid-playback without damage; screen sleeps after idle and the first press only wakes it; auto power-off checked (dropped: the case keeps power with the switch on) |
+| 4 | Settings | Wi-Fi scan/connect and Bluetooth pairing from the D-pad; parent PIN; screen sleep time |
 | 5 | Updates | Signed GitHub release installs from Settings; rollback works |
 | 6 | Portable acceptance | Runtime (screen on vs sleeping), charge time, off drain, temperature, low-battery behaviour measured |
 | 7 | Spotify (conditional) | See above |

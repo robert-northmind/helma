@@ -6,7 +6,8 @@ import '../../../../core/backend/models.dart';
 import '../../../../core/theme/app_theme.dart';
 
 /// Progress bar extrapolated locally from the last state; ticks once a
-/// second only while playing.
+/// second only while playing and the screen is on ([TickerMode], off while
+/// the screen sleeps).
 class ProgressBar extends StatefulWidget {
   const ProgressBar({super.key, required this.state});
   final PlayerState state;
@@ -19,8 +20,8 @@ class _ProgressBarState extends State<ProgressBar> {
   Timer? _tick;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     _sync();
   }
 
@@ -32,7 +33,7 @@ class _ProgressBarState extends State<ProgressBar> {
 
   void _sync() {
     _tick?.cancel();
-    _tick = widget.state.playing
+    _tick = widget.state.playing && TickerMode.valuesOf(context).enabled
         ? Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}))
         : null;
   }

@@ -46,3 +46,17 @@ The picture is the app's [`assets/splash.png`](../../app/assets/splash.png) (ren
 | Home | about 25 s | about 26 s |
 
 flutter-pi starts only once udev has given `/dev/dri/card0` its group (it runs as `gpi`), and needs about 4 s for its first frame while the rest of the system boots. Its mode switch shows as a short flicker between the boot splash and Flutter's splash; avoiding it would need a change in flutter-pi.
+
+## Screen sleep
+
+The service (`gpi_service/screen.py`) restarts one timer on every pad press or release. After `screen_sleep_s` seconds (setting in SQLite, default 120, 0 = never) it sends `{"type": "screen", "on": false}`; the UI then draws black, keeps its screens underneath (Offstage) and stops animations and the progress tick, so nothing redraws. Music keeps playing. The first press while asleep sends `on: true` and is swallowed with its release, so it can't skip or pause. The UI gets the current screen state on every WebSocket connect.
+
+Checked on the device with 15 s: sleeps while playing, Right wakes without skipping, the next Right skips, A on a cover's page only wakes. The backlight stays on (stage 1), so the saving is small.
+
+## Auto power-off
+
+Dropped for now. `systemctl poweroff` as `gpi` is allowed by the polkit rule and shuts down cleanly (journal reaches `poweroff.target`, no ext4 recovery on the next boot), and `sudo poweroff` behaves the same. But with the case switch on, the case keeps power: the Pi halts (off the network), the backlight and the case's green LED stay on, and the screen shows lit black. Switch off cuts power at once; switch on boots normally. The case evidently cuts power only when the switch is off and GPIO27 drops.
+
+## Audio card order
+
+Since the initramfs loads `vc4` for the boot splash, the vc4 HDMI audio card registers first (card 0) and the speaker/headphone card is card 1. MPD's `device "default"` then opened HDMI and failed ("Unknown error 524"), skipping every track. [`system/mpd.conf`](../../system/mpd.conf) now names the card: `plughw:CARD=Headphones,DEV=0`.

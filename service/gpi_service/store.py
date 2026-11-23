@@ -40,7 +40,10 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 """
 
-DEFAULTS = {"volume_cap": "70"}
+DEFAULTS = {
+    "volume_cap": "70",
+    "screen_sleep_s": "120",  # 0: never
+}
 
 
 @dataclass(frozen=True)

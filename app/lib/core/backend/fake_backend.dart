@@ -79,6 +79,10 @@ class FakeBackend implements PlayerBackend {
   @override
   Stream<void> get libraryChanges => const Stream.empty();
 
+  /// The Mac has no service to put the screen to sleep; tests set it.
+  @override
+  final ValueNotifier<bool> screenOn = ValueNotifier(true);
+
   @override
   Future<List<LibraryItem>> library() async {
     await Future<void>.delayed(latency);
@@ -213,5 +217,6 @@ class FakeBackend implements PlayerBackend {
   void dispose() {
     _trackEnd?.cancel();
     _state.dispose();
+    screenOn.dispose();
   }
 }
