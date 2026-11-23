@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/input/pad_listener.dart';
 import '../../../core/router/app_router.dart';
@@ -21,7 +22,7 @@ class HomeScreen extends ConsumerWidget {
         case PadAction.right:
           actions.moveSelection(1);
         case PadAction.a:
-          Navigator.of(context).pushNamed(state.selectedTile.route);
+          context.go(state.selectedTile.route);
         case PadAction.home:
           goToLibrary(context);
         default:

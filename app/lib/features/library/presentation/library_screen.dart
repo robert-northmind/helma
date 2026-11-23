@@ -29,7 +29,7 @@ class LibraryScreen extends ConsumerWidget {
         case PadAction.start:
           actions.togglePause();
         case PadAction.b:
-          Navigator.of(context).pop();
+          goBack(context);
         case PadAction.home:
           break; // Already here.
         default:

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
@@ -13,7 +14,7 @@ class SplashScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(appReadyProvider, (_, next) {
       if (next.hasValue) {
-        Navigator.of(context).pushReplacementNamed(Routes.home);
+        context.go(Routes.home);
       }
     });
     return Scaffold(

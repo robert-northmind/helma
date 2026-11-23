@@ -24,7 +24,7 @@ class SettingsScreen extends ConsumerWidget {
         case PadAction.down:
           actions.moveSelection(1);
         case PadAction.b:
-          Navigator.of(context).pop();
+          goBack(context);
         case PadAction.home:
           goToLibrary(context);
         default:

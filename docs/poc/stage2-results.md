@@ -24,6 +24,8 @@ Offline player on the device: Flutter UI ([app/](../../app/README.md)) and Pytho
 
   Stage 1's probe alone used 182 MB, so the real UI with covers, MPD and the service add about 40 MB.
 
+- Screen transitions (200 ms slides) on the device, release build with `GPI_FRAME_LOG`, 256 frames while moving through all screens: build time median 0 ms, p95 2 ms; raster time median and p95 17 ms, which is the panel's 58 Hz frame pacing (flutter-pi waits for vsync), with a few one-off spikes up to 78 ms. CPU returns to idle after each transition. They look smooth on the panel.
+
 ## Not verified yet
 
 - Cold boot without Wi-Fi and state surviving a power-off (needs autostart and the data partition, stage 3).

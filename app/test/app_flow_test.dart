@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gpi_player/app.dart';
 import 'package:gpi_player/core/backend/backend_providers.dart';
 import 'package:gpi_player/core/backend/fake_backend.dart';
+import 'package:gpi_player/core/router/app_router.dart';
 import 'package:gpi_player/features/splash/domain/app_ready_provider.dart';
 import 'package:path/path.dart' as path;
 
@@ -74,6 +75,7 @@ void main() {
             splashMinTimeProvider.overrideWithValue(
               const Duration(milliseconds: 100),
             ),
+            screenTransitionProvider.overrideWithValue(Duration.zero),
           ],
           child: const GpiApp(),
         ),
@@ -180,5 +182,35 @@ void main() {
     await _press(tester, LogicalKeyboardKey.space); // pause: no timers left
     expect(backend.state.value.playing, isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('screen transitions finish and leave one screen', (tester) async {
+    tester.view.physicalSize = const Size(640, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final backend = FakeBackend();
+    addTearDown(backend.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playerBackendProvider.overrideWithValue(backend),
+          splashMinTimeProvider.overrideWithValue(Duration.zero),
+        ],
+        child: const GpiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Music'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(); // GoRouter applies the new location on the next frame
+    await tester.pump(const Duration(milliseconds: 100)); // mid-slide
+    expect(find.text('Morning Songs'), findsOneWidget);
+    expect(find.text('Music'), findsOneWidget, reason: 'home still under it');
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Morning Songs'), findsNothing);
+    expect(find.text('Music'), findsOneWidget);
   });
 }

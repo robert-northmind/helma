@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
-import 'features/splash/presentation/splash_screen.dart';
 
 /// Root widget; expects a `ProviderScope` above it.
-class GpiApp extends StatelessWidget {
+class GpiApp extends ConsumerWidget {
   const GpiApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
     title: 'GPi Player',
     debugShowCheckedModeBanner: false,
     theme: buildTheme(),
@@ -27,7 +27,6 @@ class GpiApp extends StatelessWidget {
         ),
       ),
     ),
-    home: const SplashScreen(),
-    onGenerateRoute: onGenerateRoute,
+    routerConfig: ref.watch(appRouterProvider),
   );
 }

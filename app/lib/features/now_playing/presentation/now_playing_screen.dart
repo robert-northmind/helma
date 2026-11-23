@@ -32,7 +32,7 @@ class NowPlayingScreen extends ConsumerWidget {
         case PadAction.right:
           actions.skipPressed(1);
         case PadAction.b:
-          Navigator.of(context).pop();
+          goBack(context);
         case PadAction.home:
           goToLibrary(context);
         default:

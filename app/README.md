@@ -12,12 +12,14 @@ lib/
   core/                      shared by features
     backend/                 PlayerBackend, models, fake + service backends, providers
     input/                   PadAction, PadListener (keyboard + service buttons)
-    router/                  routes, X → now playing, Home → library
+    router/                  GoRouter paths and transitions, X → now playing, Home → library
     theme/, widgets/         palette, theme, Cover
   features/<name>/
     domain/                  providers and logic without widgets
     presentation/            <name>_screen.dart, <name>_view_model.dart, widgets/
 ```
+
+Navigation is declarative with GoRouter: the path is the back stack (`/home/library/item/<id>`), B pops to the parent, Home goes to `/home/library`, X pushes `/now-playing` over the current screen. Screens slide in from the right in 200 ms; now playing slides up from the bottom as a modal.
 
 Riverpod is used for both state and dependency injection; tests swap the backend with `playerBackendProvider.overrideWithValue(...)`. Each screen has a view model (`Notifier`) with an immutable `UiState` and an `Actions` interface; screens map pad actions to those actions and handle navigation.
 
@@ -60,4 +62,4 @@ export PUB_CACHE=~/.cache/gpi-flutterpi-pub-cache
 $PUB_CACHE/bin/flutterpi_tool build --arch=arm64 --debug
 ```
 
-Release: `scripts/build_release.sh app` from the repo root. Copy `build/flutter-pi/aarch64-generic/` to the Pi and run `./flutter-pi [--release] <bundle dir>`. On Linux the app uses the device service (`service/`) by default, including for gamepad input; `--dart-define=GPI_BACKEND=fake|service` overrides that.
+Release: `scripts/build_release.sh app` from the repo root (extra flags are passed to the build, e.g. `--dart-define=GPI_FRAME_LOG=true` to log frame times). Copy `build/flutter-pi/aarch64-generic/` to the Pi and run `./flutter-pi [--release] <bundle dir>`. On Linux the app uses the device service (`service/`) by default, including for gamepad input; `--dart-define=GPI_BACKEND=fake|service` overrides that.
