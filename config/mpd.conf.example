@@ -12,6 +12,8 @@ log_level           "notice"
 audio_output {
     type            "alsa"
     name            "GPi speaker/headphones"
-    device          "default"     # card 0, bcm2835 Headphones (speaker via audremap)
+    # By name: the card number changes (vc4 HDMI audio registers first since
+    # the boot splash loads vc4 from the initramfs). Speaker via audremap.
+    device          "plughw:CARD=Headphones,DEV=0"
     mixer_type      "software"    # the service caps this; the wheel turns down from there
 }
