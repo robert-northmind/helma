@@ -1,8 +1,8 @@
 # Status
 
-Stage 1 parts 1–8 done (display, audio, buttons, safe shutdown, flutter-pi). Next: release build in a Linux builder to measure release memory, then stage 2 ([guide](stage1-guide.md), [results](stage1-results.md)).
+Stage 1 parts 1–8 done (display, audio, buttons, safe shutdown, flutter-pi). Release build works (about 51 MB). Next: stage 2 ([guide](stage1-guide.md), [results](stage1-results.md)).
 
-Open from stage 1: switch-off while charging not tested; release-build memory not measured; buttons need a uinput bridge to reach flutter-pi; the Pi can't turn the backlight off.
+Open from stage 1: switch-off while charging not tested; buttons need a uinput bridge to reach flutter-pi; the Pi can't turn the backlight off.
 
 ## Stage 1 checklist
 

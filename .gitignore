@@ -21,6 +21,7 @@
 !tools/display_probe/pubspec.lock
 !tools/display_probe/lib/**/*.dart
 !tools/display_probe/test/**/*.dart
+!tools/release_builder/Dockerfile
 
 # Later: app/ (Flutter UI) and service/ (Python player service) get unignored when created.
 

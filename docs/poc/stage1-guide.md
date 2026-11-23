@@ -327,7 +327,7 @@ Only start after display (5c) works.
 Known from testing on an Apple Silicon Mac:
 
 - With Flutter 3.47.6, the released `flutterpi_tool` 0.12.0 doesn't compile. Upstream commit [`248d799`](https://github.com/ardera/flutterpi_tool/commit/248d79914b84ce89b44435ad8f104e81a37e1ffc) works.
-- `flutterpi_tool build --arch=arm64 --debug` works on the Mac. A **release** build doesn't (it needs an x86_64 `gen_snapshot`): build release in a Linux builder (e.g. a container or CI) or with Rosetta.
+- `flutterpi_tool build --arch=arm64 --debug` works on the Mac. A **release** build doesn't (its macOS `gen_snapshot` is x86_64). Build release in a linux/arm64 container instead: `scripts/build_release.sh tools/display_probe` (needs Docker; runs natively on Apple Silicon).
 - Test with a small display probe app: a border on all four edges, colour bars, and a label that changes on left/right and A/Enter.
 
 Steps:
@@ -342,7 +342,8 @@ Steps:
 
 2. Build the probe in [`tools/display_probe`](../../tools/display_probe/): `$PUB_CACHE/bin/flutterpi_tool build --arch=arm64 --debug`. The bundle in `build/flutter-pi/aarch64-generic/` already contains a prebuilt `flutter-pi` and the engine, so flutter-pi doesn't need building on the Pi.
 3. On the Pi, install the runtime libraries (list in [stage1-results.md](stage1-results.md), Part 8), copy the bundle over (`rsync -a build/flutter-pi/aarch64-generic/ <user>@<hostname>.local:gpi-probe/`) and run `./flutter-pi gpi-probe` over SSH. Check `ldd ./flutter-pi | grep "not found"` is empty first.
-4. For buttons, also run `sudo python3 scripts/pad_to_keys.py` (needs `python3-evdev`) before starting flutter-pi. **Record** Flutter, engine, flutter-pi and tool versions.
+4. Release: `scripts/build_release.sh tools/display_probe`, copy the bundle the same way (without the debug `kernel_blob.bin`), run `./flutter-pi --release <bundle dir>`.
+5. For buttons, also run `sudo python3 scripts/pad_to_keys.py` (needs `python3-evdev`) before starting flutter-pi. **Record** Flutter, engine, flutter-pi and tool versions.
 
 Check:
 - [x] Image at the correct 640×480 orientation; all four border edges visible; colour bars correct.

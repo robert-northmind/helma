@@ -70,4 +70,12 @@ Findings from the hardware spike ([guide](stage1-guide.md)). No usernames, hostn
 
   Run with `./flutter-pi <bundle dir>` (debug is the default; there is no `--debug` flag). flutter-pi reports physical size 154×83 mm (wrong for a 3″ panel) and a device pixel ratio of 1.09; pass `-d` to fix the ratio if layouts need it. Harmless log lines: unknown DRM properties `panel orientation` and `BACKGROUND_COLOR`, "non-square pixels".
   **Buttons don't reach flutter-pi directly**: the pad is tagged `ID_INPUT_JOYSTICK` only, and libinput (used by flutter-pi) ignores joysticks. A uinput bridge ([`scripts/pad_to_keys.py`](../../scripts/pad_to_keys.py), needs `python3-evdev` and root) re-emits the pad as keyboard keys; with it all buttons reach the app (D-pad → arrows, A → Enter, B → Escape, X/Y → X/Y, Select → Tab, Start and star → Space, flag → Home).
-  Memory (debug build, JIT): system total 415 MB; used 124 MB before start, 242 MB while the probe runs; flutter-pi RSS about 215 MB. CPU at idle: 0%. A release (AOT) build should be much smaller; not measured yet (needs a Linux builder, see guide).
+  Memory (debug build, JIT): system total 415 MB; used 124 MB before start, 242 MB while the probe runs; flutter-pi RSS about 215 MB. CPU at idle: 0%. - Part 8 release build: **works on the panel**, same picture, buttons instant (with the bridge). Built natively in a linux/arm64 Docker container on the Mac ([`tools/release_builder`](../../tools/release_builder/Dockerfile), [`scripts/build_release.sh`](../../scripts/build_release.sh)); `flutterpi_tool` ships a `linux-arm64` host `gen_snapshot`, so no Rosetta or x86 emulation is needed. Bundle: `app.so` 3.3 MB, release `libflutter_engine.so` 20 MB (debug: 48 MB engine + 43 MB kernel blob). Run with `flutter-pi --release <bundle dir>`.
+
+  | | Debug (JIT) | Release (AOT) |
+  |---|---|---|
+  | System memory used, before → running | 124 → 242 MB (+118) | 131 → 182 MB (+51) |
+  | flutter-pi RSS | about 215 MB | about 99 MB (72 MB shared) |
+  | CPU at idle | 0% | 0% |
+
+  Memory is no longer a blocker for flutter-pi on 512 MB: about 230 MB stays available with the probe running. Re-measure with the real UI (cover art) in stage 2.
