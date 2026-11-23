@@ -1,0 +1,23 @@
+[Unit]
+Description=GPi player: Flutter UI (flutter-pi)
+# Starts as early as possible: when the display (vc4 GPU driver) appears;
+# not after swap, /boot, basic.target, the network or the service. The UI
+# shows its splash until the service answers.
+DefaultDependencies=no
+Wants=dev-dri-card0.device
+After=dev-dri-card0.device systemd-remount-fs.service systemd-udevd.service
+# Ordered after (and so stopped before) the mounts holding these paths.
+RequiresMountsFor=/opt/gpi
+Conflicts=getty@tty1.service shutdown.target
+Before=shutdown.target
+
+[Service]
+User=gpi
+Nice=-5
+WorkingDirectory=/opt/gpi/current/ui
+ExecStart=/opt/gpi/current/ui/flutter-pi --release /opt/gpi/current/ui
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

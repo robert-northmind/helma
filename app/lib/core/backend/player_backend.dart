@@ -12,6 +12,9 @@ abstract class PlayerBackend {
   /// Gamepad presses and releases read by the device service.
   Stream<PadEvent> get buttons;
 
+  /// Fires when the library changed (e.g. the service's rescan at boot).
+  Stream<void> get libraryChanges;
+
   Future<List<LibraryItem>> library();
 
   /// Loads [itemId] at its saved resume position and starts playing.

@@ -22,6 +22,10 @@
 !tools/display_probe/lib/**/*.dart
 !tools/display_probe/test/**/*.dart
 !tools/release_builder/Dockerfile
+!system/
+!system/**/*.service
+!system/**/*.rules
+!system/*.conf
 !app/
 !app/README.md
 !app/pubspec.yaml

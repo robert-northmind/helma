@@ -31,6 +31,8 @@ class Player:
         self._saver: asyncio.Task | None = None
         self._sent: tuple[dict, float] | None = None  # last state sent, monotonic time
         self._cued: tuple[int, float] | None = None  # (track, position) while cued
+        # Set once MPD is connected and start() ran; commands wait for it.
+        self.ready = asyncio.Event()
 
     async def start(self):
         """Start idle: nothing loaded, nothing playing (never autoplay)."""
@@ -42,6 +44,7 @@ class Player:
             self.item_id = last
             self._cued = self.store.resume(last)
         await self._refresh()
+        self.ready.set()
 
     async def apply_volume_cap(self):
         cap = int(self.store.setting("volume_cap"))
@@ -61,6 +64,7 @@ class Player:
     # Commands
 
     async def play(self, item_id: str):
+        await self.ready.wait()
         if item_id == self.item_id and self._cued is None:
             if self._status.get("state") != "play":
                 await self.toggle()
@@ -85,6 +89,7 @@ class Player:
         await self._refresh()
 
     async def toggle(self):
+        await self.ready.wait()
         state = self._status.get("state")
         if self.item_id is None:
             return
@@ -99,6 +104,7 @@ class Player:
             await self.mpd.play(0)
 
     async def next(self):
+        await self.ready.wait()
         if self.item_id is None or self._cued is not None:
             return
         song = int(self._status.get("song", 0))
@@ -107,6 +113,7 @@ class Player:
 
     async def seek_by(self, delta: float):
         """Move within the current track (hold left/right); stays inside it."""
+        await self.ready.wait()
         if self.item_id is None or self._cued is not None or self._status.get("state") == "stop":
             return
         elapsed = float(self._status.get("elapsed", 0))
@@ -117,6 +124,7 @@ class Player:
         await self.mpd.seekcur(f"{target:.1f}")
 
     async def previous(self):
+        await self.ready.wait()
         if self.item_id is None or self._cued is not None:
             return
         if float(self._status.get("elapsed", 0)) > RESTART_WITHIN or int(self._status.get("song", 0)) == 0:
@@ -191,8 +199,9 @@ class Player:
             await self.save_resume()
 
     async def stop(self):
-        """Save the position and pause before the service exits."""
+        """Save the position before the service exits."""
         if self._saver:
             self._saver.cancel()
-        await self.save_resume()
+        if self.ready.is_set():
+            await self.save_resume()
         log.info("saved resume at %s", time.strftime("%H:%M:%S"))

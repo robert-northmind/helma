@@ -14,8 +14,6 @@ import json
 import logging
 from pathlib import Path
 
-from PIL import Image, ImageOps
-
 from .store import Item, Store, Track
 
 log = logging.getLogger(__name__)
@@ -43,6 +41,8 @@ def _make_cover(folder: Path, out: Path) -> bool:
         return False
     if out.is_file() and out.stat().st_mtime >= src.stat().st_mtime:
         return True
+    from PIL import Image, ImageOps  # only when a cover needs resizing
+
     try:
         with Image.open(src) as img:
             img = ImageOps.fit(ImageOps.exif_transpose(img).convert("RGB"), (COVER_SIZE, COVER_SIZE))

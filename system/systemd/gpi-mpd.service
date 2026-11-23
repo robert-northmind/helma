@@ -1,0 +1,13 @@
+[Unit]
+Description=GPi player: MPD
+After=sound.target
+
+[Service]
+Type=notify
+User=gpi
+ExecStart=/usr/bin/mpd --systemd /opt/gpi/current/system/mpd.conf
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

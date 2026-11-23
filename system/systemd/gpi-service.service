@@ -1,0 +1,26 @@
+[Unit]
+Description=GPi player: device service (playback, library, buttons, API)
+# Not ordered after MPD: the API answers from the saved library at once and
+# the service connects to MPD when it's up.
+Wants=gpi-mpd.service
+# Early start, like gpi-ui: needs only the root filesystem, devices (pad)
+# and loopback networking (set up by systemd itself).
+DefaultDependencies=no
+After=systemd-remount-fs.service systemd-udev-trigger.service systemd-udevd.service
+# Ordered after (and so stopped before) the mounts holding these paths.
+RequiresMountsFor=/var/lib/gpi /opt/gpi
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+User=gpi
+Nice=-5
+WorkingDirectory=/opt/gpi/current/service
+ExecStart=/usr/bin/python3 -m gpi_service --data /var/lib/gpi
+# Saves the resume position on SIGTERM (shutdown, restart).
+TimeoutStopSec=10
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

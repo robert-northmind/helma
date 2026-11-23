@@ -25,3 +25,11 @@ Open from stage 1: switch-off while charging not tested; buttons need a uinput b
 - [x] Power switch triggers safe shutdown and power-on boots
 - [x] flutter-pi renders a test screen
 - [x] Record OS, kernel, flutter-pi and Flutter engine versions in `docs/poc/stage1-results.md`
+
+Stage 3 (boot, robustness, battery) in progress ([results](stage3-results.md)):
+
+- [x] Autostart on boot as a `gpi` user; UI at about 15 s, home at about 17 s from kernel start
+- [ ] Screen sleep after 2 min (first press only wakes); auto power-off after 20 min paused/stopped
+- [ ] Read-only root + data partition (re-flash with a setup script)
+- [ ] 20 switch-offs mid-playback without damage
+

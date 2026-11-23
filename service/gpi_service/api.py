@@ -9,6 +9,7 @@ WebSocket /api/ws (JSON messages)
                     trackTitle, position, duration, playing}   on change
                    {"type": "button", "action": "left"|"right"|"up"|"down"|
                     "a"|"b"|"x"|"y"|"select"|"start"|"home", "pressed": bool}
+                   {"type": "library"}   the library changed: GET it again
     UI -> service  {"type": "play", "itemId": "..."} | {"type": "toggle"} |
                    {"type": "next"} | {"type": "prev"} |
                    {"type": "seek", "by": seconds}      (negative: back)

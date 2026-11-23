@@ -37,14 +37,18 @@ class PlayerStateNotifier extends Notifier<PlayerState> {
 }
 
 /// The library of covers; loaded while the splash shows. Reloaded when the
-/// loaded item changes, so the item left behind shows its new resume point
-/// (the loaded item itself is shown from the live player state).
+/// service reports a change, and when the loaded item changes, so the item
+/// left behind shows its new resume point (the loaded item itself is shown
+/// from the live player state).
 final libraryProvider = FutureProvider<List<LibraryItem>>((ref) {
+  final backend = ref.watch(playerBackendProvider);
   ref.listen(
     playerStateProvider.select((s) => s.itemId),
     (_, _) => ref.invalidateSelf(),
   );
-  return ref.watch(playerBackendProvider).library();
+  final changes = backend.libraryChanges.listen((_) => ref.invalidateSelf());
+  ref.onDispose(changes.cancel);
+  return backend.library();
 });
 
 /// The item currently loaded in the player, if it is in the library.

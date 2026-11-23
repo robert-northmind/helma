@@ -19,6 +19,7 @@ class ServiceBackend implements PlayerBackend {
   final Uri base;
   final _state = ValueNotifier(PlayerState.idle());
   final _buttons = StreamController<PadEvent>.broadcast();
+  final _libraryChanges = StreamController<void>.broadcast();
   final _http = HttpClient()..connectionTimeout = const Duration(seconds: 2);
   WebSocket? _ws;
   Timer? _retry;
@@ -29,6 +30,9 @@ class ServiceBackend implements PlayerBackend {
 
   @override
   Stream<PadEvent> get buttons => _buttons.stream;
+
+  @override
+  Stream<void> get libraryChanges => _libraryChanges.stream;
 
   Future<void> _connect() async {
     if (_closed) return;
@@ -64,6 +68,8 @@ class ServiceBackend implements PlayerBackend {
           playing: msg['playing']! as bool,
           receivedAt: DateTime.now(),
         );
+      case 'library':
+        _libraryChanges.add(null);
       case 'button':
         final action = PadAction.values.asNameMap()[msg['action']];
         if (action != null) {
@@ -152,6 +158,7 @@ class ServiceBackend implements PlayerBackend {
     _ws?.close();
     _http.close(force: true);
     _buttons.close();
+    _libraryChanges.close();
     _state.dispose();
   }
 }

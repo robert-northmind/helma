@@ -7,7 +7,6 @@ import signal
 from pathlib import Path
 
 from aiohttp import web
-from mpd.asyncio import MPDClient
 
 from . import library, pad
 from .api import broadcast, make_app
@@ -21,8 +20,6 @@ async def serve(args):
     data = Path(args.data)
     covers = data / "cache" / "covers"
     store = Store(data / "gpi.db")
-    mpd = MPDClient()
-    await mpd.connect(args.mpd_host, args.mpd_port)
 
     app: web.Application | None = None
 
@@ -30,17 +27,25 @@ async def serve(args):
         if app is not None:
             broadcast(app, message)
 
-    player = Player(mpd, store, send)
+    # Answer the UI at once with the library from the last scan; MPD starts
+    # in parallel at boot and is connected in the background.
+    player = Player(None, store, send)
     app = make_app(player, store, covers)
-    await library.scan(mpd, data / "library", covers, store)
-    await player.start()
-
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", args.port).start()
     log.info("listening on 127.0.0.1:%d", args.port)
 
-    tasks = [asyncio.create_task(player.watch())]
+    async def start_playback():
+        player.mpd = await _connect_mpd(args.mpd_host, args.mpd_port)
+        before = store.items()
+        await library.scan(player.mpd, data / "library", covers, store)
+        if store.items() != before:
+            send({"type": "library"})
+        await player.start()
+        await player.watch()
+
+    tasks = [asyncio.create_task(start_playback())]
     if args.pad:
         tasks.append(asyncio.create_task(pad.run(lambda a, down: send({"type": "button", "action": a, "pressed": down}))))
 
@@ -57,8 +62,26 @@ async def serve(args):
         task.cancel()
     await player.stop()
     await runner.cleanup()
-    mpd.disconnect()
+    if player.mpd is not None:
+        player.mpd.disconnect()
     store.close()
+
+
+async def _connect_mpd(host: str, port: int, attempts: int = 30):
+    """At boot MPD may still be starting: retry for up to `attempts` seconds."""
+    from mpd.asyncio import MPDClient  # after the API is up: faster first answer
+
+    for attempt in range(1, attempts + 1):
+        mpd = MPDClient()
+        try:
+            await mpd.connect(host, port)
+            return mpd
+        except OSError as err:
+            if attempt == attempts:
+                raise
+            log.info("waiting for MPD (%s)", err)
+            await asyncio.sleep(1)
+    raise AssertionError("unreachable")
 
 
 def main():

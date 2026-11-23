@@ -1,0 +1,18 @@
+// The service may power the device off after a long idle time.
+polkit.addRule(function (action, subject) {
+  if (subject.user == "gpi" &&
+      (action.id == "org.freedesktop.login1.power-off" ||
+       action.id == "org.freedesktop.login1.power-off-multiple-sessions")) {
+    return polkit.Result.YES;
+  }
+});
+
+// Admins (sudo group) may restart the player's units without a password,
+// so scripts/deploy.sh needs no sudo.
+polkit.addRule(function (action, subject) {
+  if (action.id == "org.freedesktop.systemd1.manage-units" &&
+      subject.isInGroup("sudo") &&
+      /^gpi-(mpd|service|ui)\.service$/.test(action.lookup("unit"))) {
+    return polkit.Result.YES;
+  }
+});

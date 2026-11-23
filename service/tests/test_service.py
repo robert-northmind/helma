@@ -188,3 +188,20 @@ async def test_restart_cues_last_played_without_playing(env):
     assert state["duration"] == 120 and mpd.state == "stop" and mpd.queue == []
     await restarted.toggle()  # A / Start resumes the cued item
     assert (mpd.queue[0], mpd.elapsed, mpd.state) == ("Songs/01.mp3", 50, "play")
+
+
+async def test_commands_wait_for_mpd(tmp_path):
+    """At boot the API answers before MPD is connected; commands wait."""
+    store = Store(tmp_path / "gpi.db")
+    mpd = FakeMPD(SONGS)
+    await library.scan(mpd, tmp_path, tmp_path / "covers", store)
+    player = Player(None, store, lambda m: None)
+    assert player.state()["itemId"] is None
+    pending = asyncio.create_task(player.play("Fox"))
+    await _settle()
+    assert not pending.done()
+    player.mpd = mpd
+    await player.start()
+    await asyncio.wait_for(pending, 1)
+    assert (mpd.queue[0], mpd.state) == ("Fox/01.m4b", "play")
+    store.close()

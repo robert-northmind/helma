@@ -77,6 +77,9 @@ class FakeBackend implements PlayerBackend {
   Stream<PadEvent> get buttons => const Stream.empty();
 
   @override
+  Stream<void> get libraryChanges => const Stream.empty();
+
+  @override
   Future<List<LibraryItem>> library() async {
     await Future<void>.delayed(latency);
     _saveResume();
