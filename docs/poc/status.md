@@ -1,8 +1,8 @@
 # Status
 
-Stage 1 parts 1–7 done (display, audio, buttons, safe shutdown). Next: Part 8, flutter-pi ([guide](stage1-guide.md), [results](stage1-results.md)).
+Stage 1 parts 1–8 done (display, audio, buttons, safe shutdown, flutter-pi). Next: release build in a Linux builder to measure release memory, then stage 2 ([guide](stage1-guide.md), [results](stage1-results.md)).
 
-Open from stage 1: switch-off while charging not tested; flag (turbo) button behaviour unconfirmed; the Pi can't turn the backlight off.
+Open from stage 1: switch-off while charging not tested; release-build memory not measured; buttons need a uinput bridge to reach flutter-pi; the Pi can't turn the backlight off.
 
 ## Stage 1 checklist
 
@@ -15,5 +15,5 @@ Open from stage 1: switch-off while charging not tested; flag (turbo) button beh
 - [x] Known whether the Pi can turn the screen/backlight dark, and how to wake it
 - [x] All buttons and volume wheel show up via evdev
 - [x] Power switch triggers safe shutdown and power-on boots
-- [ ] flutter-pi renders a test screen
-- [ ] Record OS, kernel, flutter-pi and Flutter engine versions in `docs/poc/stage1-results.md`
+- [x] flutter-pi renders a test screen
+- [x] Record OS, kernel, flutter-pi and Flutter engine versions in `docs/poc/stage1-results.md`

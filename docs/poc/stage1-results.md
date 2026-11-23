@@ -7,10 +7,12 @@ Findings from the hardware spike ([guide](stage1-guide.md)). No usernames, hostn
 | Item | Value | Date |
 |---|---|---|
 | OS | Raspberry Pi OS Lite 64-bit, Debian 13 (trixie), after `apt full-upgrade` | 2026-11-22 |
-| Kernel | `6.18.50+rpt-rpi-v8` | 2026-11-22 |
+| Kernel | `6.18.60+rpt-rpi-v8` (was `6.18.50` before a later apt upgrade) | 2026-11-23 |
 | Board | Raspberry Pi Zero 2 W Rev 1.0 | 2026-11-22 |
-| flutter-pi | | |
-| Flutter / engine | | |
+| flutter-pi | `release/1.1.1` (prebuilt binary bundled by `flutterpi_tool`) | 2026-11-23 |
+| flutterpi_tool | git `248d799` (reports 0.12.0) | 2026-11-23 |
+| Flutter / engine | Flutter 3.47.6 (`5fc3468`), engine `692136c`, Dart 3.13.5 | 2026-11-23 |
+| Mesa / GPU | Mesa 26.2.7, `VC4 V3D 2.1`, OpenGL ES 2.0 | 2026-11-23 |
 
 ## Findings
 
@@ -53,7 +55,19 @@ Findings from the hardware spike ([guide](stage1-guide.md)). No usernames, hostn
   | Y | `BTN_WEST` (308) |
   | Select (grey pill, left) | `BTN_SELECT` (314) |
   | Start (grey pill, right) | `BTN_START` (315) |
-  | Round button with star icon (Home) | `BTN_MODE` (316) |
-  | Round button with flag icon | no event (likely the case's turbo button, handled in hardware; to confirm) |
+  | Round button with star icon | `BTN_START` (315), same as Start |
+  | Round button with flag icon (Home) | `BTN_MODE` (316) |
 
   Each press gives one press and one release, no auto-repeat. No shoulder buttons on the front; no `BTN_TL/TR` events seen. The volume wheel sends no events: it works in the case's hardware, so software can't read it. A parent volume limit has to cap the software (ALSA) level; the wheel only turns down from there. Device also advertises `BTN_TL/TR`, `BTN_THUMBL/R`, analog sticks and rumble that the case doesn't have.
+
+  Correction from Part 8 (re-captured with evdev, 2026-11-23): the star button sends `BTN_START` like Start, and the flag button sends `BTN_MODE`. The first Part 7 capture had these two wrong.
+- Part 8: **flutter-pi renders the probe correctly** on the panel (debug build from the Mac). 640×480 at 58.25 Hz, correct orientation, all four border edges visible, colour bars correct. No flutter-pi source build needed: `flutterpi_tool build` puts a prebuilt `flutter-pi` binary and the engine into the bundle; the Pi only needs runtime libraries:
+
+  ```
+  sudo apt install --no-install-recommends libgbm1 libinput10 libxkbcommon0 libegl1 libgles2 \
+    libvulkan1 libgl1-mesa-dri libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 fonts-dejavu-core fontconfig
+  ```
+
+  Run with `./flutter-pi <bundle dir>` (debug is the default; there is no `--debug` flag). flutter-pi reports physical size 154×83 mm (wrong for a 3″ panel) and a device pixel ratio of 1.09; pass `-d` to fix the ratio if layouts need it. Harmless log lines: unknown DRM properties `panel orientation` and `BACKGROUND_COLOR`, "non-square pixels".
+  **Buttons don't reach flutter-pi directly**: the pad is tagged `ID_INPUT_JOYSTICK` only, and libinput (used by flutter-pi) ignores joysticks. A uinput bridge ([`scripts/pad_to_keys.py`](../../scripts/pad_to_keys.py), needs `python3-evdev` and root) re-emits the pad as keyboard keys; with it all buttons reach the app (D-pad → arrows, A → Enter, B → Escape, X/Y → X/Y, Select → Tab, Start and star → Space, flag → Home).
+  Memory (debug build, JIT): system total 415 MB; used 124 MB before start, 242 MB while the probe runs; flutter-pi RSS about 215 MB. CPU at idle: 0%. A release (AOT) build should be much smaller; not measured yet (needs a Linux builder, see guide).

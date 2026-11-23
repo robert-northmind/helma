@@ -99,11 +99,11 @@ The signing key's private half stays out of the repo (GitHub Actions secret).
 | D-pad left/right | Previous/next cover | Previous/next track |
 | A | Open and play | Play/pause |
 | B | Back | Back to library, keep playing |
-| Home | Library | Library |
+| Home (flag button) | Library | Library |
 | Volume wheel | Volume, capped by parent limit | Same |
 | Power switch | Safe shutdown / power on | Same |
 
-Turn off turbo/button-swap. Map raw evdev codes to actions after stage 1 records them.
+Turn off turbo/button-swap. Raw evdev codes are in [stage1-results.md](stage1-results.md) (Part 7). The star button sends the same code as Start. flutter-pi ignores the pad (libinput skips joysticks), so the device service translates it, either into UI messages or into keyboard keys via uinput.
 
 ## Spotify
 

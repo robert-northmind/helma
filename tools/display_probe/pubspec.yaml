@@ -1,0 +1,15 @@
+name: gpi_display_probe
+description: Diagnostic display and keyboard probe; no playback or hardware drivers.
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+dev_dependencies:
+  path: ^1.9.1
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

@@ -332,14 +332,22 @@ Known from testing on an Apple Silicon Mac:
 
 Steps:
 
-1. Install flutter-pi on the Pi following https://github.com/ardera/flutter-pi (64-bit, KMS). Skip its old Fake KMS instructions.
-2. Build the display probe with the pinned `flutterpi_tool`. Debug first, release once a builder is set up.
-3. Copy it to the Pi and run it on the panel. **Pin and record** Flutter, engine, flutter-pi and tool versions.
+1. On the Mac, install the pinned tool in its own pub cache:
+
+   ```sh
+   export PUB_CACHE=~/.cache/gpi-flutterpi-pub-cache
+   flutter pub global activate --source git https://github.com/ardera/flutterpi_tool.git \
+     --git-ref 248d79914b84ce89b44435ad8f104e81a37e1ffc
+   ```
+
+2. Build the probe in [`tools/display_probe`](../../tools/display_probe/): `$PUB_CACHE/bin/flutterpi_tool build --arch=arm64 --debug`. The bundle in `build/flutter-pi/aarch64-generic/` already contains a prebuilt `flutter-pi` and the engine, so flutter-pi doesn't need building on the Pi.
+3. On the Pi, install the runtime libraries (list in [stage1-results.md](stage1-results.md), Part 8), copy the bundle over (`rsync -a build/flutter-pi/aarch64-generic/ <user>@<hostname>.local:gpi-probe/`) and run `./flutter-pi gpi-probe` over SSH. Check `ldd ./flutter-pi | grep "not found"` is empty first.
+4. For buttons, also run `sudo python3 scripts/pad_to_keys.py` (needs `python3-evdev`) before starting flutter-pi. **Record** Flutter, engine, flutter-pi and tool versions.
 
 Check:
-- [ ] Image at the correct 640×480 orientation; all four border edges visible; colour bars correct.
-- [ ] Button presses reach the app (via evdev).
-- [ ] Idle memory and CPU recorded with `free -m` and `top`.
+- [x] Image at the correct 640×480 orientation; all four border edges visible; colour bars correct.
+- [x] Button presses reach the app (via the uinput bridge).
+- [x] Idle memory and CPU recorded with `free -m` and `top` (debug build).
 
 ---
 
