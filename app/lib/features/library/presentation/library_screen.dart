@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,25 +7,66 @@ import '../../../core/backend/models.dart';
 import '../../../core/input/pad_listener.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/cover.dart';
 import 'library_view_model.dart';
+import 'widgets/cover_carousel.dart';
 
-/// One big cover at a time, neighbours peeking at the sides.
-class LibraryScreen extends ConsumerWidget {
+/// Cover flow: one big cover at a time, neighbours turned towards it.
+/// Holding left/right keeps stepping.
+class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends ConsumerState<LibraryScreen> {
+  /// Held left/right repeats after [_holdAfter], every [_repeatEvery].
+  static const _holdAfter = Duration(milliseconds: 350);
+  static const _repeatEvery = Duration(milliseconds: 150);
+
+  Timer? _repeat;
+  PadAction? _held;
+
+  void _step(PadAction a) {
+    final LibraryActions actions = ref.read(libraryViewModelProvider.notifier);
+    final delta = a == PadAction.left ? -1 : 1;
+    actions.moveSelection(delta);
+    _repeat?.cancel();
+    _held = a;
+    _repeat = Timer(_holdAfter, () {
+      _repeat = Timer.periodic(_repeatEvery, (t) {
+        // The release goes to another screen if one opened meanwhile.
+        if (ModalRoute.of(context)?.isCurrent ?? true) {
+          actions.moveSelection(delta);
+        } else {
+          t.cancel();
+        }
+      });
+    });
+  }
+
+  void _release(PadAction a) {
+    if (a != _held) return;
+    _repeat?.cancel();
+    _held = null;
+  }
+
+  @override
+  void dispose() {
+    _repeat?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(libraryViewModelProvider);
     final LibraryActions actions = ref.read(libraryViewModelProvider.notifier);
     final text = Theme.of(context).textTheme;
 
     bool onAction(PadAction a) {
       switch (a) {
-        case PadAction.left:
-          actions.moveSelection(-1);
-        case PadAction.right:
-          actions.moveSelection(1);
+        case PadAction.left || PadAction.right:
+          _step(a);
         case PadAction.a when state.selectedItem != null:
           openItem(context, state.selectedItem!.id);
         case PadAction.start:
@@ -39,7 +82,11 @@ class LibraryScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      body: PadListener(onAction: onAction, child: _body(state, text)),
+      body: PadListener(
+        onAction: onAction,
+        onRelease: _release,
+        child: _body(state, text),
+      ),
     );
   }
 
@@ -57,29 +104,8 @@ class LibraryScreen extends ConsumerWidget {
         const SizedBox(height: 40),
         SizedBox(
           height: 260,
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              if (n > 1) ...[
-                Positioned(
-                  left: -60,
-                  child: _Side(item: items[(i - 1 + n) % n]),
-                ),
-                Positioned(right: -60, child: _Side(item: items[(i + 1) % n])),
-              ],
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: Palette.accent, width: 6),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Cover(item: item, size: 240),
-                ),
-              ),
-            ],
-          ),
+          width: double.infinity,
+          child: CoverCarousel(items: items, selected: i),
         ),
         const SizedBox(height: 20),
         Text(
@@ -107,7 +133,7 @@ class LibraryScreen extends ConsumerWidget {
           ],
         ),
         const Spacer(),
-        _Dots(count: n, selected: i),
+        CarouselDots(count: n, selected: i),
         const SizedBox(height: 18),
       ],
     );
@@ -117,36 +143,4 @@ class LibraryScreen extends ConsumerWidget {
     ItemKind.album => '${item.trackCount} songs',
     ItemKind.audiobook => '${item.trackCount} chapters',
   };
-}
-
-class _Side extends StatelessWidget {
-  const _Side({required this.item});
-  final LibraryItem item;
-
-  @override
-  Widget build(BuildContext context) =>
-      Opacity(opacity: 0.45, child: Cover(item: item, size: 170));
-}
-
-class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.selected});
-  final int count;
-  final int selected;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      for (var i = 0; i < count; i++)
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: i == selected ? 22 : 10,
-          height: 10,
-          decoration: BoxDecoration(
-            color: i == selected ? Palette.accent : Palette.surface,
-            borderRadius: BorderRadius.circular(5),
-          ),
-        ),
-    ],
-  );
 }

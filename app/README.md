@@ -1,6 +1,6 @@
 # GPi player UI
 
-Flutter UI for the player, run on the device with flutter-pi. Screens: splash → home (Music, Settings) → library of covers → a cover's page → now playing. A cover's page shows where it would continue; only A there changes what plays. Layout is fixed at the panel's 640×480 and scaled to the window. Nothing plays until a cover is chosen.
+Flutter UI for the player, run on the device with flutter-pi. Screens: splash → home (Music, Settings) → library (a cover flow) → a cover's page → now playing. A cover's page shows where it would continue; only A there changes what plays. Layout is fixed at the panel's 640×480 and scaled to the window. Nothing plays until a cover is chosen.
 
 The UI talks to the device service through `PlayerBackend` (`lib/core/backend/player_backend.dart`). `ServiceBackend` talks to the service over loopback HTTP/WebSocket and reconnects on its own; `FakeBackend` keeps an in-memory library for running on the Mac without it.
 
@@ -31,7 +31,7 @@ While the service reports the screen asleep (`PlayerBackend.screenOn`), the app 
 
 | Key | Pad | Action |
 |---|---|---|
-| Arrows | D-pad | Move; in now playing, tap left/right to skip tracks, hold to seek |
+| Arrows | D-pad | Move; in the library, hold left/right to keep stepping; in now playing, tap left/right to skip tracks, hold to seek |
 | Enter | A | Open; on a cover's page, play it; on now playing, play/pause |
 | Escape | B | Back (playback keeps going) |
 | X | X | Now playing, from any screen |

@@ -1,15 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../backend/models.dart';
+import '../theme/app_theme.dart';
 
 /// Square cover. Real covers are decoded at display size ([cacheWidth]) so a
 /// large source file can't blow up memory; the service should still send
 /// pre-sized images.
 class Cover extends StatelessWidget {
-  const Cover({super.key, required this.item, required this.size});
+  const Cover({
+    super.key,
+    required this.item,
+    required this.size,
+    this.dim = 0,
+  });
 
   final LibraryItem item;
   final double size;
+
+  /// 0–1: blends the cover towards the background without an offscreen
+  /// layer (unlike [Opacity]).
+  final double dim;
 
   @override
   Widget build(BuildContext context) {
@@ -18,8 +28,14 @@ class Cover extends StatelessWidget {
     final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
     return ClipRRect(
       borderRadius: radius,
-      child: SizedBox.square(
-        dimension: size,
+      child: Container(
+        width: size,
+        height: size,
+        foregroundDecoration: dim <= 0
+            ? null
+            : BoxDecoration(
+                color: Palette.background.withValues(alpha: dim.clamp(0, 1)),
+              ),
         child: url == null
             ? _Placeholder(item: item, size: size)
             : Image.network(
