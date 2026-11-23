@@ -1,0 +1,136 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gpi_player/app.dart';
+import 'package:gpi_player/backend/fake_backend.dart';
+import 'package:path/path.dart' as path;
+
+/// Real fonts so the screenshots in build/ are readable.
+Future<void> _loadFonts() async {
+  final sdk = Platform.environment['FLUTTER_ROOT'];
+  if (sdk == null) return;
+  final dir = path.join(sdk, 'bin/cache/artifacts/material_fonts');
+  for (final (family, files) in [
+    ('Roboto', ['Roboto-Regular.ttf', 'Roboto-Bold.ttf']),
+    ('MaterialIcons', ['MaterialIcons-Regular.otf']),
+  ]) {
+    final loader = FontLoader(family);
+    for (final f in files) {
+      final file = File(path.join(dir, f));
+      if (file.existsSync()) {
+        loader.addFont(
+          Future.value(ByteData.sublistView(file.readAsBytesSync())),
+        );
+      }
+    }
+    await loader.load();
+  }
+}
+
+Future<void> _shot(WidgetTester tester, GlobalKey key, String name) async {
+  final boundary =
+      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 1);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    await Directory('build/screens').create(recursive: true);
+    await File('build/screens/$name.png')
+        .writeAsBytes(png!.buffer.asUint8List());
+    image.dispose();
+  });
+}
+
+Future<void> _press(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await tester.pump(const Duration(milliseconds: 50)); // fake backend latency
+}
+
+void main() {
+  testWidgets('splash → home → library → now playing, no autoplay', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _loadFonts();
+
+    final backend = FakeBackend();
+    addTearDown(backend.dispose);
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: GpiApp(
+          backend: backend,
+          splashTime: const Duration(milliseconds: 100),
+        ),
+      ),
+    );
+    expect(find.text('GPi Player'), findsOneWidget);
+    await _shot(tester, key, '1-splash');
+
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(find.text('Music'), findsOneWidget);
+    expect(
+      backend.state.value.itemId,
+      isNull,
+      reason: 'never autoplay after boot',
+    );
+    await _shot(tester, key, '2-home');
+
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(find.text('Morning Songs'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    expect(find.text('The Brave Little Fox'), findsOneWidget);
+    expect(find.text('12 chapters'), findsOneWidget);
+    await _shot(tester, key, '3-library');
+
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(backend.state.value.playing, isTrue);
+    expect(find.text('Chapter 1'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    expect(find.text('Chapter 2'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await _shot(tester, key, '4-now-playing');
+
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(backend.state.value.playing, isFalse);
+
+    // B keeps playback state and returns to the library.
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(find.text('The Brave Little Fox'), findsOneWidget);
+    expect(find.text('Chapter 2'), findsOneWidget);
+
+    // Back to home, into settings, Home button jumps to the library.
+    await _press(tester, LogicalKeyboardKey.escape);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(find.text('Wi-Fi'), findsOneWidget);
+    await _shot(tester, key, '5-settings');
+    await _press(tester, LogicalKeyboardKey.home);
+    expect(find.text('The Brave Little Fox'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(find.text('Settings'), findsOneWidget);
+
+    // Another cover resumes where it was left.
+    await _press(tester, LogicalKeyboardKey.arrowLeft); // Settings → Music
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _press(tester, LogicalKeyboardKey.arrowLeft);
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(backend.state.value.itemId, 'songs');
+    await _press(tester, LogicalKeyboardKey.escape);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(backend.state.value.itemId, 'fox');
+    expect(backend.state.value.trackIndex, 1);
+    await _press(tester, LogicalKeyboardKey.space); // pause: no timers left
+    expect(backend.state.value.playing, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+}

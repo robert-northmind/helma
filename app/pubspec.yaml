@@ -1,0 +1,20 @@
+name: gpi_player
+description: Kids' music and audiobook player UI for the GPi Case 2W (flutter-pi).
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  path: ^1.9.1
+
+flutter:
+  uses-material-design: true

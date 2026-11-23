@@ -22,8 +22,17 @@
 !tools/display_probe/lib/**/*.dart
 !tools/display_probe/test/**/*.dart
 !tools/release_builder/Dockerfile
+!app/
+!app/README.md
+!app/pubspec.yaml
+!app/pubspec.lock
+!app/analysis_options.yaml
+!app/lib/**/*.dart
+!app/test/**/*.dart
+# Generated locally by `flutter create`; see app/README.md.
+app/macos/
 
-# Later: app/ (Flutter UI) and service/ (Python player service) get unignored when created.
+# Later: service/ (Python player service) gets unignored when created.
 
 # Never commit secrets, tokens, Wi-Fi config, SD images, device dumps or raw logs.
 .env
