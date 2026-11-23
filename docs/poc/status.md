@@ -6,7 +6,9 @@ Stage 2 (offline player) in progress:
 
 - [x] Flutter UI with a fake backend and keyboard controls ([app/](../../app/README.md))
 - [x] Device service skeleton (MPD, SQLite, loopback API, evdev) ([service/](../../service/README.md)); pad input reaches the UI as service messages, no uinput
-- [ ] Both on the device; memory re-measured with real cover art
+- [x] Both on the device; memory re-measured with covers ([results](stage2-results.md)): 224 MB used, 190 MB available
+
+Open for stage 2's "done when": cold boot without Wi-Fi and state surviving power-off need autostart (stage 3); volume cap not checked by ear.
 
 Open from stage 1: switch-off while charging not tested; buttons need a uinput bridge to reach flutter-pi; the Pi can't turn the backlight off.
 

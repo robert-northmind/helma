@@ -2,7 +2,8 @@
 
 The case's controller is an X-Box 360-style USB pad (see docs/poc/
 stage1-results.md, Part 7). The star button sends BTN_START like Start; the
-flag button is BTN_MODE. Only presses are reported, not releases.
+flag button is BTN_MODE. Presses and releases are both reported, so the UI
+can tell a tap from a hold (the pad itself has no auto-repeat).
 """
 
 import asyncio
@@ -15,7 +16,7 @@ PAD_NAME = "Microsoft X-Box 360 pad"
 RETRY = 2.0  # s between attempts while the pad is missing
 
 
-async def run(on_action: Callable[[str], None], name: str = PAD_NAME):
+async def run(on_action: Callable[[str, bool], None], name: str = PAD_NAME):
     import evdev  # Linux only; imported here so the rest runs on the Mac
     from evdev import ecodes as e
 
@@ -36,12 +37,17 @@ async def run(on_action: Callable[[str], None], name: str = PAD_NAME):
             await asyncio.sleep(RETRY)
             continue
         log.info("pad: %s", pad.path)
+        held: dict[int, str] = {}  # hat axis -> direction currently down
         try:
             async for ev in pad.async_read_loop():
-                if ev.type == e.EV_KEY and ev.value == 1 and ev.code in buttons:
-                    on_action(buttons[ev.code])
-                elif ev.type == e.EV_ABS and ev.code in hats and ev.value:
-                    on_action(hats[ev.code][0 if ev.value < 0 else 1])
+                if ev.type == e.EV_KEY and ev.value in (0, 1) and ev.code in buttons:
+                    on_action(buttons[ev.code], ev.value == 1)
+                elif ev.type == e.EV_ABS and ev.code in hats:
+                    if ev.code in held:
+                        on_action(held.pop(ev.code), False)
+                    if ev.value:
+                        held[ev.code] = hats[ev.code][0 if ev.value < 0 else 1]
+                        on_action(held[ev.code], True)
         except OSError as err:  # unplugged or the case reset its controller
             log.warning("pad lost: %s", err)
         finally:

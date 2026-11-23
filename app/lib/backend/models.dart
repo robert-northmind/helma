@@ -6,6 +6,9 @@ enum ItemKind { album, audiobook }
 /// from the keyboard on the Mac and from the device service on the Pi.
 enum PadAction { up, down, left, right, a, b, x, y, select, home, start }
 
+/// A press or release of one button.
+typedef PadEvent = ({PadAction action, bool pressed});
+
 /// One cover in the library: an album or an audiobook.
 @immutable
 class LibraryItem {

@@ -10,9 +10,10 @@ Screens react to semantic actions (`lib/ui/input.dart`): from the keyboard on th
 
 | Key | Pad | Action |
 |---|---|---|
-| Arrows | D-pad | Move; left/right skip tracks in now playing |
+| Arrows | D-pad | Move; in now playing, tap left/right to skip tracks, hold to seek |
 | Enter | A | Open, play, play/pause |
 | Escape | B | Back (playback keeps going) |
+| X | X | Now playing, from any screen |
 | Home | Flag | Library |
 | Space | Start / star | Play/pause |
 

@@ -7,9 +7,10 @@ WebSocket /api/ws (JSON messages)
     service -> UI  {"type": "state", itemId, trackIndex, trackCount,
                     trackTitle, position, duration, playing}   on change
                    {"type": "button", "action": "left"|"right"|"up"|"down"|
-                    "a"|"b"|"x"|"y"|"select"|"start"|"home"}
+                    "a"|"b"|"x"|"y"|"select"|"start"|"home", "pressed": bool}
     UI -> service  {"type": "play", "itemId": "..."} | {"type": "toggle"} |
-                   {"type": "next"} | {"type": "prev"}
+                   {"type": "next"} | {"type": "prev"} |
+                   {"type": "seek", "by": seconds}      (negative: back)
 """
 
 import asyncio
@@ -122,5 +123,7 @@ async def _command(player: Player, cmd: dict):
             await player.next()
         case "prev":
             await player.previous()
+        case "seek":
+            await player.seek_by(float(cmd["by"]))
         case other:
             log.warning("unknown command %r", other)

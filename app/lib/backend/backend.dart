@@ -8,8 +8,8 @@ abstract class PlayerBackend {
   /// Current playback; updates only on changes (play, pause, track, seek).
   ValueListenable<PlayerState> get state;
 
-  /// Gamepad presses read by the device service.
-  Stream<PadAction> get buttons;
+  /// Gamepad presses and releases read by the device service.
+  Stream<PadEvent> get buttons;
 
   Future<List<LibraryItem>> library();
 
@@ -19,6 +19,9 @@ abstract class PlayerBackend {
 
   Future<void> togglePause();
   Future<void> nextTrack();
+
+  /// Moves within the current track (hold left/right); negative is back.
+  Future<void> seekBy(Duration delta);
 
   /// Restarts the current track, or goes to the previous one near its start.
   Future<void> previousTrack();

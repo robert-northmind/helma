@@ -1,7 +1,9 @@
 """Playback through MPD.
 
 The service owns what is loaded: MPD's queue always holds exactly the tracks
-of one item, so MPD's song index is the track index. Resume positions are
+of one item, so MPD's song index is the track index. At start the last played
+item is only "cued": reported as paused at its resume point while MPD stays
+empty, so nothing can play until a button press. Resume positions are
 saved on pause, track change, item change, every RESUME_EVERY seconds while
 playing, and on shutdown.
 """
@@ -28,12 +30,17 @@ class Player:
         self._status: dict = {}
         self._saver: asyncio.Task | None = None
         self._sent: tuple[dict, float] | None = None  # last state sent, monotonic time
+        self._cued: tuple[int, float] | None = None  # (track, position) while cued
 
     async def start(self):
         """Start idle: nothing loaded, nothing playing (never autoplay)."""
         await self.mpd.stop()
         await self.mpd.clear()
         await self.apply_volume_cap()
+        last = self.store.last_played()
+        if last is not None:
+            self.item_id = last
+            self._cued = self.store.resume(last)
         await self._refresh()
 
     async def apply_volume_cap(self):
@@ -54,7 +61,7 @@ class Player:
     # Commands
 
     async def play(self, item_id: str):
-        if item_id == self.item_id:
+        if item_id == self.item_id and self._cued is None:
             if self._status.get("state") != "play":
                 await self.toggle()
             return
@@ -62,7 +69,9 @@ class Player:
         if not tracks:
             log.warning("play: unknown or empty item %r", item_id)
             return
-        await self.save_resume()
+        if self._cued is None:
+            await self.save_resume()
+        self._cued = None
         track, position = self.store.resume(item_id)
         if track >= len(tracks):
             track, position = 0, 0.0
@@ -79,6 +88,9 @@ class Player:
         state = self._status.get("state")
         if self.item_id is None:
             return
+        if self._cued is not None:
+            await self.play(self.item_id)
+            return
         if state == "play":
             await self.mpd.pause(1)
         elif state == "pause":
@@ -87,14 +99,25 @@ class Player:
             await self.mpd.play(0)
 
     async def next(self):
-        if self.item_id is None:
+        if self.item_id is None or self._cued is not None:
             return
         song = int(self._status.get("song", 0))
         if song + 1 < int(self._status.get("playlistlength", 0)):
             await self.mpd.next()
 
+    async def seek_by(self, delta: float):
+        """Move within the current track (hold left/right); stays inside it."""
+        if self.item_id is None or self._cued is not None or self._status.get("state") == "stop":
+            return
+        elapsed = float(self._status.get("elapsed", 0))
+        duration = float(self._status.get("duration", 0))
+        target = max(0.0, elapsed + delta)
+        if duration:
+            target = min(target, max(0.0, duration - 1))
+        await self.mpd.seekcur(f"{target:.1f}")
+
     async def previous(self):
-        if self.item_id is None:
+        if self.item_id is None or self._cued is not None:
             return
         if float(self._status.get("elapsed", 0)) > RESTART_WITHIN or int(self._status.get("song", 0)) == 0:
             await self.mpd.seekcur("0")
@@ -102,7 +125,7 @@ class Player:
             await self.mpd.previous()
 
     async def save_resume(self):
-        if self.item_id is None:
+        if self.item_id is None or self._cued is not None:
             return
         status = await self.mpd.status()
         if status.get("state") == "stop":
@@ -114,6 +137,9 @@ class Player:
     def state(self) -> dict:
         s = self._status
         tracks = self.store.tracks(self.item_id) if self.item_id else []
+        if self._cued is not None:
+            index, position = self._cued
+            s = {"song": index, "elapsed": position, "state": "pause"}
         index = int(s.get("song", 0)) if tracks else 0
         track = tracks[index] if index < len(tracks) else None
         return {
@@ -131,7 +157,7 @@ class Player:
         old = self._status
         self._status = await self.mpd.status()
         new = self._status
-        if self.item_id is not None:
+        if self.item_id is not None and self._cued is None:
             if new.get("state") == "stop" and old.get("state") in ("play", "pause"):
                 # Ran off the end of the item: next time start from the top.
                 self.store.save_resume(self.item_id, 0, 0.0)

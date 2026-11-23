@@ -73,7 +73,7 @@ class FakeBackend implements PlayerBackend {
   ValueListenable<PlayerState> get state => _state;
 
   @override
-  Stream<PadAction> get buttons => const Stream.empty();
+  Stream<PadEvent> get buttons => const Stream.empty();
 
   @override
   Future<List<LibraryItem>> library() async {
@@ -105,6 +105,18 @@ class FakeBackend implements PlayerBackend {
   Future<void> nextTrack() async {
     await Future<void>.delayed(latency);
     _skip(1);
+  }
+
+  @override
+  Future<void> seekBy(Duration delta) async {
+    await Future<void>.delayed(latency);
+    final s = _state.value;
+    if (s.itemId == null) return;
+    var pos = s.positionAt(DateTime.now()) + delta;
+    if (pos < Duration.zero) pos = Duration.zero;
+    final last = s.duration - const Duration(seconds: 1);
+    if (pos > last) pos = last;
+    _load(s.itemId!, s.trackIndex, pos, playing: s.playing);
   }
 
   @override

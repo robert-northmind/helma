@@ -148,3 +148,35 @@ async def test_rescan_keeps_resume_and_drops_removed_items(tmp_path):
     assert [i.id for i in store.items()] == ["Fox"]
     assert store.resume("Fox") == (2, 30.0)
     store.close()
+
+
+async def test_hold_seek_stays_in_track(env):
+    mpd, _, player, *_ = env
+    await player.play("Fox")
+    await _settle()
+    await player.seek_by(30)
+    assert mpd.elapsed == 30
+    await player._refresh()
+    await player.seek_by(-100)
+    assert mpd.elapsed == 0
+    await player._refresh()
+    await player.seek_by(10_000)
+    assert mpd.elapsed == 599  # 1 s before the end of the 600 s chapter
+    assert mpd.song == 0
+
+
+async def test_restart_cues_last_played_without_playing(env):
+    mpd, store, player, *_ = env
+    await player.play("Songs")
+    await _settle()
+    mpd.advance(50)
+    await player.toggle()  # pause saves 0:50
+    await _settle()
+
+    restarted = Player(mpd, store, lambda m: None)
+    await restarted.start()
+    state = restarted.state()
+    assert (state["itemId"], state["position"], state["playing"]) == ("Songs", 50, False)
+    assert state["duration"] == 120 and mpd.state == "stop" and mpd.queue == []
+    await restarted.toggle()  # A / Start resumes the cued item
+    assert (mpd.queue[0], mpd.elapsed, mpd.state) == ("Songs/01.mp3", 50, "play")

@@ -18,15 +18,24 @@ final _keys = {
   LogicalKeyboardKey.escape: PadAction.b,
   LogicalKeyboardKey.home: PadAction.home,
   LogicalKeyboardKey.space: PadAction.start,
+  LogicalKeyboardKey.keyX: PadAction.x,
 };
 
 /// Delivers [PadAction]s from the keyboard and the device service to the
-/// screen on top.
+/// screen on top. X opens now playing unless the screen uses it.
 class PadListener extends StatefulWidget {
-  const PadListener({super.key, required this.onAction, required this.child});
+  const PadListener({
+    super.key,
+    required this.onAction,
+    this.onRelease,
+    required this.child,
+  });
 
-  /// Returns true if the screen used the action.
+  /// A button went down. Returns true if the screen used it.
   final bool Function(PadAction action) onAction;
+
+  /// A button came up; for screens that tell taps from holds.
+  final void Function(PadAction action)? onRelease;
   final Widget child;
 
   @override
@@ -34,14 +43,26 @@ class PadListener extends StatefulWidget {
 }
 
 class _PadListenerState extends State<PadListener> {
-  StreamSubscription<PadAction>? _buttons;
+  StreamSubscription<PadEvent>? _buttons;
+
+  bool _press(PadAction action) {
+    if (widget.onAction(action)) return true;
+    if (action == PadAction.x) {
+      openNowPlaying(context);
+      return true;
+    }
+    return false;
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _buttons ??= AppScope.of(context).backend.buttons.listen((action) {
-      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
-        widget.onAction(action);
+    _buttons ??= AppScope.of(context).backend.buttons.listen((event) {
+      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+      if (event.pressed) {
+        _press(event.action);
+      } else {
+        widget.onRelease?.call(event.action);
       }
     });
   }
@@ -57,12 +78,15 @@ class _PadListenerState extends State<PadListener> {
     autofocus: true,
     onKeyEvent: (node, event) {
       // The pad has no auto-repeat; ignore the Mac keyboard's.
-      if (event is! KeyDownEvent) return KeyEventResult.ignored;
       final action = _keys[event.logicalKey];
-      if (action == null) return KeyEventResult.ignored;
-      return widget.onAction(action)
-          ? KeyEventResult.handled
-          : KeyEventResult.ignored;
+      if (action == null || event is KeyRepeatEvent) {
+        return KeyEventResult.ignored;
+      }
+      if (event is KeyUpEvent) {
+        widget.onRelease?.call(action);
+        return KeyEventResult.handled;
+      }
+      return _press(action) ? KeyEventResult.handled : KeyEventResult.ignored;
     },
     child: widget.child,
   );

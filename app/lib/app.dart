@@ -105,6 +105,12 @@ class _GpiAppState extends State<GpiApp> {
   );
 }
 
+/// X button: show now playing on top of the current screen; B returns.
+void openNowPlaying(BuildContext context) {
+  if (ModalRoute.of(context)?.settings.name == Routes.nowPlaying) return;
+  Navigator.of(context).pushNamed(Routes.nowPlaying);
+}
+
 /// Home (flag) button: go to the library from anywhere after the splash.
 void goToLibrary(BuildContext context) {
   final nav = Navigator.of(context);

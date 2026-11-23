@@ -18,5 +18,6 @@ The project is a proof of concept. Its working docs live in [docs/poc/](docs/poc
 
 1. Read [docs/poc/plan.md](docs/poc/plan.md): goals, stack, power safety, updates, stages.
 2. Follow [docs/poc/stage1-guide.md](docs/poc/stage1-guide.md) to assemble the case and get the display, audio, buttons and safe shutdown working.
+3. Run the player: UI in [app/](app/README.md), device service in [service/](service/README.md); results in [docs/poc/stage2-results.md](docs/poc/stage2-results.md).
 
 Stack: Raspberry Pi OS Lite 64-bit, Flutter UI via flutter-pi, Python device service (MPD, evdev, NetworkManager, BlueZ, updater).

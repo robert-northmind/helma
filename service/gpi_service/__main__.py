@@ -42,7 +42,7 @@ async def serve(args):
 
     tasks = [asyncio.create_task(player.watch())]
     if args.pad:
-        tasks.append(asyncio.create_task(pad.run(lambda a: send({"type": "button", "action": a}))))
+        tasks.append(asyncio.create_task(pad.run(lambda a, down: send({"type": "button", "action": a, "pressed": down}))))
 
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()

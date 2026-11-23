@@ -8,8 +8,68 @@ import '../ui/cover.dart';
 import '../ui/input.dart';
 import '../ui/theme.dart';
 
-class NowPlayingScreen extends StatelessWidget {
+/// Tap left/right to skip tracks; hold to seek, faster the longer it's held.
+class NowPlayingScreen extends StatefulWidget {
   const NowPlayingScreen({super.key});
+
+  @override
+  State<NowPlayingScreen> createState() => _NowPlayingScreenState();
+}
+
+class _NowPlayingScreenState extends State<NowPlayingScreen> {
+  static const holdAfter = Duration(milliseconds: 400);
+  static const seekEvery = Duration(milliseconds: 250);
+
+  Timer? _hold;
+  PadAction? _held;
+  var _seeks = 0;
+
+  /// Seconds per step: 20x speed at first, 60x after 2 s, 120x after 5 s.
+  static int _step(int n) => n < 8 ? 5 : (n < 20 ? 15 : 30);
+
+  bool _onAction(PadAction a) {
+    final backend = AppScope.of(context).backend;
+    switch (a) {
+      case PadAction.a || PadAction.start:
+        backend.togglePause();
+      case PadAction.left || PadAction.right:
+        _hold?.cancel();
+        _held = a;
+        _seeks = 0;
+        _hold = Timer(holdAfter, () {
+          _seek();
+          _hold = Timer.periodic(seekEvery, (_) => _seek());
+        });
+      case PadAction.b:
+        Navigator.of(context).pop();
+      case PadAction.home:
+        goToLibrary(context);
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  void _seek() {
+    final sign = _held == PadAction.left ? -1 : 1;
+    AppScope.of(context).backend
+        .seekBy(Duration(seconds: sign * _step(_seeks++)));
+  }
+
+  void _onRelease(PadAction a) {
+    if (a != _held) return;
+    _hold?.cancel();
+    _held = null;
+    if (_seeks > 0) return; // was a hold
+    final backend = AppScope.of(context).backend;
+    a == PadAction.left ? backend.previousTrack() : backend.nextTrack();
+  }
+
+  @override
+  void dispose() {
+    _hold?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -17,25 +77,10 @@ class NowPlayingScreen extends StatelessWidget {
     final backend = scope.backend;
     final text = Theme.of(context).textTheme;
 
-    bool onAction(PadAction a) {
-      switch (a) {
-        case PadAction.a || PadAction.start:
-          backend.togglePause();
-        case PadAction.left:
-          backend.previousTrack();
-        case PadAction.right:
-          backend.nextTrack();
-        case PadAction.b || PadAction.home:
-          goToLibrary(context);
-        default:
-          return false;
-      }
-      return true;
-    }
-
     return Scaffold(
       body: PadListener(
-        onAction: onAction,
+        onAction: _onAction,
+        onRelease: _onRelease,
         child: ValueListenableBuilder(
           valueListenable: backend.state,
           builder: (context, state, _) {
@@ -44,7 +89,7 @@ class NowPlayingScreen extends StatelessWidget {
                 .firstOrNull;
             if (item == null) {
               return Center(
-                child: Text('Nothing playing', style: text.titleLarge),
+                child: Text('Nothing played yet', style: text.titleLarge),
               );
             }
             return Padding(

@@ -17,7 +17,7 @@ class ServiceBackend implements PlayerBackend {
 
   final Uri base;
   final _state = ValueNotifier(PlayerState.idle());
-  final _buttons = StreamController<PadAction>.broadcast();
+  final _buttons = StreamController<PadEvent>.broadcast();
   final _http = HttpClient()..connectionTimeout = const Duration(seconds: 2);
   WebSocket? _ws;
   Timer? _retry;
@@ -27,7 +27,7 @@ class ServiceBackend implements PlayerBackend {
   ValueListenable<PlayerState> get state => _state;
 
   @override
-  Stream<PadAction> get buttons => _buttons.stream;
+  Stream<PadEvent> get buttons => _buttons.stream;
 
   Future<void> _connect() async {
     if (_closed) return;
@@ -65,7 +65,12 @@ class ServiceBackend implements PlayerBackend {
         );
       case 'button':
         final action = PadAction.values.asNameMap()[msg['action']];
-        if (action != null) _buttons.add(action);
+        if (action != null) {
+          _buttons.add((
+            action: action,
+            pressed: msg['pressed'] as bool? ?? true,
+          ));
+        }
     }
   }
 
@@ -128,6 +133,10 @@ class ServiceBackend implements PlayerBackend {
 
   @override
   Future<void> nextTrack() async => _send({'type': 'next'});
+
+  @override
+  Future<void> seekBy(Duration delta) async =>
+      _send({'type': 'seek', 'by': delta.inMilliseconds / 1000});
 
   @override
   Future<void> previousTrack() async => _send({'type': 'prev'});

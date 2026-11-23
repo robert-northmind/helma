@@ -17,10 +17,10 @@ Without `item.json`, the title is the folder name and a folder with `.m4b` files
 
 ## Behaviour
 
-- Starts with nothing loaded and never autoplays.
+- Never autoplays. At start the last played item is cued: reported as paused at its resume point while MPD stays empty, until the UI sends play or toggle.
 - Resume position (track and time) per item, saved on pause, track change, item change, every 15 s while playing and on stop. Finishing an item rewinds it to the start.
 - Software volume is capped by the `volume_cap` setting (default 70); the hardware wheel turns down from there.
-- Gamepad presses go to the UI as `{"type": "button"}` messages over the WebSocket.
+- Gamepad presses and releases go to the UI as `{"type": "button", "pressed": …}` messages over the WebSocket, so the UI can tell taps from holds. `seek` moves within the current track.
 
 ## Run on the Pi
 

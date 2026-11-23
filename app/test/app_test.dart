@@ -102,6 +102,17 @@ void main() {
     await _press(tester, LogicalKeyboardKey.enter);
     expect(backend.state.value.playing, isFalse);
 
+    // Hold right: seeks within the chapter instead of skipping.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(backend.state.value.trackIndex, 1);
+    expect(
+      backend.state.value.position,
+      greaterThan(const Duration(seconds: 10)),
+    );
+
     // B keeps playback state and returns to the library.
     await _press(tester, LogicalKeyboardKey.escape);
     expect(find.text('The Brave Little Fox'), findsOneWidget);
@@ -115,6 +126,12 @@ void main() {
     await _shot(tester, key, '5-settings');
     await _press(tester, LogicalKeyboardKey.home);
     expect(find.text('The Brave Little Fox'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(find.text('Settings'), findsOneWidget);
+
+    // X shows now playing from anywhere; B goes back there.
+    await _press(tester, LogicalKeyboardKey.keyX);
+    expect(find.text('Chapter 2'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.escape);
     expect(find.text('Settings'), findsOneWidget);
 

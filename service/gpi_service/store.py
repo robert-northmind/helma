@@ -125,6 +125,13 @@ class Store:
         ).fetchone()
         return (row[0], row[1]) if row else (0, 0.0)
 
+    def last_played(self) -> str | None:
+        row = self.db.execute(
+            "SELECT r.item_id FROM resume r JOIN items i ON i.id = r.item_id "
+            "ORDER BY r.updated_at DESC LIMIT 1"
+        ).fetchone()
+        return row[0] if row else None
+
     def save_resume(self, item_id: str, track: int, position: float):
         self.db.execute(
             """INSERT INTO resume (item_id, track, position, updated_at) VALUES (?, ?, ?, ?)
