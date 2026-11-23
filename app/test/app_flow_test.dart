@@ -4,9 +4,12 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpi_player/app.dart';
-import 'package:gpi_player/backend/fake_backend.dart';
+import 'package:gpi_player/core/backend/backend_providers.dart';
+import 'package:gpi_player/core/backend/fake_backend.dart';
+import 'package:gpi_player/features/splash/domain/app_ready_provider.dart';
 import 'package:path/path.dart' as path;
 
 /// Real fonts so the screenshots in build/ are readable.
@@ -65,9 +68,14 @@ void main() {
     await tester.pumpWidget(
       RepaintBoundary(
         key: key,
-        child: GpiApp(
-          backend: backend,
-          splashTime: const Duration(milliseconds: 100),
+        child: ProviderScope(
+          overrides: [
+            playerBackendProvider.overrideWithValue(backend),
+            splashMinTimeProvider.overrideWithValue(
+              const Duration(milliseconds: 100),
+            ),
+          ],
+          child: const GpiApp(),
         ),
       ),
     );

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gpi_player/backend/service_backend.dart';
+import 'package:gpi_player/core/backend/service_backend.dart';
 
 /// Talks to a running service, e.g. `service/tests/dev_server.py`:
 ///   GPI_SERVICE_URL=http://127.0.0.1:8765 flutter test test/service_backend_test.dart

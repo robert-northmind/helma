@@ -7,8 +7,10 @@ environment:
   sdk: ^3.13.5
 
 dependencies:
+  equatable: ^3.0.0
   flutter:
     sdk: flutter
+  flutter_riverpod: ^3.5.0
 
 dev_dependencies:
   flutter_test:

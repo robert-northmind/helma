@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import 'backend.dart';
+import 'player_backend.dart';
+import '../input/pad_action.dart';
 import 'models.dart';
 
 class _FakeItem {

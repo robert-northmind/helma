@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../input/pad_action.dart';
 import 'models.dart';
 
 /// What the UI needs from the device service. [FakeBackend] implements it

@@ -1,17 +1,9 @@
-import 'package:flutter/foundation.dart';
+import 'package:equatable/equatable.dart';
 
 enum ItemKind { album, audiobook }
 
-/// Semantic button actions. Screens handle these, never raw keys. They come
-/// from the keyboard on the Mac and from the device service on the Pi.
-enum PadAction { up, down, left, right, a, b, x, y, select, home, start }
-
-/// A press or release of one button.
-typedef PadEvent = ({PadAction action, bool pressed});
-
 /// One cover in the library: an album or an audiobook.
-@immutable
-class LibraryItem {
+class LibraryItem extends Equatable {
   const LibraryItem({
     required this.id,
     required this.title,
@@ -30,14 +22,16 @@ class LibraryItem {
   /// generated placeholder in [color].
   final String? coverUrl;
   final int color;
+
+  @override
+  List<Object?> get props => [id, title, kind, trackCount, coverUrl, color];
 }
 
 /// Snapshot of playback, sent by the backend only when something changes.
 ///
 /// The position is not streamed: the UI extrapolates it from [position] and
 /// [receivedAt] while [playing].
-@immutable
-class PlayerState {
+class PlayerState extends Equatable {
   const PlayerState({
     this.itemId,
     this.trackIndex = 0,
@@ -60,6 +54,18 @@ class PlayerState {
   final Duration duration;
   final bool playing;
   final DateTime receivedAt;
+
+  @override
+  List<Object?> get props => [
+    itemId,
+    trackIndex,
+    trackCount,
+    trackTitle,
+    position,
+    duration,
+    playing,
+    receivedAt,
+  ];
 
   Duration positionAt(DateTime now) {
     if (!playing) return position;

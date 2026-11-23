@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../app.dart';
-import '../backend/models.dart';
+import '../backend/backend_providers.dart';
+import '../router/app_router.dart';
+import 'pad_action.dart';
 
-export '../backend/models.dart' show PadAction;
+export 'pad_action.dart';
 
 /// Mac keyboard (and the stage 1 uinput bridge, `scripts/pad_to_keys.py`).
 final _keys = {
@@ -23,7 +25,7 @@ final _keys = {
 
 /// Delivers [PadAction]s from the keyboard and the device service to the
 /// screen on top. X opens now playing unless the screen uses it.
-class PadListener extends StatefulWidget {
+class PadListener extends ConsumerStatefulWidget {
   const PadListener({
     super.key,
     required this.onAction,
@@ -39,10 +41,10 @@ class PadListener extends StatefulWidget {
   final Widget child;
 
   @override
-  State<PadListener> createState() => _PadListenerState();
+  ConsumerState<PadListener> createState() => _PadListenerState();
 }
 
-class _PadListenerState extends State<PadListener> {
+class _PadListenerState extends ConsumerState<PadListener> {
   StreamSubscription<PadEvent>? _buttons;
 
   bool _press(PadAction action) {
@@ -55,9 +57,9 @@ class _PadListenerState extends State<PadListener> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _buttons ??= AppScope.of(context).backend.buttons.listen((event) {
+  void initState() {
+    super.initState();
+    _buttons = ref.read(playerBackendProvider).buttons.listen((event) {
       if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
       if (event.pressed) {
         _press(event.action);

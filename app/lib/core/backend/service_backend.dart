@@ -4,7 +4,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import 'backend.dart';
+import 'player_backend.dart';
+import '../input/pad_action.dart';
 import 'models.dart';
 
 /// Client for the device service's loopback API (`service/gpi_service/api.py`).

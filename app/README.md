@@ -2,11 +2,28 @@
 
 Flutter UI for the player, run on the device with flutter-pi. Screens: splash → home (Music, Settings) → library of covers → now playing. Layout is fixed at the panel's 640×480 and scaled to the window. Nothing plays until a cover is chosen.
 
-The UI talks to the device service through `PlayerBackend` (`lib/backend/backend.dart`). `ServiceBackend` talks to the service over loopback HTTP/WebSocket and reconnects on its own; `FakeBackend` keeps an in-memory library for running on the Mac without it.
+The UI talks to the device service through `PlayerBackend` (`lib/core/backend/player_backend.dart`). `ServiceBackend` talks to the service over loopback HTTP/WebSocket and reconnects on its own; `FakeBackend` keeps an in-memory library for running on the Mac without it.
+
+## Structure
+
+```
+lib/
+  main.dart, app.dart        ProviderScope, MaterialApp at 640×480
+  core/                      shared by features
+    backend/                 PlayerBackend, models, fake + service backends, providers
+    input/                   PadAction, PadListener (keyboard + service buttons)
+    router/                  routes, X → now playing, Home → library
+    theme/, widgets/         palette, theme, Cover
+  features/<name>/
+    domain/                  providers and logic without widgets
+    presentation/            <name>_screen.dart, <name>_view_model.dart, widgets/
+```
+
+Riverpod is used for both state and dependency injection; tests swap the backend with `playerBackendProvider.overrideWithValue(...)`. Each screen has a view model (`Notifier`) with an immutable `UiState` and an `Actions` interface; screens map pad actions to those actions and handle navigation.
 
 ## Controls
 
-Screens react to semantic actions (`lib/ui/input.dart`): from the keyboard on the Mac, from the service's `button` messages on the Pi.
+Screens react to semantic actions (`lib/core/input/`): from the keyboard on the Mac, from the service's `button` messages on the Pi.
 
 | Key | Pad | Action |
 |---|---|---|
@@ -31,7 +48,7 @@ flutter run -d macos
 ## Test
 
 ```sh
-flutter test   # walks splash → now playing with keys; writes build/screens/*.png
+flutter test   # view models, plus a key-driven walk through all screens that writes build/screens/*.png
 ```
 
 ## Build for the Pi

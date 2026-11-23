@@ -1,0 +1,49 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'fake_backend.dart';
+import 'models.dart';
+import 'player_backend.dart';
+import 'service_backend.dart';
+
+/// `--dart-define=GPI_BACKEND=fake|service`; default: the service on Linux
+/// (the device), the fake elsewhere (the Mac). Tests override the provider.
+const _backendChoice = String.fromEnvironment('GPI_BACKEND');
+
+final playerBackendProvider = Provider<PlayerBackend>((ref) {
+  final useService = _backendChoice.isEmpty
+      ? Platform.isLinux
+      : _backendChoice == 'service';
+  final backend = useService ? ServiceBackend() : FakeBackend();
+  ref.onDispose(backend.dispose);
+  return backend;
+});
+
+/// Current playback, updated only when the backend reports a change.
+final playerStateProvider = NotifierProvider<PlayerStateNotifier, PlayerState>(
+  PlayerStateNotifier.new,
+);
+
+class PlayerStateNotifier extends Notifier<PlayerState> {
+  @override
+  PlayerState build() {
+    final source = ref.watch(playerBackendProvider).state;
+    void update() => state = source.value;
+    source.addListener(update);
+    ref.onDispose(() => source.removeListener(update));
+    return source.value;
+  }
+}
+
+/// The library of covers; loaded once while the splash shows.
+final libraryProvider = FutureProvider<List<LibraryItem>>(
+  (ref) => ref.watch(playerBackendProvider).library(),
+);
+
+/// The item currently loaded in the player, if it is in the library.
+final loadedItemProvider = Provider<LibraryItem?>((ref) {
+  final id = ref.watch(playerStateProvider.select((s) => s.itemId));
+  final items = ref.watch(libraryProvider).value ?? const [];
+  return items.where((i) => i.id == id).firstOrNull;
+});
