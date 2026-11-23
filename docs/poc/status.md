@@ -31,6 +31,6 @@ Stage 3 (boot, robustness, battery) in progress ([results](stage3-results.md)):
 - [x] Autostart on boot as a `gpi` user; boot splash at about 10 s after switch-on (from the initramfs), home at about 25 s
 - [x] Screen sleep after 2 min (black screen, first press only wakes)
 - [x] Auto power-off checked and dropped for now: the case keeps power after a software poweroff while its switch is on
-- [ ] Read-only root + data partition (re-flash with a setup script)
+- [x] Read-only root (overlayroot) + data partition, from a re-flash with the setup script
 - [ ] 20 switch-offs mid-playback without damage
 

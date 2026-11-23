@@ -29,7 +29,10 @@ rsync -a --delete -e "ssh $*" "$repo/system/" "$target:$dest/system/"
 ssh "$@" "$target" sh -s "$version" <<'EOF'
 set -eu
 cd /opt/gpi
+sync   # the release is on disk before current points at it
 ln -sfn "releases/$1" current.new && mv -T current.new current
+sync
+systemctl reset-failed gpi-mpd.service gpi-service.service gpi-ui.service
 systemctl restart gpi-mpd.service gpi-service.service gpi-ui.service
 ls -1t releases | tail -n +4 | sed 's|^|releases/|' | xargs -r rm -rf
 echo "now: $(readlink current)"

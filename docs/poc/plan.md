@@ -46,7 +46,7 @@ Python device service (systemd)
 ## Power and corruption safety
 
 1. **Shutdown handshake.** The case's switch is reported to signal on GPIO26 and the Pi holds power via GPIO27 (verify in stage 1). A systemd service watches the switch and runs a clean shutdown; the case cuts power after.
-2. **Read-only root.** The system partition is mounted read-only with an overlay (Pi OS `raspi-config` overlay filesystem or equivalent), so a sudden power loss can't damage it.
+2. **Read-only root.** The system partition is mounted read-only with an overlay (`overlayroot`, as Pi OS `raspi-config` uses), so a sudden power loss can't damage it. Done in stage 3.
 3. **Separate data partition.** Library, settings and resume positions live on their own writable ext4 partition, written atomically (write temp file, `fsync`, rename).
 4. **Low battery.** Shut down cleanly before the battery cuts out. Needs a battery signal; if the case doesn't expose one, this is an open problem.
 
@@ -86,9 +86,9 @@ Stage B (OTA, later), from Settings → Update:
 1. A GitHub Actions workflow builds an arm64 release: Flutter bundle + Python service, as `gpi-player-<version>.tar.gz` with a SHA-256 checksum and a signature (e.g. minisign).
 2. The device calls the GitHub Releases API for the latest version and shows "Update available".
 3. It downloads, checks the checksum and the signature against a public key baked into the image.
-4. It unpacks to `/opt/gpi/releases/<version>` on the data partition, then switches the `/opt/gpi/current` symlink atomically and restarts the services.
+4. It unpacks to `/opt/gpi/releases/<version>` on the data partition (fsync before the switch), then switches the `/opt/gpi/current` symlink atomically and restarts the services.
 5. If the new version doesn't report healthy within a set time, it switches the symlink back.
-6. Keep the last two versions. OS packages update via `apt` (temporarily remounting root read-write), separately from app releases.
+6. Keep the last two versions. OS packages update via `apt` inside `gpi-maint` (root writable underneath, applied on reboot), separately from app releases.
 
 The signing key's private half stays out of the repo (GitHub Actions secret).
 

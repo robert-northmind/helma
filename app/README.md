@@ -51,7 +51,7 @@ flutter run -d macos
 
 ## Splash picture
 
-`assets/splash.png` is shown by the splash screen and, on the device, drawn from the initramfs during boot (see `system/initramfs/`). After changing `SplashArt`, regenerate it with `GPI_WRITE_SPLASH=1 flutter test test/tools/render_splash_test.dart` and re-run `scripts/setup_device.sh` on the Pi.
+`assets/splash.png` is shown by the splash screen and, on the device, drawn from the initramfs during boot (see `system/initramfs/`). After changing `SplashArt`, regenerate it with `GPI_WRITE_SPLASH=1 flutter test test/tools/render_splash_test.dart` and re-run `scripts/setup_device.sh` on the Pi (inside `sudo gpi-maint`, see the script's header).
 
 ## Test
 

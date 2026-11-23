@@ -26,6 +26,7 @@
 !system/**/*.service
 !system/**/*.rules
 !system/*.conf
+!system/gpi-maint
 !system/initramfs/**
 !app/
 !app/README.md

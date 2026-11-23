@@ -1,28 +1,97 @@
 #!/bin/sh
-# One-time (re-runnable) device setup for the GPi player. Run on the Pi as root
-# from a copy of this repo's scripts/, system/ and app/assets/ folders:
+# Device setup for the GPi player. Run on the Pi as root from a copy of this
+# repo's scripts/, system/, config/ and app/assets/ folders:
 #   sudo sh scripts/setup_device.sh
-# Then install the app with scripts/deploy.sh from the Mac.
+# on a card prepared with scripts/prepare_card.sh, then reboot and install
+# the app with scripts/deploy.sh from the Mac. To rerun it later (root is
+# read-only then): copy the folders to /data/setup, then
+#   sudo gpi-maint sh /data/setup/scripts/setup_device.sh
 #
-# - packages: MPD, Python libraries, flutter-pi runtime libraries
+# - partitions: root grown to 8 GB, data partition (ext4, label gpidata,
+#   /data) on the rest of the card
+# - boot config for the case (display, audio, safe shutdown) from
+#   config/config.txt.example
+# - packages: OS upgrade, MPD, Python libraries, flutter-pi runtime libraries, overlayroot
 # - user `gpi` (no login) runs MPD, the service and the UI
-# - /opt/gpi/releases/<version> + /opt/gpi/current (owned by the admin user
-#   who ran sudo, so deploys need no sudo); data in /var/lib/gpi
+# - on /data, bind-mounted to their usual paths: /var/lib/gpi (library,
+#   database, cache), /opt/gpi (releases, owned by the admin user who ran
+#   sudo, so deploys need no sudo), the journal and the clock saved by
+#   timesyncd
 # - systemd units, polkit rules (gpi may power off; sudo group may restart
 #   the gpi units), Debian's own MPD disabled
 # - quiet boot: kernel messages and login prompt off the panel; cloud-init off
 # - boot splash from the initramfs (display driver loaded early)
+# - read-only root: overlayroot (writes go to RAM and are gone after a
+#   reboot), boot partition mounted read-only; maintenance with gpi-maint
 set -eu
 
 [ "$(id -u)" = 0 ] || { echo "run with sudo" >&2; exit 1; }
 admin=${SUDO_USER:?run with sudo from the admin account}
 here=$(cd "$(dirname "$0")/.." && pwd)
+root_size_gib=8
+overlay=overlayroot=tmpfs:recurse=0
+cmdline=/boot/firmware/cmdline.txt
+
+if findmnt -n -t overlay / >/dev/null; then
+  echo "root is read-only: run this inside sudo gpi-maint (see the top of this script)" >&2
+  exit 1
+fi
+# In gpi-maint's chroot nothing is mounted or started; the reboot does that.
+in_chroot=false
+systemd-detect-virt -q --chroot && in_chroot=true
+
+if findmnt -no OPTIONS /boot/firmware | grep -q '^ro'; then
+  mount -o remount,rw /boot/firmware
+  trap 'mount -o remount,ro /boot/firmware' EXIT
+fi
+
+echo "== partitions"
+if blkid -L gpidata >/dev/null; then
+  echo "data partition exists: $(blkid -L gpidata)"
+else
+  rootpart=$(findmnt -no SOURCE /)
+  disk=/dev/$(lsblk -no PKNAME "$rootpart")
+  sys=/sys/class/block/${rootpart#/dev/}
+  [ "$(cat "$sys/partition")" = 2 ] && [ ! -e "${disk}p3" ] || {
+    echo "unexpected partitions on $disk (want boot + root only)" >&2; exit 1; }
+  start=$(cat "$sys/start")
+  size=$(cat "$sys/size")
+  want=$((root_size_gib * 1024 * 1024 * 2))   # 512-byte sectors
+  disk_size=$(cat "/sys/class/block/${disk#/dev/}/size")
+  [ "$size" -le "$want" ] && [ $((start + want + 2097152)) -lt "$disk_size" ] || {
+    echo "root already fills the card: re-flash it and run scripts/prepare_card.sh before the first boot" >&2
+    exit 1; }
+  if [ "$size" -lt "$want" ]; then
+    echo "grow root to $root_size_gib GiB"
+    echo "$start,$want" | sfdisk --no-reread --no-tell-kernel --force -N 2 "$disk"
+    partx -u -n 2 "$disk"
+    resize2fs "$rootpart"
+  fi
+  echo "create the data partition"
+  # Explicit start: sfdisk would otherwise use the gap before the boot
+  # partition. start + 8 GiB stays 1 MiB aligned.
+  echo "$((start + want)),,L" | sfdisk --no-reread --no-tell-kernel --force --append "$disk"
+  partx -a -n 3 "$disk"
+  udevadm settle
+  mkfs.ext4 -q -F -L gpidata -m 1 "${disk}p3"
+fi
+
+echo "== boot config (display, audio, safe shutdown)"
+config=/boot/firmware/config.txt
+if ! grep -q '^dtoverlay=vc4-kms-dpi-generic' "$config"; then
+  [ -f "$config.orig" ] || cp "$config" "$config.orig"
+  { echo; cat "$here/config/config.txt.example"; } >> "$config"
+fi
 
 echo "== packages"
-DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -q
+apt-get full-upgrade -y -q
+apt-get install -y -q --no-install-recommends \
   mpd python3-aiohttp python3-mpd python3-pil python3-evdev \
   libgbm1 libinput10 libxkbcommon0 libegl1 libgles2 libvulkan1 libgl1-mesa-dri \
-  libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 fonts-dejavu-core fontconfig
+  libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 fonts-dejavu-core fontconfig \
+  overlayroot
 systemctl disable --now mpd.service mpd.socket 2>/dev/null || true
 # cloud-init only applies Raspberry Pi Imager's first-boot settings (already
 # done; Wi-Fi stays in NetworkManager) and delays every boot by seconds.
@@ -37,22 +106,59 @@ for unit in e2scrub_reap.service udisks2.service keyboard-setup.service \
   systemctl disable --now "$unit" 2>/dev/null || true
 done
 
-echo "== user and folders"
+echo "== user"
 id gpi >/dev/null 2>&1 || useradd --system --home-dir /var/lib/gpi --shell /usr/sbin/nologin gpi
 usermod -a -G audio,input,video,render gpi
 usermod -a -G gpi "$admin"   # copy music into /var/lib/gpi/library
-install -d -o gpi -g gpi -m 2775 /var/lib/gpi /var/lib/gpi/library /var/lib/gpi/cache
-install -d -o "$admin" -g "$admin" -m 755 /opt/gpi /opt/gpi/releases
+
+echo "== data partition and its bind mounts"
+mkdir -p /data
+if ! grep -q '^LABEL=gpidata' /etc/fstab; then
+  cat >> /etc/fstab <<'EOF'
+# GPi player: data partition, and the writable paths kept on it
+LABEL=gpidata   /data                      ext4  defaults,noatime  0  2
+/data/gpi       /var/lib/gpi               none  bind  0  0
+/data/opt-gpi   /opt/gpi                   none  bind  0  0
+/data/journal   /var/log/journal           none  bind  0  0
+/data/timesync  /var/lib/systemd/timesync  none  bind  0  0
+EOF
+fi
+# Boot partition read-only (gpi-maint remounts it).
+sed -i -E 's|^(\S+\s+/boot/firmware\s+vfat\s+)defaults(\s)|\1defaults,ro\2|' /etc/fstab
+$in_chroot || { systemctl daemon-reload; mountpoint -q /data || mount /data; }
+mountpoint -q /data || { echo "/data not mounted" >&2; exit 1; }
+
+# persist <path> <name> <owner:group> <mode>: keep <path> on /data/<name>,
+# copying what's there on the first run.
+persist() {
+  if [ ! -d "/data/$2" ] && [ -d "$1" ] && ! mountpoint -q "$1"; then
+    cp -a "$1" "/data/$2"
+  fi
+  install -d -o "${3%:*}" -g "${3#*:}" -m "$4" "/data/$2"
+  mkdir -p "$1"
+  $in_chroot || mountpoint -q "$1" || mount "$1"
+}
+persist /var/lib/gpi gpi gpi:gpi 2775
+install -d -o gpi -g gpi -m 2775 /data/gpi/library /data/gpi/cache
+persist /opt/gpi opt-gpi "$admin:$admin" 755
+install -d -o "$admin" -g "$admin" -m 755 /data/opt-gpi/releases
+persist /var/log/journal journal root:systemd-journal 2755
+persist /var/lib/systemd/timesync timesync systemd-timesync:systemd-timesync 755
+install -d -o "$admin" -g "$admin" -m 755 /data/setup   # for later reruns
+install -d /etc/systemd/journald.conf.d /etc/rpi/swap.conf.d
+install -m 644 "$here/system/journald-gpi.conf" /etc/systemd/journald.conf.d/90-gpi.conf
+install -m 644 "$here/system/swap-gpi.conf" /etc/rpi/swap.conf.d/gpi.conf
+$in_chroot || systemd-tmpfiles --create --prefix /var/log/journal
 
 echo "== systemd and polkit"
 install -m 644 "$here"/system/systemd/gpi-*.service /etc/systemd/system/
 install -m 644 "$here"/system/polkit/50-gpi.rules /etc/polkit-1/rules.d/
-systemctl daemon-reload
+install -m 755 "$here/system/gpi-maint" /usr/local/sbin/gpi-maint
+$in_chroot || systemctl daemon-reload
 systemctl enable gpi-mpd.service gpi-service.service gpi-ui.service
 systemctl disable getty@tty1.service
 
 echo "== quiet boot"
-cmdline=/boot/firmware/cmdline.txt
 if ! grep -q 'logo.nologo' "$cmdline"; then
   cp "$cmdline" "$cmdline.before-gpi"
   sed -i -e 's/console=tty1/console=tty3/' \
@@ -63,7 +169,8 @@ echo "== boot splash (initramfs)"
 # The display driver and app/assets/splash.png go into the initramfs, so the
 # panel shows the splash seconds before the app starts. The first run keeps
 # the original initramfs as initramfs8.before-gpi on the boot partition: to
-# undo from another computer, copy it back over initramfs8.
+# undo from another computer, copy it back over initramfs8 (and delete
+# `overlayroot=...` from cmdline.txt, which needs the new initramfs).
 install -d /etc/gpi
 install -m 644 "$here/app/assets/splash.png" /etc/gpi/splash.png
 install -m 755 "$here/system/initramfs/hooks/gpi-splash" /etc/initramfs-tools/hooks/
@@ -71,4 +178,9 @@ install -m 755 "$here/system/initramfs/scripts/init-top/gpi-splash" /etc/initram
 [ -f /boot/firmware/initramfs8.before-gpi ] || cp /boot/firmware/initramfs8 /boot/firmware/initramfs8.before-gpi
 update-initramfs -u
 
-echo "done. Next: scripts/deploy.sh from the Mac, then reboot."
+echo "== read-only root (overlayroot)"
+# Last, so a failed run above leaves a writable root to fix it from.
+grep -q 'overlayroot=' "$cmdline" || sed -i "s/^/$overlay /" "$cmdline"
+sync
+
+echo "done. Reboot; then scripts/deploy.sh from the Mac."

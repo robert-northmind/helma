@@ -4,7 +4,7 @@ Boot, robustness and battery. No usernames, hostnames, IPs or Wi-Fi details.
 
 ## Autostart
 
-[`scripts/setup_device.sh`](../../scripts/setup_device.sh) (run once with sudo on the Pi) creates a `gpi` system user, `/opt/gpi` and `/var/lib/gpi`, and installs the units in [`system/`](../../system/). [`scripts/deploy.sh`](../../scripts/deploy.sh) installs a release from the Mac without sudo: `/opt/gpi/releases/<version>`, an atomic switch of `/opt/gpi/current`, restart of the units (allowed by a polkit rule for the `sudo` group), newest three releases kept.
+[`scripts/setup_device.sh`](../../scripts/setup_device.sh) (run once with sudo on the Pi, see [Read-only root](#read-only-root-and-data-partition)) creates a `gpi` system user, `/opt/gpi` and `/var/lib/gpi`, and installs the units in [`system/`](../../system/). [`scripts/deploy.sh`](../../scripts/deploy.sh) installs a release from the Mac without sudo: `/opt/gpi/releases/<version>`, an atomic switch of `/opt/gpi/current`, restart of the units (allowed by a polkit rule for the `sudo` group), newest three releases kept.
 
 | Unit | Runs | Starts after |
 |---|---|---|
@@ -67,3 +67,51 @@ Since the initramfs loads `vc4` for the boot splash, the vc4 HDMI audio card reg
 - MPD and the service stop in parallel, so MPD can be gone before the final save. The service then saves the position extrapolated from its last MPD status. Checked on the device: restart of both at 1:19 into an audiobook, cued at 1:19 afterwards.
 - MPD reports a failed track (e.g. the sound card not opening) as played and stops with an error. That no longer counts as the end of the item, so the resume point stays.
 
+
+## Read-only root and data partition
+
+The card is set up from scratch, not converted:
+
+1. Flash Raspberry Pi OS Lite 64-bit (trixie, 2026-10-06 image) with Raspberry Pi Imager: user, SSH key, hostname, Wi-Fi.
+2. Before the first boot, on the Mac: [`scripts/prepare_card.sh`](../../scripts/prepare_card.sh). It removes `resize` from `cmdline.txt`, so the first boot doesn't grow root over the whole card.
+3. Boot (first boot about 4 min, panel dark: the case's display config isn't there yet), copy `scripts/`, `system/`, `config/` and `app/assets/` over, run `sudo sh scripts/setup_device.sh` (about 25 min, mostly `apt full-upgrade`), reboot.
+4. `scripts/deploy.sh` from the Mac, copy the library into `/var/lib/gpi/library`.
+
+| Partition | Size | Mounted |
+|---|---|---|
+| 1 `bootfs` (vfat) | 512 MB | `/boot/firmware`, read-only |
+| 2 root (ext4) | 8 GB (3.1 GB used) | read-only under `overlayroot=tmpfs:recurse=0`: writes go to RAM and are gone after a reboot |
+| 3 `gpidata` (ext4) | rest (51 GB on 64 GB) | `/data`, read-write |
+
+Kept on `/data` and bind-mounted to the usual paths (fstab), so units, MPD config and deploys are unchanged:
+
+| `/data/…` | Mounted at | Holds |
+|---|---|---|
+| `gpi` | `/var/lib/gpi` | library, `gpi.db`, cache (covers, MPD database and state) |
+| `opt-gpi` | `/opt/gpi` | releases and the `current` link; `deploy.sh` now syncs around the switch |
+| `journal` | `/var/log/journal` | persistent journal, capped at 50 MB ([`system/journald-gpi.conf`](../../system/journald-gpi.conf)) |
+| `timesync` | `/var/lib/systemd/timesync` | last known time, so the clock doesn't go back on an offline boot |
+| `setup` | | copies of the setup files for reruns |
+
+Stays fixed on root: SSH host keys, machine-id, Wi-Fi from Imager (netplan), units and polkit rules. Swap is zram only ([`system/swap-gpi.conf`](../../system/swap-gpi.conf)): the default zram+file mode would write `/var/swap` and, under the overlay, copy it into RAM.
+
+**Maintenance** with [`gpi-maint`](../../system/gpi-maint) (installed to `/usr/local/sbin`):
+
+- `sudo gpi-maint [command]`: a shell (or the command) in a chroot on the real root, writable, with `/boot/firmware` and `/data`; for `apt` or rerunning the setup (`sudo gpi-maint sh /data/setup/scripts/setup_device.sh`). Reboot afterwards: the running system may keep seeing the old version of a replaced file. On exit it drops the kernel's inode cache, since ext4 won't go read-only again while replaced files are still cached.
+- `sudo gpi-maint off` / `on`: reboot with a normal writable root, or back.
+- From another computer: delete `overlayroot=…` from `cmdline.txt` on the boot partition.
+
+**Checked on the device:**
+
+- Root `overlay` over a read-only `mmcblk0p2`, boot partition `ro`, `/data` and its binds `rw`. The overlay holds about 40 KB; RAM available with the UI running is 190 MB, as before.
+- Case switch off and on: clean shutdown (journal reaches the stop jobs), no ext4 recovery, splash and home as before, resume point and sound fine. A file in the home folder is gone after the reboot, one on `/data` stays.
+- Deploys work with the root read-only.
+- `gpi-maint`: a file written in the chroot lands on the real root, apt and a setup rerun work there, and afterwards no mounts are left and the real root is read-only again. `off` boots with a writable ext4 root, `on` with the overlay again.
+- Boot: `gpi-ui` starts 12.6 s after kernel start (was 15 s). Checking and mounting `/data` takes about 1.7 s.
+
+**Known:**
+
+- `systemd-remount-fs.service` shows as failed: it tries to remount the overlay root with the options overlayroot writes into its generated fstab. Harmless (root is already mounted; the gpi units only order after it).
+- The clock at boot starts from the time saved on root (systemd reads it before `/data` is mounted); timesyncd then moves it forward from `/data`, and NTP corrects it when online.
+- Wi-Fi networks added at runtime (stage 4) would be lost on reboot: NetworkManager writes them to `/etc/netplan` on root. Needs a decision in stage 4.
+- Backups of the stage-1–3 card (full image and the data folder) are kept off the repo.

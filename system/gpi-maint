@@ -1,0 +1,72 @@
+#!/bin/sh
+# Maintenance on the player's read-only root (overlayroot). Installed to
+# /usr/local/sbin by scripts/setup_device.sh.
+#
+#   sudo gpi-maint [command...]  run a shell (or the command) on the real root,
+#                                writable, e.g. apt, or setup_device.sh from
+#                                /data/setup. Takes effect after a reboot.
+#   sudo gpi-maint off           reboot with a normal writable root
+#   sudo gpi-maint on            reboot with the read-only root again
+#
+# The boot partition and /data are writable inside the shell too. To undo the
+# read-only root from another computer: delete `overlayroot=...` from
+# cmdline.txt on the boot partition.
+set -eu
+[ "$(id -u)" = 0 ] || { echo "run with sudo" >&2; exit 1; }
+cmdline=/boot/firmware/cmdline.txt
+param=overlayroot=tmpfs:recurse=0
+lower=/media/root-ro
+
+protected() { findmnt -n -t overlay / >/dev/null; }
+
+set_param() {  # on|off: edit cmdline.txt and reboot
+  mount -o remount,rw /boot/firmware
+  words=$(tr -s ' \n' '\n\n' < "$cmdline" | grep -v '^overlayroot=')
+  [ "$1" = on ] && words="$param
+$words"
+  printf '%s\n' "$(printf '%s\n' "$words" | paste -sd ' ' -)" > "$cmdline.new"
+  mv "$cmdline.new" "$cmdline"
+  sync
+  echo "cmdline: $(cat "$cmdline")"
+  echo "rebooting"
+  systemctl reboot
+}
+
+case "${1:-}" in
+  on) set_param on; exit ;;
+  off) set_param off; exit ;;
+esac
+
+if ! protected; then
+  echo "root is writable already (gpi-maint off); run commands directly" >&2
+  exit 1
+fi
+
+mounts=
+cleanup() {
+  for m in $mounts; do umount -R "$m" || umount -R -l "$m" || true; done
+  sync
+  # Replaced files (apt, install) leave deleted inodes that the overlay still
+  # caches; ext4 won't go read-only while they're pending.
+  echo 2 > /proc/sys/vm/drop_caches
+  mount -o remount,ro "$lower" || echo "warning: $lower still writable; reboot soon" >&2
+  mount -o remount,ro /boot/firmware || echo "warning: /boot/firmware still writable" >&2
+}
+trap cleanup EXIT INT TERM
+
+mount -o remount,rw "$lower"
+mount -o remount,rw /boot/firmware
+for d in dev proc sys run boot/firmware data; do
+  if [ "$d" = dev ]; then
+    # With /dev/pts; rslave so unmounting here can't reach the host's /dev.
+    mount --rbind /dev "$lower/dev"
+    mount --make-rslave "$lower/dev"
+  else
+    mount --bind "/$d" "$lower/$d"
+  fi
+  mounts="$lower/$d $mounts"   # unmount in reverse order
+done
+
+echo "real root writable at / (exit to leave; changes apply after a reboot)"
+[ $# -gt 0 ] || set -- /bin/bash -l
+chroot "$lower" "$@"

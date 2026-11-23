@@ -19,9 +19,10 @@ The project is a proof of concept. Its working docs live in [docs/poc/](docs/poc
 1. Read [docs/poc/plan.md](docs/poc/plan.md): goals, stack, power safety, updates, stages.
 2. Follow [docs/poc/stage1-guide.md](docs/poc/stage1-guide.md) to assemble the case and get the display, audio, buttons and safe shutdown working.
 3. Run the player: UI in [app/](app/README.md), device service in [service/](service/README.md); results in [docs/poc/stage2-results.md](docs/poc/stage2-results.md).
-4. Install it on the device so it starts on boot, with a boot splash:
-   - once, on the Pi: copy `scripts/`, `system/` and `app/assets/` over and run `sudo sh scripts/setup_device.sh`;
-   - for each new version, on the Mac: `scripts/build_release.sh app`, then `scripts/deploy.sh <ssh target>`.
+4. Install it on the device so it starts on boot, with a boot splash and a read-only system:
+   - once: flash Raspberry Pi OS Lite 64-bit with Raspberry Pi Imager (user, SSH, Wi-Fi), run `scripts/prepare_card.sh` on the Mac before the first boot, boot the Pi, copy `scripts/`, `system/`, `config/` and `app/assets/` over and run `sudo sh scripts/setup_device.sh`, then reboot;
+   - for each new version, on the Mac: `scripts/build_release.sh app`, then `scripts/deploy.sh <ssh target>`;
+   - music goes into `/var/lib/gpi/library/<id>/` (see [service/](service/README.md)); system changes go through `sudo gpi-maint`.
 
    Details in [docs/poc/stage3-results.md](docs/poc/stage3-results.md).
 
