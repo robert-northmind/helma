@@ -182,6 +182,9 @@ void main() {
     await _press(tester, LogicalKeyboardKey.space); // pause: no timers left
     expect(backend.state.value.playing, isFalse);
     expect(tester.takeException(), isNull);
+    // Only the status bar's once-a-minute clock is left; unmount ends it.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 50)); // fake latency
   });
 
   testWidgets('screen transitions finish and leave one screen', (tester) async {

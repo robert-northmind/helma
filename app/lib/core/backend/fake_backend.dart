@@ -83,6 +83,12 @@ class FakeBackend implements PlayerBackend {
   @override
   final ValueNotifier<bool> screenOn = ValueNotifier(true);
 
+  /// Connected with good signal, clock set; tests change it.
+  @override
+  final ValueNotifier<DeviceStatus> status = ValueNotifier(
+    const DeviceStatus(wifi: WifiState.connected, bars: 3, clockSet: true),
+  );
+
   @override
   Future<List<LibraryItem>> library() async {
     await Future<void>.delayed(latency);
@@ -218,5 +224,6 @@ class FakeBackend implements PlayerBackend {
     _trackEnd?.cancel();
     _state.dispose();
     screenOn.dispose();
+    status.dispose();
   }
 }

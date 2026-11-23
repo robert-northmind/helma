@@ -8,6 +8,7 @@ import '../../features/now_playing/presentation/now_playing_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../backend/backend_providers.dart';
+import '../widgets/status_bar.dart';
 
 /// Screen paths. The path is the back stack: B pops to its parent.
 abstract final class Routes {
@@ -36,7 +37,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   }) =>
       (_, state) => CustomTransitionPage<void>(
         key: state.pageKey,
-        child: screen(state),
+        child: _belowStatusBar(screen(state)),
         transitionDuration: duration,
         reverseTransitionDuration: duration,
         transitionsBuilder: (_, animation, _, child) => SlideTransition(
@@ -59,7 +60,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // Fades in over the splash.
         pageBuilder: (_, state) => CustomTransitionPage<void>(
           key: state.pageKey,
-          child: const HomeScreen(),
+          child: _belowStatusBar(const HomeScreen()),
           transitionDuration: duration,
           transitionsBuilder: (_, animation, _, child) =>
               FadeTransition(opacity: animation, child: child),
@@ -96,6 +97,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// Every screen but the splash leaves room for the status bar.
+Widget _belowStatusBar(Widget screen) => Padding(
+  padding: const EdgeInsets.only(top: statusBarHeight),
+  child: screen,
+);
 
 /// B: back to the previous screen.
 void goBack(BuildContext context) {

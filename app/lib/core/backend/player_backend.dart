@@ -15,6 +15,9 @@ abstract class PlayerBackend {
   /// False while the screen sleeps: the UI draws black. Music keeps playing.
   ValueListenable<bool> get screenOn;
 
+  /// Wi-Fi and clock, for the status bar; updates only on changes.
+  ValueListenable<DeviceStatus> get status;
+
   /// Fires when the library changed (e.g. the service's rescan at boot).
   Stream<void> get libraryChanges;
 

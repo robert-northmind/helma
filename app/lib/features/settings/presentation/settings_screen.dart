@@ -37,7 +37,7 @@ class SettingsScreen extends ConsumerWidget {
       body: PadListener(
         onAction: onAction,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(32, 28, 32, 20),
+          padding: const EdgeInsets.fromLTRB(32, 8, 32, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

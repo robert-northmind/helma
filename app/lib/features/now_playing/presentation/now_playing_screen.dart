@@ -54,7 +54,7 @@ class NowPlayingScreen extends ConsumerWidget {
         child: item == null
             ? Center(child: Text('Nothing played yet', style: text.titleLarge))
             : Padding(
-                padding: const EdgeInsets.fromLTRB(32, 16, 32, 28),
+                padding: const EdgeInsets.fromLTRB(32, 4, 32, 24),
                 child: Column(
                   children: [
                     SizedBox(

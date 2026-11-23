@@ -13,6 +13,10 @@ WebSocket /api/ws (JSON messages)
                    {"type": "screen", "on": bool}   on connect and on change;
                     off: draw black (the first press after it only wakes and
                     isn't sent as a button)
+                   {"type": "status", "wifi": "connected"|"searching"|
+                    "disconnected"|"off", "bars": 0-4, "clock": bool}
+                    on connect and on change; clock: the time is right
+                    (synced this boot)
     UI -> service  {"type": "play", "itemId": "..."} | {"type": "toggle"} |
                    {"type": "next"} | {"type": "prev"} |
                    {"type": "seek", "by": seconds}      (negative: back)
@@ -28,6 +32,7 @@ from urllib.parse import quote
 from aiohttp import WSCloseCode, WSMsgType, web
 
 from .player import Player
+from .status import Status
 from .screen import Screen
 from .store import Store
 
@@ -38,14 +43,23 @@ STORE = web.AppKey("store", Store)
 COVERS = web.AppKey("covers", Path)
 SOCKETS = web.AppKey("sockets", set)
 SCREEN = web.AppKey("screen", Screen)
+STATUS = web.AppKey("status", Status)
 
 _SAFE_ID = re.compile(r"^[^/\\\x00]+$")
 
 
-def make_app(player: Player, store: Store, cover_dir: Path, screen: Screen | None = None) -> web.Application:
+def make_app(
+    player: Player,
+    store: Store,
+    cover_dir: Path,
+    screen: Screen | None = None,
+    status: Status | None = None,
+) -> web.Application:
     app = web.Application()
     if screen is not None:
         app[SCREEN] = screen
+    if status is not None:
+        app[STATUS] = status
     app[PLAYER] = player
     app[STORE] = store
     app[COVERS] = cover_dir
@@ -124,6 +138,8 @@ async def _ws(request: web.Request) -> web.WebSocketResponse:
         await ws.send_json(player.state())
         if SCREEN in app:
             await ws.send_json(app[SCREEN].message())
+        if STATUS in app:
+            await ws.send_json(app[STATUS].message())
         async for msg in ws:
             if msg.type != WSMsgType.TEXT:
                 continue

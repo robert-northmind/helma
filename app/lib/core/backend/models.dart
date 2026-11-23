@@ -107,3 +107,28 @@ class PlayerState extends Equatable {
     return p > duration ? duration : p;
   }
 }
+
+enum WifiState { connected, searching, disconnected, off }
+
+/// What the status bar shows, from the device service.
+class DeviceStatus extends Equatable {
+  const DeviceStatus({
+    required this.wifi,
+    this.bars = 0,
+    required this.clockSet,
+  });
+
+  /// Before the service has reported anything.
+  const DeviceStatus.unknown() : this(wifi: WifiState.off, clockSet: false);
+
+  final WifiState wifi;
+
+  /// Signal strength 1–4 while connected, else 0.
+  final int bars;
+
+  /// The clock is right: synced this boot (the Pi has no clock battery).
+  final bool clockSet;
+
+  @override
+  List<Object?> get props => [wifi, bars, clockSet];
+}

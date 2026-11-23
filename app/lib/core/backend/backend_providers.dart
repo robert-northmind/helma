@@ -52,6 +52,23 @@ class ScreenOnNotifier extends Notifier<bool> {
   }
 }
 
+/// Wi-Fi and clock for the status bar.
+final deviceStatusProvider =
+    NotifierProvider<DeviceStatusNotifier, DeviceStatus>(
+      DeviceStatusNotifier.new,
+    );
+
+class DeviceStatusNotifier extends Notifier<DeviceStatus> {
+  @override
+  DeviceStatus build() {
+    final source = ref.watch(playerBackendProvider).status;
+    void update() => state = source.value;
+    source.addListener(update);
+    ref.onDispose(() => source.removeListener(update));
+    return source.value;
+  }
+}
+
 /// The library of covers; loaded while the splash shows. Reloaded when the
 /// service reports a change, and when the loaded item changes, so the item
 /// left behind shows its new resume point (the loaded item itself is shown

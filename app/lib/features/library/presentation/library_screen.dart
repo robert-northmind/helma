@@ -101,7 +101,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final player = state.player;
     return Column(
       children: [
-        const SizedBox(height: 40),
+        const SizedBox(height: 14),
         SizedBox(
           height: 260,
           width: double.infinity,

@@ -21,6 +21,7 @@ class ServiceBackend implements PlayerBackend {
   final _buttons = StreamController<PadEvent>.broadcast();
   final _libraryChanges = StreamController<void>.broadcast();
   final _screenOn = ValueNotifier(true);
+  final _status = ValueNotifier(const DeviceStatus.unknown());
   final _http = HttpClient()..connectionTimeout = const Duration(seconds: 2);
   WebSocket? _ws;
   Timer? _retry;
@@ -37,6 +38,9 @@ class ServiceBackend implements PlayerBackend {
 
   @override
   ValueListenable<bool> get screenOn => _screenOn;
+
+  @override
+  ValueListenable<DeviceStatus> get status => _status;
 
   Future<void> _connect() async {
     if (_closed) return;
@@ -76,6 +80,12 @@ class ServiceBackend implements PlayerBackend {
         _libraryChanges.add(null);
       case 'screen':
         _screenOn.value = msg['on']! as bool;
+      case 'status':
+        _status.value = DeviceStatus(
+          wifi: WifiState.values.asNameMap()[msg['wifi']] ?? WifiState.off,
+          bars: msg['bars'] as int? ?? 0,
+          clockSet: msg['clock'] as bool? ?? false,
+        );
       case 'button':
         final action = PadAction.values.asNameMap()[msg['action']];
         if (action != null) {
@@ -167,5 +177,6 @@ class ServiceBackend implements PlayerBackend {
     _libraryChanges.close();
     _state.dispose();
     _screenOn.dispose();
+    _status.dispose();
   }
 }

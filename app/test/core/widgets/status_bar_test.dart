@@ -1,0 +1,49 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gpi_player/core/backend/backend_providers.dart';
+import 'package:gpi_player/core/backend/fake_backend.dart';
+import 'package:gpi_player/core/backend/models.dart';
+import 'package:gpi_player/core/widgets/status_bar.dart';
+
+void main() {
+  testWidgets('time once the clock is set; Wi-Fi icon per state', (
+    tester,
+  ) async {
+    final backend = FakeBackend();
+    addTearDown(backend.dispose);
+    Future<void> show(DeviceStatus s, {bool screenOn = true}) async {
+      backend.status.value = s;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [playerBackendProvider.overrideWithValue(backend)],
+          child: MaterialApp(
+            home: TickerMode(enabled: screenOn, child: const StatusBar()),
+          ),
+        ),
+      );
+    }
+
+    final time = find.textContaining(RegExp(r'^\d\d:\d\d$'));
+
+    await show(const DeviceStatus(wifi: WifiState.searching, clockSet: false));
+    expect(time, findsNothing);
+    expect(find.byIcon(Icons.wifi_find), findsOneWidget);
+
+    await show(const DeviceStatus(wifi: WifiState.off, clockSet: false));
+    expect(find.byIcon(Icons.wifi_off), findsOneWidget);
+
+    await show(
+      const DeviceStatus(wifi: WifiState.connected, bars: 2, clockSet: true),
+    );
+    expect(time, findsOneWidget);
+    expect(find.byIcon(Icons.network_wifi_2_bar), findsOneWidget);
+
+    // Asleep: no clock timer left running.
+    await show(
+      const DeviceStatus(wifi: WifiState.connected, bars: 4, clockSet: true),
+      screenOn: false,
+    );
+    expect(find.byIcon(Icons.signal_wifi_4_bar), findsOneWidget);
+  });
+}

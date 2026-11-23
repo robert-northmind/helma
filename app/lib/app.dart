@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/backend/backend_providers.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/status_bar.dart';
+import 'features/splash/domain/app_ready_provider.dart';
 
 /// Root widget; expects a `ProviderScope` above it.
 class GpiApp extends ConsumerWidget {
@@ -24,13 +26,29 @@ class GpiApp extends ConsumerWidget {
             size: screenSize,
             child: MediaQuery(
               data: MediaQuery.of(context).copyWith(size: screenSize),
-              child: child!,
+              child: _WithStatusBar(child: child!),
             ),
           ),
         ),
       ),
     ),
     routerConfig: ref.watch(appRouterProvider),
+  );
+}
+
+/// The status bar over every screen but the splash, which stays until the
+/// app is ready.
+class _WithStatusBar extends ConsumerWidget {
+  const _WithStatusBar({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Stack(
+    children: [
+      child,
+      if (ref.watch(appReadyProvider).hasValue)
+        const Positioned(top: 0, left: 0, right: 0, child: StatusBar()),
+    ],
   );
 }
 

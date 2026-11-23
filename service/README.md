@@ -22,6 +22,7 @@ Without `item.json`, the title is the folder name and a folder with `.m4b` files
 - Resume position (track and time) per item, saved on pause, track change, item change, every 15 s while playing and on stop. Finishing an item rewinds it to the start; a playback error (e.g. the sound card failing to open) keeps the resume point. If MPD is already gone at shutdown, the position is extrapolated from its last status.
 - Software volume is capped by the `volume_cap` setting (default 70); the hardware wheel turns down from there.
 - Screen sleep: after `screen_sleep_s` seconds without a press (setting, default 120, 0 = never) the UI is told `{"type": "screen", "on": false}` and draws black; music keeps playing. The first press while asleep only wakes the screen and isn't sent as a button.
+- Status bar: every 10 s while the screen is on (and when it wakes), Wi-Fi state and signal bars from NetworkManager, and whether the clock has synced this boot, sent as `{"type": "status", ...}` on change. Without a clock battery the time is only right after an NTP sync, so the UI hides it until then.
 - Gamepad presses and releases go to the UI as `{"type": "button", "pressed": …}` messages over the WebSocket, so the UI can tell taps from holds. `seek` moves within the current track.
 
 ## Run on the Pi

@@ -12,6 +12,7 @@ from . import library, pad
 from .api import broadcast, make_app
 from .player import Player
 from .screen import Screen
+from .status import Status
 from .store import Store
 
 log = logging.getLogger("gpi_service")
@@ -31,8 +32,15 @@ async def serve(args):
     # Answer the UI at once with the library from the last scan; MPD starts
     # in parallel at boot and is connected in the background.
     player = Player(None, store, send)
-    screen = Screen(float(store.setting("screen_sleep_s")), send)
-    app = make_app(player, store, covers, screen)
+    status = Status(send)
+
+    def screen_send(message: dict):
+        send(message)
+        if message["on"]:
+            status.wake()
+
+    screen = Screen(float(store.setting("screen_sleep_s")), screen_send)
+    app = make_app(player, store, covers, screen, status)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", args.port).start()
@@ -47,7 +55,10 @@ async def serve(args):
         await player.start()
         await player.watch()
 
-    tasks = [asyncio.create_task(start_playback())]
+    tasks = [
+        asyncio.create_task(start_playback()),
+        asyncio.create_task(status.run(lambda: screen.on)),
+    ]
     if args.pad:
 
         def on_button(action: str, pressed: bool):

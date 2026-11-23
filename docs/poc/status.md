@@ -35,3 +35,5 @@ Stage 3 (boot, robustness, battery) in progress ([results](stage3-results.md)):
 - [ ] 20 switch-offs mid-playback without damage
 - [x] Battery readable? No: no level, charging state or low-battery signal reaches the Pi ([results](battery-results.md))
 
+
+Open for stage 4 (Wi-Fi settings): the status bar's Wi-Fi states other than connected (searching, not connected, off) and the hidden clock after a boot without Wi-Fi are only covered by tests; check them on the device.
