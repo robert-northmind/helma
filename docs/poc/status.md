@@ -33,4 +33,5 @@ Stage 3 (boot, robustness, battery) in progress ([results](stage3-results.md)):
 - [x] Auto power-off checked and dropped for now: the case keeps power after a software poweroff while its switch is on
 - [x] Read-only root (overlayroot) + data partition, from a re-flash with the setup script
 - [ ] 20 switch-offs mid-playback without damage
+- [x] Battery readable? No: no level, charging state or low-battery signal reaches the Pi ([results](battery-results.md))
 
