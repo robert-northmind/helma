@@ -125,6 +125,39 @@ async def test_finishing_an_item_rewinds_it(env):
     assert store.resume("Songs") == (0, 0.0)
 
 
+async def test_output_error_keeps_resume(env):
+    mpd, store, player, *_ = env
+    store.save_resume("Fox", 2, 100.0)
+    await player.play("Fox")
+    await _settle()
+    mpd.fail_output()
+    await _settle()
+    assert store.resume("Fox") == (2, 100.0)
+    assert mpd.error is None, "error cleared for the next try"
+
+
+async def test_stop_without_mpd_saves_extrapolated_position(env):
+    mpd, store, player, *_ = env
+    await player.play("Songs")
+    await _settle()
+    mpd.advance(30)
+    await player._refresh()
+    player._status_at -= 5  # 5 s later MPD is gone
+    mpd.connected = False
+    await player.stop()
+    track, position = store.resume("Songs")
+    assert track == 0 and position == pytest.approx(35, abs=0.5)
+
+
+async def test_shutdown_closes_ui_sockets(env):
+    *_, client, app, _ = env
+    ws = await client.ws_connect("/api/ws")
+    await _next_state(ws)
+    await asyncio.wait_for(app.shutdown(), 1)
+    msg = await asyncio.wait_for(ws.receive(), 1)
+    assert msg.type.name in ("CLOSE", "CLOSED")
+
+
 async def test_previous_restarts_late_track(env):
     mpd, _, player, *_ = env
     await player.play("Fox")

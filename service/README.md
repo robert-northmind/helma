@@ -19,7 +19,7 @@ Without `item.json`, the title is the folder name and a folder with `.m4b` files
 
 - `/api/library` includes each item's resume point (track, track title, position).
 - Never autoplays. At start the last played item is cued: reported as paused at its resume point while MPD stays empty, until the UI sends play or toggle.
-- Resume position (track and time) per item, saved on pause, track change, item change, every 15 s while playing and on stop. Finishing an item rewinds it to the start.
+- Resume position (track and time) per item, saved on pause, track change, item change, every 15 s while playing and on stop. Finishing an item rewinds it to the start; a playback error (e.g. the sound card failing to open) keeps the resume point. If MPD is already gone at shutdown, the position is extrapolated from its last status.
 - Software volume is capped by the `volume_cap` setting (default 70); the hardware wheel turns down from there.
 - Screen sleep: after `screen_sleep_s` seconds without a press (setting, default 120, 0 = never) the UI is told `{"type": "screen", "on": false}` and draws black; music keeps playing. The first press while asleep only wakes the screen and isn't sent as a button.
 - Gamepad presses and releases go to the UI as `{"type": "button", "pressed": …}` messages over the WebSocket, so the UI can tell taps from holds. `seek` moves within the current track.

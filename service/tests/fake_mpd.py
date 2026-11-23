@@ -23,8 +23,15 @@ class FakeMPD:
     def _duration(self, file):
         return next(d for songs in self.songs.values() for f, _, d in songs if f == file)
 
+    error: str | None = None  # set by tests: an output error
+    connected = True
+
     async def status(self):
+        if not self.connected:
+            raise ConnectionError("Can not send command to disconnected client")
         s = {"state": self.state, "volume": str(self.volume), "playlistlength": str(len(self.queue))}
+        if self.error:
+            s["error"] = self.error
         if self.queue and self.state != "stop":
             s |= {
                 "song": str(self.song),
@@ -32,6 +39,14 @@ class FakeMPD:
                 "duration": f"{self._duration(self.queue[self.song]):.3f}",
             }
         return s
+
+    async def clearerror(self):
+        self.error = None
+
+    def fail_output(self, error="Failed to open ALSA device"):
+        """Like MPD when the sound card fails: stop with an error."""
+        self.state, self.elapsed, self.error = "stop", 0.0, error
+        self._changed("player")
 
     async def update(self):
         return "1"

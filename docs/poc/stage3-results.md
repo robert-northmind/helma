@@ -60,3 +60,10 @@ Dropped for now. `systemctl poweroff` as `gpi` is allowed by the polkit rule and
 ## Audio card order
 
 Since the initramfs loads `vc4` for the boot splash, the vc4 HDMI audio card registers first (card 0) and the speaker/headphone card is card 1. MPD's `device "default"` then opened HDMI and failed ("Unknown error 524"), skipping every track. [`system/mpd.conf`](../../system/mpd.conf) now names the card: `plughw:CARD=Headphones,DEV=0`.
+
+## Service stop and resume
+
+- A restart (deploy, shutdown) used to hit the 10 s stop limit and get killed: aiohttp waited for the UI's WebSocket, which never closes on its own. The service now closes the sockets on shutdown; it stops in about 1 s and the UI reconnects.
+- MPD and the service stop in parallel, so MPD can be gone before the final save. The service then saves the position extrapolated from its last MPD status. Checked on the device: restart of both at 1:19 into an audiobook, cued at 1:19 afterwards.
+- MPD reports a failed track (e.g. the sound card not opening) as played and stops with an error. That no longer counts as the end of the item, so the resume point stays.
+

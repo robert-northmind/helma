@@ -5,7 +5,12 @@ of one item, so MPD's song index is the track index. At start the last played
 item is only "cued": reported as paused at its resume point while MPD stays
 empty, so nothing can play until a button press. Resume positions are
 saved on pause, track change, item change, every RESUME_EVERY seconds while
-playing, and on shutdown.
+playing, and on shutdown. If MPD is already gone (it stops in parallel with
+the service), the position is extrapolated from the last status.
+
+Only a real end of the item (MPD stops after its last track, without an
+error) rewinds it; an output error (e.g. the sound card failed to open)
+keeps the resume point.
 """
 
 import asyncio
@@ -28,6 +33,7 @@ class Player:
         self.on_state = on_state
         self.item_id: str | None = None
         self._status: dict = {}
+        self._status_at = 0.0  # monotonic time of _status
         self._saver: asyncio.Task | None = None
         self._sent: tuple[dict, float] | None = None  # last state sent, monotonic time
         self._cued: tuple[int, float] | None = None  # (track, position) while cued
@@ -135,7 +141,11 @@ class Player:
     async def save_resume(self):
         if self.item_id is None or self._cued is not None:
             return
-        status = await self.mpd.status()
+        try:
+            status = await self.mpd.status()
+        except Exception as err:  # MPD gone: python-mpd2's ConnectionError
+            log.warning("MPD unreachable (%r); saving the last known position", err)
+            status = self._extrapolated()
         if status.get("state") == "stop":
             return  # finished or never started: _refresh already handled it
         self.store.save_resume(self.item_id, int(status.get("song", 0)), float(status.get("elapsed", 0)))
@@ -161,14 +171,28 @@ class Player:
             "playing": s.get("state") == "play",
         }
 
+    def _extrapolated(self) -> dict:
+        s = dict(self._status)
+        if s.get("state") == "play":
+            elapsed = float(s.get("elapsed", 0)) + time.monotonic() - self._status_at
+            duration = float(s.get("duration") or 0)
+            s["elapsed"] = min(elapsed, duration) if duration else elapsed
+        return s
+
     async def _refresh(self):
         old = self._status
         self._status = await self.mpd.status()
+        self._status_at = time.monotonic()
         new = self._status
         if self.item_id is not None and self._cued is None:
+            if "error" in new:
+                log.warning("MPD error: %s", new["error"])
+                await self.mpd.clearerror()
             if new.get("state") == "stop" and old.get("state") in ("play", "pause"):
-                # Ran off the end of the item: next time start from the top.
-                self.store.save_resume(self.item_id, 0, 0.0)
+                last = int(old.get("song", -1)) == int(old.get("playlistlength", 0)) - 1
+                if last and "error" not in new:
+                    # Ran off the end of the item: next time start from the top.
+                    self.store.save_resume(self.item_id, 0, 0.0)
             elif (old.get("state") == "play" and new.get("state") == "pause") or old.get("song") != new.get("song"):
                 await self.save_resume()
         self._run_saver(new.get("state") == "play")

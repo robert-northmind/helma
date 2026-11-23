@@ -25,7 +25,7 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 
-from aiohttp import WSMsgType, web
+from aiohttp import WSCloseCode, WSMsgType, web
 
 from .player import Player
 from .screen import Screen
@@ -53,7 +53,15 @@ def make_app(player: Player, store: Store, cover_dir: Path, screen: Screen | Non
     app.router.add_get("/api/library", _library)
     app.router.add_get("/covers/{id}.jpg", _cover)
     app.router.add_get("/api/ws", _ws)
+    app.on_shutdown.append(_close_sockets)
     return app
+
+
+async def _close_sockets(app: web.Application):
+    """Open WebSockets would otherwise hold up shutdown (the UI never closes
+    its own); the UI reconnects to the next service."""
+    for ws in list(app[SOCKETS]):
+        await ws.close(code=WSCloseCode.GOING_AWAY, message=b"shutdown")
 
 
 _sends: set[asyncio.Task] = set()
