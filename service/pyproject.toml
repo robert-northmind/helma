@@ -1,0 +1,15 @@
+[project]
+name = "gpi-service"
+version = "0.1.0"
+description = "GPi player device service: MPD playback, library, buttons, local API"
+requires-python = ">=3.13"
+# On the Pi these come from apt (python3-aiohttp, python3-mpd, python3-pil, python3-evdev).
+dependencies = ["aiohttp", "python-mpd2", "pillow"]
+
+[project.optional-dependencies]
+pad = ["evdev"]
+dev = ["pytest", "pytest-aiohttp"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

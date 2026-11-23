@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 
 enum ItemKind { album, audiobook }
 
+/// Semantic button actions. Screens handle these, never raw keys. They come
+/// from the keyboard on the Mac and from the device service on the Pi.
+enum PadAction { up, down, left, right, a, b, x, y, select, home, start }
+
 /// One cover in the library: an album or an audiobook.
 @immutable
 class LibraryItem {

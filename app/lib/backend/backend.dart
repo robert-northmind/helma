@@ -3,10 +3,13 @@ import 'package:flutter/foundation.dart';
 import 'models.dart';
 
 /// What the UI needs from the device service. [FakeBackend] implements it
-/// on the Mac; a service client over loopback HTTP/WebSocket comes next.
+/// on the Mac; [ServiceBackend] talks to the device service.
 abstract class PlayerBackend {
   /// Current playback; updates only on changes (play, pause, track, seek).
   ValueListenable<PlayerState> get state;
+
+  /// Gamepad presses read by the device service.
+  Stream<PadAction> get buttons;
 
   Future<List<LibraryItem>> library();
 

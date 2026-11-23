@@ -1,0 +1,17 @@
+# MPD for the GPi player, run as the service's user (not Debian's system mpd).
+# Replace <data> with the service's data dir (e.g. /var/lib/gpi).
+music_directory     "<data>/library"
+db_file             "<data>/cache/mpd.db"
+state_file          "<data>/cache/mpd.state"
+restore_paused      "yes"         # never autoplay after boot
+auto_update         "no"          # the service runs `update` at start
+bind_to_address     "127.0.0.1"
+port                "6600"
+log_level           "notice"
+
+audio_output {
+    type            "alsa"
+    name            "GPi speaker/headphones"
+    device          "default"     # card 0, bcm2835 Headphones (speaker via audremap)
+    mixer_type      "software"    # the service caps this; the wheel turns down from there
+}

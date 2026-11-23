@@ -31,8 +31,12 @@
 !app/test/**/*.dart
 # Generated locally by `flutter create`; see app/README.md.
 app/macos/
-
-# Later: service/ (Python player service) gets unignored when created.
+!service/
+!service/README.md
+!service/pyproject.toml
+!service/**/*.py
+.venv/
+.pytest_cache/
 
 # Never commit secrets, tokens, Wi-Fi config, SD images, device dumps or raw logs.
 .env

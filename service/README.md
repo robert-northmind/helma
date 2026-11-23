@@ -1,0 +1,41 @@
+# GPi device service
+
+Python asyncio service that owns playback, so a UI crash or restart doesn't stop the music. It plays through MPD, keeps the library index, resume positions and settings in SQLite, reads the case's gamepad with evdev, and serves the UI on loopback only (`127.0.0.1:8765`). The API is documented at the top of [`gpi_service/api.py`](gpi_service/api.py).
+
+## Library
+
+```
+<data>/library/<id>/      one folder per cover (album or audiobook); MPD's music_directory
+    01 Intro.mp3 ...      played in file-name order
+    cover.jpg             optional (also cover.png, folder.jpg); resized to 240×240
+    item.json             optional: {"title": "...", "kind": "album" | "audiobook"}
+<data>/gpi.db             SQLite: items (with a source, `local` for folders), tracks, resume, settings
+<data>/cache/             resized covers, MPD database and state
+```
+
+Without `item.json`, the title is the folder name and a folder with `.m4b` files is an audiobook. The library is rescanned at service start.
+
+## Behaviour
+
+- Starts with nothing loaded and never autoplays.
+- Resume position (track and time) per item, saved on pause, track change, item change, every 15 s while playing and on stop. Finishing an item rewinds it to the start.
+- Software volume is capped by the `volume_cap` setting (default 70); the hardware wheel turns down from there.
+- Gamepad presses go to the UI as `{"type": "button"}` messages over the WebSocket.
+
+## Run on the Pi
+
+Needs `mpd python3-aiohttp python3-mpd python3-pil python3-evdev` from apt, MPD running with [`config/mpd.conf.example`](../config/mpd.conf.example), and read access to the gamepad (`input` group).
+
+```sh
+python3 -m gpi_service --data <data dir>     # from service/; --no-pad, -v
+```
+
+## Develop on the Mac
+
+```sh
+uv venv --python 3.13 .venv && uv pip install --python .venv aiohttp python-mpd2 pillow pytest pytest-aiohttp
+.venv/bin/python -m pytest                    # fake MPD, no audio
+.venv/bin/python -m tests.dev_server          # API on :8765 with a fake MPD and sample covers
+```
+
+With the dev server running, `flutter run -d macos --dart-define=GPI_BACKEND=service` in `app/` uses the real API.

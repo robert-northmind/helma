@@ -73,6 +73,9 @@ class FakeBackend implements PlayerBackend {
   ValueListenable<PlayerState> get state => _state;
 
   @override
+  Stream<PadAction> get buttons => const Stream.empty();
+
+  @override
   Future<List<LibraryItem>> library() async {
     await Future<void>.delayed(latency);
     return [for (final i in _items) i.item];

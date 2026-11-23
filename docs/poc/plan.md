@@ -103,7 +103,7 @@ The signing key's private half stays out of the repo (GitHub Actions secret).
 | Volume wheel | Volume, capped by parent limit | Same |
 | Power switch | Safe shutdown / power on | Same |
 
-Turn off turbo/button-swap. Raw evdev codes are in [stage1-results.md](stage1-results.md) (Part 7). The star button sends the same code as Start. flutter-pi ignores the pad (libinput skips joysticks), so the device service translates it, either into UI messages or into keyboard keys via uinput.
+Turn off turbo/button-swap. Raw evdev codes are in [stage1-results.md](stage1-results.md) (Part 7). The star button sends the same code as Start. flutter-pi ignores the pad (libinput skips joysticks), so the device service reads it and sends button messages to the UI over its WebSocket.
 
 ## Spotify
 

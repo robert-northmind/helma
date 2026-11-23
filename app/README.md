@@ -2,11 +2,11 @@
 
 Flutter UI for the player, run on the device with flutter-pi. Screens: splash → home (Music, Settings) → library of covers → now playing. Layout is fixed at the panel's 640×480 and scaled to the window. Nothing plays until a cover is chosen.
 
-The UI talks to the device service through `PlayerBackend` (`lib/backend/backend.dart`). `FakeBackend` keeps an in-memory library and resume positions for running on the Mac.
+The UI talks to the device service through `PlayerBackend` (`lib/backend/backend.dart`). `ServiceBackend` talks to the service over loopback HTTP/WebSocket and reconnects on its own; `FakeBackend` keeps an in-memory library for running on the Mac without it.
 
 ## Controls
 
-Screens react to semantic actions (`lib/ui/input.dart`), mapped from keys:
+Screens react to semantic actions (`lib/ui/input.dart`): from the keyboard on the Mac, from the service's `button` messages on the Pi.
 
 | Key | Pad | Action |
 |---|---|---|
@@ -42,4 +42,4 @@ export PUB_CACHE=~/.cache/gpi-flutterpi-pub-cache
 $PUB_CACHE/bin/flutterpi_tool build --arch=arm64 --debug
 ```
 
-Release: `scripts/build_release.sh app` from the repo root. Copy `build/flutter-pi/aarch64-generic/` to the Pi and run `./flutter-pi [--release] <bundle dir>` with `scripts/pad_to_keys.py` running.
+Release: `scripts/build_release.sh app` from the repo root. Copy `build/flutter-pi/aarch64-generic/` to the Pi and run `./flutter-pi [--release] <bundle dir>`. On Linux the app uses the device service (`service/`) by default, including for gamepad input; `--dart-define=GPI_BACKEND=fake|service` overrides that.

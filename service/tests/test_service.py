@@ -1,0 +1,150 @@
+import asyncio
+import json
+
+import pytest
+from PIL import Image
+
+from gpi_service import library
+from gpi_service.api import broadcast, make_app
+from gpi_service.player import Player
+from gpi_service.store import Store
+
+from .fake_mpd import FakeMPD
+
+SONGS = {
+    "Fox": [(f"Fox/{n:02}.m4b", f"Chapter {n}", 600.0) for n in range(1, 4)],
+    "Songs": [(f"Songs/{n:02}.mp3", f"Song {n}", 120.0) for n in range(1, 3)],
+}
+
+
+@pytest.fixture
+async def env(tmp_path, aiohttp_client):
+    lib = tmp_path / "library"
+    (lib / "Fox").mkdir(parents=True)
+    (lib / "Songs").mkdir()
+    Image.new("RGB", (1000, 800), "red").save(lib / "Fox" / "cover.jpg")
+    (lib / "Songs" / "item.json").write_text(json.dumps({"title": "Morning Songs"}))
+
+    mpd = FakeMPD(SONGS)
+    store = Store(tmp_path / "gpi.db")
+    covers = tmp_path / "cache" / "covers"
+    app = None
+    player = Player(mpd, store, lambda m: app and broadcast(app, m))
+    app = make_app(player, store, covers)
+    await library.scan(mpd, lib, covers, store)
+    await player.start()
+    watcher = asyncio.create_task(player.watch())
+    client = await aiohttp_client(app)
+    yield mpd, store, player, client, app, tmp_path
+    watcher.cancel()
+    store.close()
+
+
+async def _settle():
+    for _ in range(5):
+        await asyncio.sleep(0)
+
+
+async def _next_state(ws, until=lambda s: True):
+    while True:
+        msg = await asyncio.wait_for(ws.receive_json(), 1)
+        if msg["type"] == "state" and until(msg):
+            return msg
+
+
+async def test_library_and_covers(env):
+    _, _, _, client, _, tmp_path = env
+    items = await (await client.get("/api/library")).json()
+    assert [(i["id"], i["title"], i["kind"], i["trackCount"]) for i in items] == [
+        ("Fox", "Fox", "audiobook", 3),
+        ("Songs", "Morning Songs", "album", 2),
+    ]
+    assert items[0]["cover"] == "/covers/Fox.jpg" and items[1]["cover"] is None
+    resp = await client.get("/covers/Fox.jpg")
+    assert resp.status == 200
+    with Image.open(tmp_path / "cache" / "covers" / "Fox.jpg") as img:
+        assert img.size == (240, 240)
+    assert (await client.get("/covers/..%2Fgpi.db.jpg")).status == 404
+
+
+async def test_starts_idle_with_volume_cap(env):
+    mpd, _, player, client, _, _ = env
+    assert mpd.state == "stop" and mpd.volume == 70
+    ws = await client.ws_connect("/api/ws")
+    state = await _next_state(ws)
+    assert state["itemId"] is None and not state["playing"]
+    await mpd.setvol(100)  # e.g. another client
+    await _settle()
+    assert mpd.volume == 70
+
+
+async def test_play_skip_resume(env):
+    mpd, store, player, client, _, _ = env
+    ws = await client.ws_connect("/api/ws")
+    await _next_state(ws)
+
+    await ws.send_json({"type": "play", "itemId": "Fox"})
+    state = await _next_state(ws, lambda s: s["playing"])
+    assert (state["itemId"], state["trackIndex"], state["trackTitle"]) == ("Fox", 0, "Chapter 1")
+
+    await ws.send_json({"type": "next"})
+    state = await _next_state(ws)
+    assert state["trackIndex"] == 1, "one state per change, no duplicates"
+    mpd.advance(42)
+    await ws.send_json({"type": "toggle"})
+    state = await _next_state(ws)
+    assert not state["playing"] and state["position"] == pytest.approx(42)
+    assert store.resume("Fox") == (1, pytest.approx(42))
+
+    # Another item, then back: Fox resumes at chapter 2, 0:42.
+    await ws.send_json({"type": "play", "itemId": "Songs"})
+    await _settle()
+    assert mpd.queue == ["Songs/01.mp3", "Songs/02.mp3"]
+    await ws.send_json({"type": "play", "itemId": "Fox"})
+    await _settle()
+    assert (mpd.song, mpd.elapsed, mpd.state) == (1, 42, "play")
+
+
+async def test_finishing_an_item_rewinds_it(env):
+    mpd, store, player, *_ = env
+    await player.play("Songs")
+    await _settle()
+    await mpd.finish_song()
+    await _settle()
+    await mpd.finish_song()  # past the last song: MPD stops
+    await _settle()
+    assert store.resume("Songs") == (0, 0.0)
+
+
+async def test_previous_restarts_late_track(env):
+    mpd, _, player, *_ = env
+    await player.play("Fox")
+    await mpd.next()
+    await _settle()
+    mpd.advance(10)
+    await player._refresh()
+    await player.previous()
+    assert (mpd.song, mpd.elapsed) == (1, 0)
+    await player._refresh()
+    await player.previous()
+    assert mpd.song == 0
+
+
+async def test_button_broadcast(env):
+    *_, client, app, _ = env
+    ws = await client.ws_connect("/api/ws")
+    await _next_state(ws)
+    broadcast(app, {"type": "button", "action": "home"})
+    assert await asyncio.wait_for(ws.receive_json(), 1) == {"type": "button", "action": "home"}
+
+
+async def test_rescan_keeps_resume_and_drops_removed_items(tmp_path):
+    store = Store(tmp_path / "gpi.db")
+    mpd = FakeMPD(SONGS)
+    await library.scan(mpd, tmp_path, tmp_path / "covers", store)
+    store.save_resume("Fox", 2, 30.0)
+    mpd.songs = {"Fox": SONGS["Fox"]}
+    await library.scan(mpd, tmp_path, tmp_path / "covers", store)
+    assert [i.id for i in store.items()] == ["Fox"]
+    assert store.resume("Fox") == (2, 30.0)
+    store.close()

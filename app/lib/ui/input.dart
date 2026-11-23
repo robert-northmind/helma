@@ -1,11 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// Semantic button actions. Screens handle these, never raw keys, so the
-/// source can later change (uinput keys or service messages) in one place.
-enum PadAction { up, down, left, right, a, b, home, start }
+import '../app.dart';
+import '../backend/models.dart';
 
-/// Mac keyboard and the uinput bridge (`scripts/pad_to_keys.py`).
+export '../backend/models.dart' show PadAction;
+
+/// Mac keyboard (and the stage 1 uinput bridge, `scripts/pad_to_keys.py`).
 final _keys = {
   LogicalKeyboardKey.arrowUp: PadAction.up,
   LogicalKeyboardKey.arrowDown: PadAction.down,
@@ -17,13 +20,37 @@ final _keys = {
   LogicalKeyboardKey.space: PadAction.start,
 };
 
-/// Focus wrapper that turns key presses into [PadAction]s for one screen.
-class PadListener extends StatelessWidget {
+/// Delivers [PadAction]s from the keyboard and the device service to the
+/// screen on top.
+class PadListener extends StatefulWidget {
   const PadListener({super.key, required this.onAction, required this.child});
 
   /// Returns true if the screen used the action.
   final bool Function(PadAction action) onAction;
   final Widget child;
+
+  @override
+  State<PadListener> createState() => _PadListenerState();
+}
+
+class _PadListenerState extends State<PadListener> {
+  StreamSubscription<PadAction>? _buttons;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _buttons ??= AppScope.of(context).backend.buttons.listen((action) {
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
+        widget.onAction(action);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _buttons?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Focus(
@@ -33,8 +60,10 @@ class PadListener extends StatelessWidget {
       if (event is! KeyDownEvent) return KeyEventResult.ignored;
       final action = _keys[event.logicalKey];
       if (action == null) return KeyEventResult.ignored;
-      return onAction(action) ? KeyEventResult.handled : KeyEventResult.ignored;
+      return widget.onAction(action)
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored;
     },
-    child: child,
+    child: widget.child,
   );
 }

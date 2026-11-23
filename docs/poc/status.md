@@ -5,7 +5,7 @@ Stage 1 parts 1–8 done (display, audio, buttons, safe shutdown, flutter-pi). R
 Stage 2 (offline player) in progress:
 
 - [x] Flutter UI with a fake backend and keyboard controls ([app/](../../app/README.md))
-- [ ] Device service skeleton (MPD, SQLite, loopback API, evdev); API shape to agree first
+- [x] Device service skeleton (MPD, SQLite, loopback API, evdev) ([service/](../../service/README.md)); pad input reaches the UI as service messages, no uinput
 - [ ] Both on the device; memory re-measured with real cover art
 
 Open from stage 1: switch-off while charging not tested; buttons need a uinput bridge to reach flutter-pi; the Pi can't turn the backlight off.
