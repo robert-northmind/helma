@@ -41,7 +41,19 @@ From a web search of Retroflag's repos, community scripts, distro trackers, revi
 
 The read-only root already limits the damage when a flat battery cuts power without a clean shutdown.
 
+## Power log
+
+The CPU doesn't slow down as the battery drains: the case boosts the cell to a steady 5 V. The only software-visible sign would be that 5 V sagging below about 4.63 V near empty, which sets the under-voltage flag and throttles the CPU. Whether it sags before the battery's protection cuts the power is unknown.
+
+To find out without a special test mode, `gpi-powerlog.service` always runs ([`powerlog.py`](../../service/gpi_service/powerlog.py)). It writes to `/var/lib/gpi/powerlog/NNNN.jsonl`, one file per boot (newest 60 kept), every line synced to disk:
+
+- a sample every 30 s: time since boot, wall clock and whether it's NTP-synced, under-voltage alarm, `get_throttled` flags, CPU clock, temperature, core voltage, load, CPU %, free memory, MPD state and volume, Wi-Fi state and signal
+- a line at once when the under-voltage alarm or the throttled flags change (checked every 2 s and 6 s)
+- a stop line on shutdown; each start line says whether the previous boot ended with one (`clean`) or not (`cut`)
+
+Screen sleep and shutdown reasons are in the journal, also on `/data`. To examine a drain: use the device until it dies, charge it, boot, then read the last lines of the file before the newest one (its start line says `"prev": "cut"`) and the previous boot's journal (`journalctl -b -1`).
+
 ## Open
 
-- What happens at the end of a full drain: LED behaviour, whether `get_throttled` trips before the power cuts, and how long before. To be measured in the stage 6 runtime test, logging to `/data`.
+- What happens at the end of a full drain: LED behaviour, whether the under-voltage alarm trips before the power cuts, and how long before. The power log records it on any normal use.
 - Whether the cartridge connector has spare contacts (matters only for a hardware mod).

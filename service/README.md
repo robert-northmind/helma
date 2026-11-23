@@ -28,6 +28,8 @@ Without `item.json`, the title is the folder name and a folder with `.m4b` files
 
 On the device it runs as `gpi-service.service` ([`system/systemd/`](../system/systemd/)), installed by `scripts/setup_device.sh` and `scripts/deploy.sh`. It answers the UI from the library saved by the last scan before MPD is connected; commands wait until MPD is ready, and a `{"type": "library"}` message tells the UI when the rescan changed something.
 
+A separate unit, `gpi-powerlog.service`, runs `python3 -m gpi_service.powerlog --dir /var/lib/gpi/powerlog`: one JSON line per event about power (under-voltage alarm, throttled flags, CPU clock, temperature, load, MPD and Wi-Fi state), one file per boot, kept on the data partition. It exists to examine a run that ended in a power cut; fields are listed at the top of [`powerlog.py`](gpi_service/powerlog.py), findings in [`docs/poc/battery-results.md`](../docs/poc/battery-results.md).
+
 By hand it needs `mpd python3-aiohttp python3-mpd python3-pil python3-evdev` from apt, MPD running with [`config/mpd.conf.example`](../config/mpd.conf.example), and read access to the gamepad (`input` group).
 
 ```sh

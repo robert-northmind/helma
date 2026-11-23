@@ -155,7 +155,7 @@ install -m 644 "$here"/system/systemd/gpi-*.service /etc/systemd/system/
 install -m 644 "$here"/system/polkit/50-gpi.rules /etc/polkit-1/rules.d/
 install -m 755 "$here/system/gpi-maint" /usr/local/sbin/gpi-maint
 $in_chroot || systemctl daemon-reload
-systemctl enable gpi-mpd.service gpi-service.service gpi-ui.service
+systemctl enable gpi-mpd.service gpi-service.service gpi-ui.service gpi-powerlog.service
 systemctl disable getty@tty1.service
 
 echo "== quiet boot"

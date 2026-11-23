@@ -12,7 +12,7 @@ polkit.addRule(function (action, subject) {
 polkit.addRule(function (action, subject) {
   if (action.id == "org.freedesktop.systemd1.manage-units" &&
       subject.isInGroup("sudo") &&
-      /^gpi-(mpd|service|ui)\.service$/.test(action.lookup("unit"))) {
+      /^gpi-(mpd|service|ui|powerlog)\.service$/.test(action.lookup("unit"))) {
     return polkit.Result.YES;
   }
 });

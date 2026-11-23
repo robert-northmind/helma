@@ -1,0 +1,20 @@
+[Unit]
+Description=GPi player: power log (under-voltage, throttling, load) on /data
+Documentation=file:///opt/gpi/current/service/gpi_service/powerlog.py
+# Early and independent of the player: a crash there doesn't stop the log.
+DefaultDependencies=no
+After=systemd-remount-fs.service
+# Stopped before /var/lib/gpi is unmounted, so the stop line is written.
+RequiresMountsFor=/var/lib/gpi /opt/gpi
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+User=gpi
+WorkingDirectory=/opt/gpi/current/service
+ExecStart=/usr/bin/python3 -m gpi_service.powerlog --dir /var/lib/gpi/powerlog
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
