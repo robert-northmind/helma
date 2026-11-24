@@ -4,7 +4,7 @@ Can software on the Pi know the battery level and whether the case is charging? 
 
 ## Answer
 
-**No, not with the stock case.** The Pi sees no battery level, no charging state and no low-battery warning. Only the case LED shows charging.
+**No, not with the stock case.** The Pi sees no battery level, no charging state and no low-battery warning, not even at the very end (see [First drain](#first-drain-2026-11-23)). Only the case LED shows charging and low battery.
 
 ## On the device
 
@@ -43,7 +43,7 @@ The read-only root already limits the damage when a flat battery cuts power with
 
 ## Power log
 
-The CPU doesn't slow down as the battery drains: the case boosts the cell to a steady 5 V. The only software-visible sign would be that 5 V sagging below about 4.63 V near empty, which sets the under-voltage flag and throttles the CPU. Whether it sags before the battery's protection cuts the power is unknown.
+The CPU doesn't slow down as the battery drains: the case boosts the cell to a steady 5 V. The only software-visible sign would be that 5 V sagging below about 4.63 V near empty, which sets the under-voltage flag and throttles the CPU. The first drain showed it doesn't.
 
 To find out without a special test mode, `gpi-powerlog.service` always runs ([`powerlog.py`](../../service/gpi_service/powerlog.py)). It writes to `/var/lib/gpi/powerlog/NNNN.jsonl`, one file per boot (newest 60 kept), every line synced to disk:
 
@@ -53,7 +53,34 @@ To find out without a special test mode, `gpi-powerlog.service` always runs ([`p
 
 Screen sleep and shutdown reasons are in the journal, also on `/data`. To examine a drain: use the device until it dies, charge it, boot, then read the last lines of the file before the newest one (its start line says `"prev": "cut"`) and the previous boot's journal (`journalctl -b -1`).
 
+## First drain (2026-11-23)
+
+Used normally on battery until it died, screen asleep most of the time, MPD stopped at the end (light load).
+
+**LED, last minutes:**
+
+1. Blinking red, at least about 5 min before the cut. The Pi ran normally.
+2. Alternating green and red; each time it's red the screen goes dark. The Pi kept running (no reboot, nothing in the logs), so only the case's backlight was dropping out.
+3. Screen dark, LED blinking red only, then off: power cut.
+
+**Power log, to the last line** (written 2 s after the last journal entry, a button press):
+
+- under-voltage alarm 0 and `get_throttled` `0x0` in every line. The alarm is checked every 2 s and logged at once, so it didn't trip earlier than about 2 s before the cut, if at all
+- CPU clock normal (600–1000 MHz with the governor), core voltage, temperature and load unchanged
+- the next boot's start line says `"prev": "cut"`; `/data` mounted with no ext4 recovery, and the read-only root was untouched
+
+**Conclusion:** the case holds 5 V until its protection cuts the power, so there is no software-visible warning. The only advance warning is the blinking red LED, at least 5 min ahead, which doesn't reach the Pi. Runtime isn't known yet: the starting charge wasn't full and the device was off between sessions.
+
+## Options for a clean low-battery shutdown
+
+| Option | Notes |
+|---|---|
+| **Accept the risk** (current choice) | Read-only root and an ext4 data partition survive the cut; at most the last few seconds of state (resume position is saved every 15 s while playing) are lost |
+| **Red LED to GPIO10** | The service would shut down when the LED starts blinking, about 5 min ahead. Needs the case opened, the LED signal located and level-shifted, and a wire from the case body to the Pi in the cartridge |
+| **Fuel gauge mod** | See [Options](#options); same wiring problem, gives a level for a status bar too |
+
 ## Open
 
-- What happens at the end of a full drain: LED behaviour, whether the under-voltage alarm trips before the power cuts, and how long before. The power log records it on any normal use.
+- Runtime from a full charge (screen asleep, playing vs idle): charge to full, use continuously until empty, read the power log.
+- How long exactly the red LED blinks before the cut (matters for the LED mod).
 - Whether the cartridge connector has spare contacts (matters only for a hardware mod).

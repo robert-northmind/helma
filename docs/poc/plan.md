@@ -48,7 +48,7 @@ Python device service (systemd)
 1. **Shutdown handshake.** The case's switch is reported to signal on GPIO26 and the Pi holds power via GPIO27 (verify in stage 1). A systemd service watches the switch and runs a clean shutdown; the case cuts power after.
 2. **Read-only root.** The system partition is mounted read-only with an overlay (`overlayroot`, as Pi OS `raspi-config` uses), so a sudden power loss can't damage it. Done in stage 3.
 3. **Separate data partition.** Library, settings and resume positions live on their own writable ext4 partition, written atomically (write temp file, `fsync`, rename).
-4. **Low battery.** Shut down cleanly before the battery cuts out. Needs a battery signal. The stock case exposes none ([battery results](battery-results.md)); open until a drain test or a hardware mod.
+4. **Low battery.** Shut down cleanly before the battery cuts out. Needs a battery signal. The stock case exposes none, and a drain showed no under-voltage before the cut ([battery results](battery-results.md)). Accepted for now: read-only root and data partition survive the cut; a hardware mod (red LED to a GPIO) is the fallback.
 
 ## Battery life
 
