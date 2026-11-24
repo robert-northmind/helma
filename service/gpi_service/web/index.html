@@ -2170,8 +2170,9 @@ async function smallerImage(file) {
     const img = new Image();
     img.src = url;
     await img.decode();
+    // Always a fresh JPEG: what the browser shows, the GPi reads. A file
+    // named .jpeg can be AVIF or WebP inside (saved from a web page).
     const scale = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
-    if (scale === 1 && /^image\/(jpeg|png)$/.test(file.type) && file.size < 2e6) return file;
     const canvas = h('canvas', { width: Math.round(img.naturalWidth * scale), height: Math.round(img.naturalHeight * scale) });
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.9));
