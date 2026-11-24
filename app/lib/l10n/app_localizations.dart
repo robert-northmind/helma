@@ -1,0 +1,378 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_de.dart';
+import 'app_localizations_en.dart';
+import 'app_localizations_sv.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('de'),
+    Locale('en'),
+    Locale('sv'),
+  ];
+
+  /// Home tile and shelf heading: audiobooks and radio plays
+  ///
+  /// In en, this message translates to:
+  /// **'Stories'**
+  String get stories;
+
+  /// Home tile and shelf heading
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get music;
+
+  /// Home tile and screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// Settings row and screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Manage library'**
+  String get manageLibrary;
+
+  /// Settings row: the look
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get theme;
+
+  /// Settings row
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// Settings row
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi'**
+  String get wifi;
+
+  /// Settings row
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth'**
+  String get bluetooth;
+
+  /// Settings row
+  ///
+  /// In en, this message translates to:
+  /// **'Software update'**
+  String get softwareUpdate;
+
+  /// Settings row
+  ///
+  /// In en, this message translates to:
+  /// **'Parent mode'**
+  String get parentMode;
+
+  /// A settings row that does nothing yet
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get later;
+
+  /// Look name: an 8-bit handheld
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket'**
+  String get lookPocket;
+
+  /// Look name: cut paper
+  ///
+  /// In en, this message translates to:
+  /// **'Picture book'**
+  String get lookPictureBook;
+
+  /// Look name: an 80s tape deck
+  ///
+  /// In en, this message translates to:
+  /// **'Cassette'**
+  String get lookCassette;
+
+  /// Empty Stories shelf
+  ///
+  /// In en, this message translates to:
+  /// **'No stories yet'**
+  String get noStoriesYet;
+
+  /// Empty Music shelf
+  ///
+  /// In en, this message translates to:
+  /// **'No music yet'**
+  String get noMusicYet;
+
+  /// Before 'Settings → Manage library' on an empty shelf
+  ///
+  /// In en, this message translates to:
+  /// **'Add some:'**
+  String get addSome;
+
+  /// Now playing before anything played
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing played yet'**
+  String get nothingPlayedYet;
+
+  /// A cover's page that starts from the beginning
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get ready;
+
+  /// A cover's page that resumes
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continuePlaying;
+
+  /// Where a cover would start
+  ///
+  /// In en, this message translates to:
+  /// **'Start from the beginning'**
+  String get startFromBeginning;
+
+  /// Header while playing
+  ///
+  /// In en, this message translates to:
+  /// **'Now playing'**
+  String get nowPlaying;
+
+  /// Header while paused
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get paused;
+
+  /// An album's song list failed
+  ///
+  /// In en, this message translates to:
+  /// **'The songs could not be read'**
+  String get songsUnreadable;
+
+  /// Manage library failed
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again in a moment.'**
+  String get somethingWentWrong;
+
+  /// Manage library without Wi-Fi
+  ///
+  /// In en, this message translates to:
+  /// **'Connect the GPi to Wi-Fi to manage the library'**
+  String get connectWifi;
+
+  /// Button hint: Y makes a new link and code
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get newCode;
+
+  /// Button hint: B goes back
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// Next to the QR code
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with a phone'**
+  String get scanWithPhone;
+
+  /// Manage library: what the upload site is for
+  ///
+  /// In en, this message translates to:
+  /// **'The phone or computer must be on the same Wi-Fi as the GPi. There you add, rename, move and delete stories and music.'**
+  String get sameWifiNote;
+
+  /// Semantics label of the QR code
+  ///
+  /// In en, this message translates to:
+  /// **'QR code'**
+  String get qrCode;
+
+  /// An album's tracks
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
+  String songCount(int count);
+
+  /// A story's tracks
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chapter} other{{count} chapters}}'**
+  String chapterCount(int count);
+
+  /// Albums in a music series
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 album} other{{count} albums}}'**
+  String albumCount(int count);
+
+  /// Stories in a series
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 story} other{{count} stories}}'**
+  String storyCount(int count);
+
+  /// Where a one-track item resumes, e.g. 'at 3:41'
+  ///
+  /// In en, this message translates to:
+  /// **'at {time}'**
+  String resumeAt(String time);
+
+  /// Which track plays, e.g. '2 of 12'
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {total}'**
+  String trackOf(int index, int total);
+
+  /// Under the elapsed time: the track's length
+  ///
+  /// In en, this message translates to:
+  /// **'of {time}'**
+  String lengthOf(String time);
+
+  /// Manage library: the site's address, shown bold
+  ///
+  /// In en, this message translates to:
+  /// **'or open {address} on a computer'**
+  String orOpenOnComputer(String address);
+
+  /// Manage library: the 4-digit code
+  ///
+  /// In en, this message translates to:
+  /// **'Code: {code}'**
+  String code(String code);
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['de', 'en', 'sv'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'de':
+      return AppLocalizationsDe();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'sv':
+      return AppLocalizationsSv();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

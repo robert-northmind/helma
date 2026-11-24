@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/input/pad_listener.dart';
+import '../../../core/l10n/language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/themed_page.dart';
@@ -33,11 +34,20 @@ class HomeScreen extends ConsumerWidget {
     }
 
     final style = HelmaStyle.of(context);
+    final l10n = context.l10n;
     return ThemedPage(
       child: PadListener(
         onAction: onAction,
         child: style.home([
-          for (final t in state.tiles) (t.kind, t.label),
+          for (final t in state.tiles)
+            (
+              t.kind,
+              switch (t.kind) {
+                HomeTileKind.stories => l10n.stories,
+                HomeTileKind.music => l10n.music,
+                HomeTileKind.settings => l10n.settings,
+              },
+            ),
         ], state.selected),
       ),
     );

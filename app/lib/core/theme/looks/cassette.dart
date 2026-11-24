@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 
 import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
+import '../../l10n/language.dart';
 import '../../widgets/cover.dart';
 import '../../widgets/cut_text.dart';
+import '../../widgets/fit_text.dart';
 import '../../widgets/scrolling_text.dart';
 import '../art/common.dart';
 import '../art/pulse.dart';
@@ -164,7 +166,12 @@ class CassetteStyle extends HelmaStyle {
           children: [
             for (final (i, (kind, name)) in tiles.indexed) ...[
               if (i > 0) const SizedBox(width: 20),
-              _Tape(kind: kind, name: name, selected: i == selected),
+              _Tape(
+                kind: kind,
+                name: name,
+                selected: i == selected,
+                all: [for (final (_, n) in tiles) n],
+              ),
             ],
           ],
         ),
@@ -337,13 +344,13 @@ class CassetteStyle extends HelmaStyle {
             if (v.progress case final progress?)
               ValueListenableBuilder(
                 valueListenable: progress,
-                builder: (_, p, _) => Column(
+                builder: (context, p, _) => Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     _Lcd(text: _clock(p.position), size: 30),
                     const SizedBox(height: 2),
                     Text(
-                      'of ${formatDuration(p.length)}',
+                      context.l10n.lengthOf(formatDuration(p.length)),
                       style: barlow(18, color: muted, w: 600),
                     ),
                   ],
@@ -459,10 +466,18 @@ class Stripes extends StatelessWidget {
 
 /// A cassette as a home tile, with [name] on its label.
 class _Tape extends StatelessWidget {
-  const _Tape({required this.kind, required this.name, required this.selected});
+  const _Tape({
+    required this.kind,
+    required this.name,
+    required this.selected,
+    required this.all,
+  });
   final HomeTileKind kind;
   final String name;
   final bool selected;
+
+  /// Every tape's name, so all get the same type.
+  final List<String> all;
 
   @override
   Widget build(BuildContext context) {
@@ -501,13 +516,20 @@ class _Tape extends StatelessWidget {
               children: [
                 Positioned(
                   left: 10,
+                  // Clear of the picture on the right.
+                  right: 60,
                   top: 4,
-                  child: Text(
+                  // Then the deck's narrower type ("Einstellungen").
+                  child: FitText(
                     name,
-                    style: CassetteStyle.kanit(
-                      name.length > 7 ? 19 : 22,
-                      color: CassetteStyle.deck,
-                    ),
+                    together: all,
+                    textAlign: TextAlign.start,
+                    styles: [
+                      CassetteStyle.kanit(22, color: CassetteStyle.deck),
+                      CassetteStyle.kanit(19, color: CassetteStyle.deck),
+                      CassetteStyle.barlow(21, color: CassetteStyle.deck),
+                      CassetteStyle.barlow(19, color: CassetteStyle.deck),
+                    ],
                   ),
                 ),
                 // A picture too, for children who can't read yet.

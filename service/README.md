@@ -29,6 +29,8 @@ From a phone or computer on the same Wi-Fi: on the GPi, Settings → **Manage li
 
 Organising happens only here, never on the GPi.
 
+The page, including the code entry and the "open Manage library" notice, is in the GPi's language (English, Swedish or German; Settings → Language). A picker at the bottom of the page can choose another language for that browser only; it doesn't change the GPi.
+
 The page is only open while the Manage library screen is shown on the GPi and for 15 minutes after that screen closes or the page was last used (an upload in progress keeps it open); otherwise the address only says to open that screen. Changes show on the GPi about two seconds after the last one. "New code" on the GPi replaces the link and code; browsers paired before have to enter the new code. Copying folders over SSH (`/var/lib/gpi/library`, then `systemctl restart gpi-service`) still works.
 
 The page listens on all interfaces, port 8080, and serves nothing without the token cookie (the rest of the API stays on loopback). Cover searches send the search text to Apple and Deezer; nothing else leaves the device. The API is documented at the top of [`gpi_service/upload.py`](gpi_service/upload.py).

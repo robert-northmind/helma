@@ -57,5 +57,11 @@ abstract class PlayerBackend {
 
   Future<void> setTheme(String name);
 
+  /// The stored language's code (`Language.code`: "en", "sv", "de"), or
+  /// null when none is stored. The service keeps it across restarts.
+  Future<String?> language();
+
+  Future<void> setLanguage(String code);
+
   void dispose();
 }

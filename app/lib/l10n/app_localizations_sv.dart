@@ -1,0 +1,174 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Swedish (`sv`).
+class AppLocalizationsSv extends AppLocalizations {
+  AppLocalizationsSv([String locale = 'sv']) : super(locale);
+
+  @override
+  String get stories => 'Sagor';
+
+  @override
+  String get music => 'Musik';
+
+  @override
+  String get settings => 'Inställningar';
+
+  @override
+  String get manageLibrary => 'Hantera bibliotek';
+
+  @override
+  String get theme => 'Tema';
+
+  @override
+  String get language => 'Språk';
+
+  @override
+  String get wifi => 'Wi-Fi';
+
+  @override
+  String get bluetooth => 'Bluetooth';
+
+  @override
+  String get softwareUpdate => 'Uppdatering';
+
+  @override
+  String get parentMode => 'Föräldraläge';
+
+  @override
+  String get later => 'Senare';
+
+  @override
+  String get lookPocket => 'Pocket';
+
+  @override
+  String get lookPictureBook => 'Bilderbok';
+
+  @override
+  String get lookCassette => 'Kassett';
+
+  @override
+  String get noStoriesYet => 'Inga sagor än';
+
+  @override
+  String get noMusicYet => 'Ingen musik än';
+
+  @override
+  String get addSome => 'Lägg till:';
+
+  @override
+  String get nothingPlayedYet => 'Inget har spelats än';
+
+  @override
+  String get ready => 'Redo';
+
+  @override
+  String get continuePlaying => 'Fortsätt';
+
+  @override
+  String get startFromBeginning => 'Börja från början';
+
+  @override
+  String get nowPlaying => 'Spelas nu';
+
+  @override
+  String get paused => 'Pausad';
+
+  @override
+  String get songsUnreadable => 'Låtarna kunde inte läsas';
+
+  @override
+  String get somethingWentWrong => 'Något gick fel. Försök igen om en stund.';
+
+  @override
+  String get connectWifi => 'Anslut GPi till Wi-Fi för att hantera biblioteket';
+
+  @override
+  String get newCode => 'Ny kod';
+
+  @override
+  String get back => 'Tillbaka';
+
+  @override
+  String get scanWithPhone => 'Skanna med mobilen';
+
+  @override
+  String get sameWifiNote =>
+      'Mobilen eller datorn måste vara anslutna till samma Wi-Fi som GPi. Där lägger du till, byter namn på, flyttar och tar bort sagor och musik.';
+
+  @override
+  String get qrCode => 'QR-kod';
+
+  @override
+  String songCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count låtar',
+      one: '1 låt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chapterCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kapitel',
+      one: '1 kapitel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count album',
+      one: '1 album',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String storyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sagor',
+      one: '1 saga',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String resumeAt(String time) {
+    return 'från $time';
+  }
+
+  @override
+  String trackOf(int index, int total) {
+    return '$index av $total';
+  }
+
+  @override
+  String lengthOf(String time) {
+    return 'av $time';
+  }
+
+  @override
+  String orOpenOnComputer(String address) {
+    return 'eller öppna $address på en dator';
+  }
+
+  @override
+  String code(String code) {
+    return 'Kod: $code';
+  }
+}

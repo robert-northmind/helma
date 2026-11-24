@@ -16,7 +16,7 @@
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#1b1f3b" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#eef0f8" media="(prefers-color-scheme: light)">
-<title>Manage library</title>
+<title>GPi</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231b1f3b'/%3E%3Cpath d='M10 17V7l8-1.5V15' fill='none' stroke='%23ffc857' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='8' cy='17' r='2' fill='%23ffc857'/%3E%3Ccircle cx='16' cy='15' r='2' fill='%23ffc857'/%3E%3C/svg%3E">
 <style>
 /* The GPi's own colours (app_theme.dart) in the dark; the same ink on a pale
@@ -98,8 +98,23 @@ main {
   padding-bottom: calc(48px + env(safe-area-inset-bottom));
 }
 main:focus { outline: none; }
+/* The language of the page, under everything. */
+.lang {
+  max-width: 1040px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  padding: 0 16px calc(32px + env(safe-area-inset-bottom));
+  padding-left: calc(16px + env(safe-area-inset-left));
+  padding-right: calc(16px + env(safe-area-inset-right));
+  color: var(--dim); font-size: 15px;
+}
+.lang select {
+  min-height: 44px; max-width: 100%; padding: 6px 12px;
+  border: 1.5px solid var(--edge); border-radius: 14px;
+  background: var(--surface); color: var(--text); font: inherit;
+}
+.lang select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* Room for the bar of a selection. */
-body.selecting main { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
+body.selecting .lang { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 section { margin-top: 28px; }
 .head { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .head h1, .head h2 { margin-right: auto; }
@@ -478,29 +493,25 @@ body.selecting #toast { bottom: calc(170px + env(safe-area-inset-bottom)); }
 <body>
 <a class="pill" id="pill" hidden></a>
 <main id="app" tabindex="-1"></main>
-<div class="bar" id="bar" role="region" aria-label="Selection" hidden></div>
+<footer class="lang" id="lang"></footer>
+<div class="bar" id="bar" role="region" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="sr" id="say" aria-live="assertive"></div>
-<noscript><p style="padding:16px">This page needs JavaScript to manage the GPi's library.</p></noscript>
+<noscript><p style="padding:16px" lang="en">This page needs JavaScript to manage the GPi's library.</p>
+<p style="padding:0 16px" lang="sv">Sidan behöver JavaScript för att hantera biblioteket på GPi.</p>
+<p style="padding:16px" lang="de">Diese Seite braucht JavaScript, um die Mediathek des GPi zu verwalten.</p></noscript>
 
 <script>
 (() => {
 'use strict';
 
 const AUDIO = ['.mp3', '.m4a', '.m4b', '.aac', '.ogg', '.opus', '.flac', '.wav'];
-// The GPi's two shelves, in its order. thing: one cover on the shelf; one:
-// a track of it; ep: what a series is made of.
+// The GPi's two shelves, in its order. Their words (WORDS[lang].kinds) are
+// put in by useLanguage: things(n): covers on the shelf; tracks(n): the
+// tracks of one; eps(n): what a series is made of.
 const KINDS = {
-  audiobook: {
-    name: 'Story', shelf: 'Stories', href: '#/stories', hint: 'Audiobooks and radio plays.',
-    thing: 'story', things: 'stories', one: 'chapter', many: 'chapters', ep: 'episode', eps: 'episodes', icon: 'book',
-    make: 'Make story', seriesHint: 'None, or a series like Conni',
-  },
-  album: {
-    name: 'Music', shelf: 'Music', href: '#/music', hint: 'Songs, albums and mixes.',
-    thing: 'album', things: 'albums', one: 'song', many: 'songs', ep: 'album', eps: 'albums', icon: 'note',
-    make: 'Make music', seriesHint: 'None, or an artist or a collection',
-  },
+  audiobook: { href: '#/stories', icon: 'book' },
+  album: { href: '#/music', icon: 'note' },
 };
 const ICONS = {
   note: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
@@ -528,9 +539,6 @@ const ICONS = {
   top: '<path d="M5 4h14M12 21V9M6 15l6-6 6 6"/>',
   bottom: '<path d="M5 20h14M12 3v12M6 9l6 6 6-6"/>',
 };
-const UNREACHABLE = "Can't reach the GPi. Is it on, and on the same Wi-Fi?";
-/** The GPi only lets the page in around its Manage library screen. */
-const CLOSED = 'Open Settings → Manage library on the GPi, then try again.';
 
 const app = document.getElementById('app');
 const pill = document.getElementById('pill');
@@ -591,15 +599,14 @@ function say(text) { document.getElementById('say').textContent = text; }
 /** The kind of an item or a series; what isn't a story is music. */
 function kindKey(thing) { return thing.kind === 'audiobook' ? 'audiobook' : 'album'; }
 function kindOf(thing) { return KINDS[kindKey(thing)]; }
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const things = (n, k) => plural(n, k.thing, k.things);
-const tracks = (n, k) => plural(n, k.one, k.many);
+const things = (n, k) => k.things(n);
+const tracks = (n, k) => k.tracks(n);
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 function count(item) {
   const n = item.files.length;
-  return n ? tracks(n, kindOf(item)) : 'No files yet';
+  return n ? tracks(n, kindOf(item)) : W.noFiles;
 }
-const episodeCount = (series) => plural(series.items.length, kindOf(series).ep, kindOf(series).eps);
+const episodeCount = (series) => kindOf(series).eps(series.items.length);
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 /** Titles in the GPi's order (naturalCompare in shelf.dart): numbers count,
  *  "Folge 2" before "Folge 10"; upper and lower case alike, and "Ä" as "A". */
@@ -655,6 +662,478 @@ const kept = {
     try { localStorage.setItem(`gpi-${key}`, JSON.stringify(value)); } catch (_) { /* fine */ }
   },
 };
+// --- Words ---------------------------------------------------------------
+
+/** The page speaks the GPi's language (Settings → Language there; the
+ *  server puts it in <html lang>), unless the picker at the bottom of the
+ *  page chose another one for this browser (kept as 'lang'). Every word a
+ *  parent reads is in WORDS; titles and names from the library never are. */
+const LANGS = { en: '🇬🇧 English', sv: '🇸🇪 Svenska', de: '🇩🇪 Deutsch' };
+let gpiLang = LANGS[document.documentElement.lang] ? document.documentElement.lang : 'en';
+let lang = 'en';
+let W; // WORDS[lang]
+let plurals = null;
+/** "1 song", "2 songs": the language's own rule for one and many. */
+function pl(n, one, many) {
+  const single = plurals ? plurals.select(n) === 'one' : n === 1;
+  return `${n} ${single ? one : many}`;
+}
+const q = (text) => W.q(text);
+/** "A, B and C" in the page's language. */
+function list(parts) {
+  if (parts.length < 2) return parts.join('');
+  try { return new Intl.ListFormat(lang, { type: 'conjunction' }).format(parts); } catch (_) { /* older browsers */ }
+  return `${parts.slice(0, -1).join(', ')} ${W.and} ${parts[parts.length - 1]}`;
+}
+const num = (n, digits = 0) => n.toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+const WORDS = {
+  en: {
+    q: (s) => `“${s}”`, and: 'and',
+    kinds: {
+      audiobook: {
+        name: 'Story', shelf: 'Stories', hint: 'Audiobooks and radio plays.',
+        things: (n) => pl(n, 'story', 'stories'), tracks: (n) => pl(n, 'chapter', 'chapters'), eps: (n) => pl(n, 'episode', 'episodes'),
+        thingsWord: 'stories', tracksWord: 'chapters', Tracks: 'Chapters',
+        make: 'Make story', seriesHint: 'None, or a series like Conni',
+        emptyTitle: 'No stories yet', emptyText: 'Make a story, then add its files. It shows up here and on the GPi.',
+        newThing: 'New story', newIn: (s) => `New story in ${q(s)}`, deleteEmpty: 'Delete the empty story',
+        seriesExplain: 'The GPi shows a series as one pile of covers that opens to its episodes.',
+        deleteText: (files) => (files ? 'It is removed from the GPi with all its chapters.' : 'It is removed from the GPi.'),
+        seriesSub: 'A series. The GPi shows it with its first episode’s cover until you give it its own.',
+        useFirst: 'Use the first episode’s cover', backToFirst: 'Back to the first episode’s cover',
+        dropToSeries: 'Drop a folder of audio files anywhere on this page to add it to this series as a new story.',
+        newOrOther: 'New story or album', madeFrom: (n) => (n === 1 ? 'Made from this chapter' : 'Made from these chapters'),
+        example: 'For example: Bedtime stories', seriesExample: 'For example: Conni',
+      },
+      album: {
+        name: 'Music', shelf: 'Music', hint: 'Songs, albums and mixes.',
+        things: (n) => pl(n, 'album', 'albums'), tracks: (n) => pl(n, 'song', 'songs'), eps: (n) => pl(n, 'album', 'albums'),
+        thingsWord: 'albums', tracksWord: 'songs', Tracks: 'Songs',
+        make: 'Make music', seriesHint: 'None, or an artist or a collection',
+        emptyTitle: 'No music yet', emptyText: 'Make an album, then add its files. It shows up here and on the GPi.',
+        newThing: 'New album', newIn: (s) => `New album in ${q(s)}`, deleteEmpty: 'Delete the empty album',
+        seriesExplain: 'The GPi shows a series as one pile of covers that opens to its albums.',
+        deleteText: (files) => (files ? 'It is removed from the GPi with all its songs.' : 'It is removed from the GPi.'),
+        seriesSub: 'A series. The GPi shows it with its first album’s cover until you give it its own.',
+        useFirst: 'Use the first album’s cover', backToFirst: 'Back to the first album’s cover',
+        dropToSeries: 'Drop a folder of audio files anywhere on this page to add it to this series as a new album.',
+        newOrOther: 'New album or story', madeFrom: (n) => (n === 1 ? 'Made from this song' : 'Made from these songs'),
+        example: 'For example: Our favourite songs', seriesExample: 'For example: an artist',
+      },
+    },
+    title: 'Manage library', language: 'Language', sameAsGpi: (name) => `Same as the GPi (${name})`,
+    selection: 'Selection',
+    unreachable: "Can't reach the GPi. Is it on, and on the same Wi-Fi?",
+    closed: 'Open Settings → Manage library on the GPi, then try again.',
+    askCode: 'The GPi asks for the code.',
+    wentWrong: (s) => `Something went wrong (${s}).`,
+    errors: {
+      wrong_code: "That isn't the code. Look at the GPi again.",
+      too_many_tries: 'Too many tries. Wait a minute, then try again.',
+      full: 'The GPi is full. Delete something first.',
+      not_audio: 'Not an audio file the GPi plays.',
+      not_image: "The GPi can't read that picture. Try a JPEG or PNG.",
+      image_too_big: 'That picture is too big. Try a smaller one.',
+      cover_download: "The GPi couldn't get that one. Try another.",
+      needs_title: 'It needs a title.',
+      empty_title: "The title can't be empty.",
+      empty_name: "The name can't be empty.",
+      series_too_long: 'That series name is too long.',
+      not_found: "It isn't on the GPi any more.",
+    },
+    stoppedDeleted: (d, t) => `Deleted ${d} of ${t}.`, stoppedMoved: (d, t) => `Moved ${d} of ${t}.`,
+    pairTitle: "Manage the GPi's library",
+    pairText: 'Type the 4-digit code shown on the GPi. You find it under Settings, then Manage library.',
+    continue: 'Continue', codeDigits: 'The code has 4 digits.',
+    closedTitle: 'The GPi has closed this page', noAnswer: 'No answer from the GPi', tryAgain: 'Try again',
+    selectOne: (t) => `Select ${t}`, noFiles: 'No files yet', series: (n) => `${n} series`,
+    selected: (what) => `${what} selected`, tapToSelect: (many) => `Tap the ${many} to select`,
+    selectAll: 'Select all', selectNone: 'Select none', select: 'Select', done: 'Done',
+    moveTo: 'Move to…', delete: 'Delete', moveToSeries: 'Move to series',
+    deleteWhat: (w) => `Delete ${w}?`,
+    deleteItemsText: (n) => `${n === 1 ? 'It is' : 'They are'} removed from the GPi with all ${n === 1 ? 'its' : 'their'} files.`,
+    wholeSeries: (n, names) => ` That is all of ${names}.`,
+    deleteButton: (w) => `Delete ${w}`, deleting: (i, n) => `Deleting ${i} of ${n} …`, deleted: (w) => `Deleted ${w}`,
+    deleteTracksText: (n) => (n === 1 ? 'The file is removed from the GPi.' : 'The files are removed from the GPi.'),
+    onShelfNow: (what, n, shelf) => (what ? `${capital(what)} ${n === 1 ? 'is' : 'are'} on the ${shelf} shelf now` : `On the ${shelf} shelf now`),
+    mergeTitle: (names) => (names.length === 1 ? `Put together with ${q(names[0])}?` : 'Put series together?'),
+    mergeText: (shelf, names) => `The ${shelf} shelf already has ${names.length === 1 ? `a series ${q(names[0])}` : `series named ${list(names.map(q))}`}. Moved there, the two become one.`,
+    putTogether: 'Put together',
+    leftSeries: (who, n, series, shelf) => `${capital(who)} left ${series ? q(series) : 'their series'} and ${n === 1 ? 'is' : 'are'} on the ${shelf} shelf now`,
+    moveShelfTitle: (shelf) => `Move to the ${shelf} shelf?`,
+    moveShelfText: (who, n, series, shelf) => `${capital(who)} ${n === 1 ? 'leaves' : 'leave'} ${series ? `the series ${q(series)}` : 'their series'} and ${n === 1 ? 'stands' : 'stand'} on the ${shelf} shelf ${n === 1 ? 'on its own' : 'one by one'}.`,
+    moveShelfButton: (n, shelf) => (n === 1 ? `Move to ${shelf}` : `Move ${n} to ${shelf}`),
+    moving: (i, n) => `Moving ${i} of ${n} …`, show: (shelf) => `Show ${shelf}`,
+    new: 'New', shelves: 'Shelves', shelfField: 'Shelf',
+    orderTip: 'In the GPi’s order: what was played last comes first, the rest by title.',
+    dropTip: 'Drop a folder of audio files anywhere on this page to make something new from it. Shift-click covers to select several.',
+    seriesOnGpi: 'Series on the GPi', none: 'None', seriesField: 'Series',
+    pageTitle: (name) => `${name} – Manage library`, renamed: 'Renamed',
+    nowIn: (s) => `Now in ${q(s)}`, notInSeries: 'Not in a series any more',
+    gripTitle: 'Drag to move, or click for more',
+    gripLabel: (name, i, n) => `Move ${q(name)}, ${i} of ${n}. Arrow up and down move it.`,
+    nameLabel: (name) => `${name}. Change the name.`, titleField: 'Title',
+    movedTo: (what) => [`${capital(what)} moved to `, '.'],
+    close: 'Close',
+    dragHint: 'Drag a handle to change the play order, or tap it for more. Tap a name to change what the GPi shows.',
+    tapHint: 'Tap the name to change what the GPi shows.',
+    noFilesAdd: 'No files yet. Add some below.',
+    addFiles: 'Add audio files', addFolder: 'Add a folder',
+    orDrop: 'Or drop files or a folder anywhere on this page.',
+    newFilesEnd: 'New files go to the end, in the order of their names: 01, 02, 03 …',
+    inSeries: (eps) => `${capital(eps)} on the GPi under one cover. `, openSeries: 'Open the series',
+    deleteFromGpi: 'Delete from the GPi',
+    changeCover: 'Change cover', choosePhoto: 'Choose a photo', findCover: 'Find a cover',
+    moveTop: 'Move to top', moveUp: 'Move up', moveDown: 'Move down', moveBottom: 'Move to bottom',
+    deleteItemTitle: (t) => `Delete ${q(t)}?`, deletedItem: (t) => `Deleted ${q(t)}`,
+    nameInFile: 'The name in the file', trackNameLabel: (f) => `Name of ${f} on the GPi`,
+    backToFileName: 'Back to the name in the file',
+    trackHint: (f) => `The file is ${f}. Leave the field empty to go back to the name in the file.`,
+    nowAt: (name, i, n) => `${name}, now ${i} of ${n}`,
+    mergeOne: (v) => `Put it together with ${q(v)}?`,
+    mergeOneText: (eps) => `There is a series of that name already, with ${eps}. The two become one.`,
+    nowPartOf: (v) => `Now part of ${q(v)}`,
+    seriesName: 'Name of the series', seriesOwn: 'A series. The GPi shows it with this cover.',
+    titleOrderTip: 'They are in the order of their titles; numbers count: “Folge 2” comes before “Folge 10”.',
+    ungroupTitle: (s) => `Ungroup ${q(s)}?`,
+    ungroupText: (n, eps, shelf, own) => `Its ${eps} ${n === 1 ? 'stays' : 'stay'} on the GPi and ${n === 1 ? 'stands' : 'stand'} on the ${shelf} shelf one by one.${own ? ' The cover of the series is deleted.' : ''}`,
+    ungroup: 'Ungroup', ungrouped: (s) => `Ungrouped ${q(s)}`,
+    cancel: 'Cancel', keep: 'Keep', create: 'Create',
+    droppedFiles: (n) => `${n} dropped ${n === 1 ? 'file is' : 'files are'} added to it.`,
+    exampleEpisode: 'For example: Folge 1',
+    newSeriesName: 'Name of the new series', move: (w) => `Move ${w}`, newSeries: 'New series', noSeries: 'No series',
+    oneByOne: (shelf) => `On the ${shelf} shelf one by one`,
+    movedToSeries: (w, s) => `Moved ${w} to ${q(s)}`, openIt: 'Open it',
+    notInSeriesWhat: (w, n) => `${capital(w)} ${n === 1 ? 'is' : 'are'} not in a series any more`,
+    moveToSeriesTitle: (w) => `Move ${w} to a series`,
+    findItem: 'Find a story or an album',
+    nothingCalled: (s) => `Nothing on the GPi is called ${q(s)}. You can make a new one above.`,
+    movingDots: 'Moving …', moveFrom: (t) => `From ${q(t)} to the end of another, or into a new one.`,
+    coverSaved: 'Cover saved', searchCover: 'Search for a cover', coverQuery: 'Title, artist or author',
+    allCovers: 'All covers found', prevCover: 'Previous cover', nextCover: 'Next cover', useCover: 'Use this cover',
+    search: 'Search', coverAlt: 'Cover', coverN: (i) => `Cover ${i}`,
+    coverOf: (i, n, src) => `${i} of ${n}${src ? `, from ${src}` : ''}`,
+    searching: 'Searching …', searchFailed: "The search didn't work. Try again in a moment.",
+    noCovers: 'No covers found. Try other words, like the artist or the author. The search needs the GPi to be online.',
+    saving: 'Saving …',
+    skipped: (n, types) => `${n === 1 ? '1 file was' : `${n} files were`} left out: the GPi plays ${types}.`,
+    codeAgain: 'The GPi asks for the code again.',
+    notThrough: "Didn't get through. Check the Wi-Fi, and that the GPi isn't full.",
+    retryAll: 'Retry all', allFiles: 'All files', filesAdding: 'Files being added', retry: 'Retry',
+    added: 'Added', tryingAgain: 'Trying again …',
+    adding: (i, n) => `Adding ${i} of ${n} …`, failedOf: (f, n) => `${f} of ${n} didn't get through`,
+    allAdded: (n) => `All ${n} added`,
+    keepOpen: 'Keep this page open until it is done.', showsSoon: 'The GPi shows them in a few seconds.',
+    pill: (title, p) => `Adding files to ${title ? q(title) : 'the GPi'}: ${p}%. Keep this page open.`,
+    pct: (p) => `${p}%`,
+    min: (m) => `${m} min`, hmin: (h, m) => `${h} h ${m} min`,
+  },
+
+  sv: {
+    q: (s) => `”${s}”`, and: 'och',
+    kinds: {
+      audiobook: {
+        name: 'Sagor', shelf: 'Sagor', hint: 'Ljudböcker och radioteater.',
+        things: (n) => pl(n, 'saga', 'sagor'), tracks: (n) => pl(n, 'kapitel', 'kapitel'), eps: (n) => pl(n, 'avsnitt', 'avsnitt'),
+        Tracks: 'Kapitel',
+        make: 'Gör till saga', seriesHint: 'Ingen, eller en serie som Conni',
+        emptyTitle: 'Inga sagor än', emptyText: 'Skapa en saga och lägg till dess filer. Den syns här och på GPi.',
+        newThing: 'Ny saga', newIn: (s) => `Ny saga i ${q(s)}`, deleteEmpty: 'Ta bort den tomma sagan',
+        seriesExplain: 'GPi visar en serie som en hög med omslag som öppnas och visar avsnitten.',
+        deleteText: (files) => (files ? 'Sagan tas bort från GPi med alla kapitel.' : 'Sagan tas bort från GPi.'),
+        seriesSub: 'En serie. GPi visar den med första avsnittets omslag tills du ger den ett eget.',
+        useFirst: 'Använd första avsnittets omslag', backToFirst: 'Tillbaka till första avsnittets omslag',
+        dropToSeries: 'Släpp en mapp med ljudfiler var som helst på sidan för att lägga till den i serien som en ny saga.',
+        newOrOther: 'Ny saga eller nytt album', madeFrom: (n) => (n === 1 ? 'Av det här kapitlet' : 'Av de här kapitlen'),
+        example: 'Till exempel: Godnattsagor', seriesExample: 'Till exempel: Conni',
+      },
+      album: {
+        name: 'Musik', shelf: 'Musik', hint: 'Låtar, album och blandband.',
+        things: (n) => pl(n, 'album', 'album'), tracks: (n) => pl(n, 'låt', 'låtar'), eps: (n) => pl(n, 'album', 'album'),
+        Tracks: 'Låtar',
+        make: 'Gör till musik', seriesHint: 'Ingen, eller en artist eller samling',
+        emptyTitle: 'Ingen musik än', emptyText: 'Skapa ett album och lägg till dess filer. Det syns här och på GPi.',
+        newThing: 'Nytt album', newIn: (s) => `Nytt album i ${q(s)}`, deleteEmpty: 'Ta bort det tomma albumet',
+        seriesExplain: 'GPi visar en serie som en hög med omslag som öppnas och visar albumen.',
+        deleteText: (files) => (files ? 'Albumet tas bort från GPi med alla låtar.' : 'Albumet tas bort från GPi.'),
+        seriesSub: 'En serie. GPi visar den med första albumets omslag tills du ger den ett eget.',
+        useFirst: 'Använd första albumets omslag', backToFirst: 'Tillbaka till första albumets omslag',
+        dropToSeries: 'Släpp en mapp med ljudfiler var som helst på sidan för att lägga till den i serien som ett nytt album.',
+        newOrOther: 'Nytt album eller ny saga', madeFrom: (n) => (n === 1 ? 'Av den här låten' : 'Av de här låtarna'),
+        example: 'Till exempel: Våra favoritlåtar', seriesExample: 'Till exempel: en artist',
+      },
+    },
+    title: 'Hantera bibliotek', language: 'Språk', sameAsGpi: (name) => `Samma som GPi (${name})`,
+    selection: 'Markering',
+    unreachable: 'Får ingen kontakt med GPi. Är den på, och på samma Wi-Fi?',
+    closed: 'Öppna Inställningar → Hantera bibliotek på GPi och försök sedan igen.',
+    askCode: 'GPi vill ha koden.',
+    wentWrong: (s) => `Något gick fel (${s}).`,
+    errors: {
+      wrong_code: 'Det är inte koden. Titta på GPi igen.',
+      too_many_tries: 'För många försök. Vänta en minut och försök sedan igen.',
+      full: 'GPi är full. Ta bort något först.',
+      not_audio: 'Inte en ljudfil som GPi kan spela.',
+      not_image: 'GPi kan inte läsa den bilden. Prova en JPEG eller PNG.',
+      image_too_big: 'Bilden är för stor. Prova en mindre.',
+      cover_download: 'GPi kunde inte hämta det omslaget. Prova ett annat.',
+      needs_title: 'Skriv en titel.',
+      empty_title: 'Titeln får inte vara tom.',
+      empty_name: 'Namnet får inte vara tomt.',
+      series_too_long: 'Seriens namn är för långt.',
+      not_found: 'Det finns inte på GPi längre.',
+    },
+    stoppedDeleted: (d, t) => `Tog bort ${d} av ${t}.`, stoppedMoved: (d, t) => `Flyttade ${d} av ${t}.`,
+    pairTitle: 'Hantera biblioteket på GPi',
+    pairText: 'Skriv den fyrsiffriga koden som visas på GPi. Du hittar den under Inställningar → Hantera bibliotek.',
+    continue: 'Fortsätt', codeDigits: 'Koden har fyra siffror.',
+    closedTitle: 'GPi har stängt den här sidan', noAnswer: 'Inget svar från GPi', tryAgain: 'Försök igen',
+    selectOne: (t) => `Markera ${t}`, noFiles: 'Inga filer än', series: (n) => pl(n, 'serie', 'serier'),
+    selected: (what) => `Markerade: ${what}`, tapToSelect: () => 'Tryck för att markera',
+    selectAll: 'Markera alla', selectNone: 'Avmarkera alla', select: 'Markera', done: 'Klar',
+    moveTo: 'Flytta till …', delete: 'Ta bort', moveToSeries: 'Flytta till serie',
+    deleteWhat: (w) => `Ta bort ${w}?`,
+    deleteItemsText: (n, w) => `${capital(w)} tas bort från GPi med alla filer.`,
+    wholeSeries: (n, names) => ` Hela ${n === 1 ? 'serien' : 'serierna'} ${names} ingår.`,
+    deleteButton: (w) => `Ta bort ${w}`, deleting: (i, n) => `Tar bort ${i} av ${n} …`, deleted: (w) => `Tog bort ${w}`,
+    deleteTracksText: (n) => (n === 1 ? 'Filen tas bort från GPi.' : 'Filerna tas bort från GPi.'),
+    onShelfNow: (what, n, shelf) => (what ? `${capital(what)} ligger nu under ${shelf}` : `Ligger nu under ${shelf}`),
+    mergeTitle: (names) => (names.length === 1 ? `Slå ihop med ${q(names[0])}?` : 'Slå ihop serierna?'),
+    mergeText: (shelf, names) => `Under ${shelf} finns redan ${names.length === 1 ? `en serie som heter ${q(names[0])}` : `serier som heter ${list(names.map(q))}`}. Där slås de ihop till en.`,
+    putTogether: 'Slå ihop',
+    leftSeries: (who, n, series, shelf) => `${capital(who)} lämnade ${series ? q(series) : 'sina serier'} och ligger nu under ${shelf}`,
+    moveShelfTitle: (shelf) => `Flytta till ${shelf}?`,
+    moveShelfText: (who, n, series, shelf) => `${capital(who)} lämnar ${series ? `serien ${q(series)}` : 'sina serier'} och hamnar ${n === 1 ? 'för sig själv' : 'var för sig'} under ${shelf}.`,
+    moveShelfButton: (n, shelf) => (n === 1 ? `Flytta till ${shelf}` : `Flytta ${n} till ${shelf}`),
+    moving: (i, n) => `Flyttar ${i} av ${n} …`, show: (shelf) => `Visa ${shelf}`,
+    new: 'Ny', shelves: 'Hyllor', shelfField: 'Hylla',
+    orderTip: 'I samma ordning som på GPi: det som spelades senast först, resten efter titel.',
+    dropTip: 'Släpp en mapp med ljudfiler var som helst på sidan för att skapa något nytt av den. Skift-klicka på omslag för att markera flera.',
+    seriesOnGpi: 'Serier på GPi', none: 'Ingen', seriesField: 'Serie',
+    pageTitle: (name) => `${name} – Hantera bibliotek`, renamed: 'Namnet är ändrat',
+    nowIn: (s) => `Nu i ${q(s)}`, notInSeries: 'Inte längre i någon serie',
+    gripTitle: 'Dra för att flytta, eller klicka för fler val',
+    gripLabel: (name, i, n) => `Flytta ${q(name)}, ${i} av ${n}. Pil upp och ner flyttar den.`,
+    nameLabel: (name) => `${name}. Ändra namnet.`, titleField: 'Titel',
+    movedTo: (what) => [`${capital(what)} flyttades till `, '.'],
+    close: 'Stäng',
+    dragHint: 'Dra i ett handtag för att ändra spelordningen, eller tryck på det för fler val. Tryck på ett namn för att ändra vad GPi visar.',
+    tapHint: 'Tryck på namnet för att ändra vad GPi visar.',
+    noFilesAdd: 'Inga filer än. Lägg till några nedan.',
+    addFiles: 'Lägg till ljudfiler', addFolder: 'Lägg till en mapp',
+    orDrop: 'Eller släpp filer eller en mapp var som helst på sidan.',
+    newFilesEnd: 'Nya filer hamnar sist, i namnordning: 01, 02, 03 …',
+    inSeries: (eps) => `${capital(eps)} på GPi under ett omslag. `, openSeries: 'Öppna serien',
+    deleteFromGpi: 'Ta bort från GPi',
+    changeCover: 'Byt omslag', choosePhoto: 'Välj en bild', findCover: 'Hitta ett omslag',
+    moveTop: 'Flytta överst', moveUp: 'Flytta upp', moveDown: 'Flytta ner', moveBottom: 'Flytta nederst',
+    deleteItemTitle: (t) => `Ta bort ${q(t)}?`, deletedItem: (t) => `Tog bort ${q(t)}`,
+    nameInFile: 'Namnet i filen', trackNameLabel: (f) => `Namn på ${f} på GPi`,
+    backToFileName: 'Tillbaka till namnet i filen',
+    trackHint: (f) => `Filen heter ${f}. Lämna fältet tomt för att använda namnet i filen igen.`,
+    nowAt: (name, i, n) => `${name}, nu ${i} av ${n}`,
+    mergeOne: (v) => `Slå ihop med ${q(v)}?`,
+    mergeOneText: (eps) => `Det finns redan en serie med det namnet, med ${eps}. De två blir en.`,
+    nowPartOf: (v) => `Nu en del av ${q(v)}`,
+    seriesName: 'Seriens namn', seriesOwn: 'En serie. GPi visar den med det här omslaget.',
+    titleOrderTip: 'De står i titelordning, och siffror räknas: ”Del 2” kommer före ”Del 10”.',
+    ungroupTitle: (s) => `Dela upp ${q(s)}?`,
+    ungroupText: (n, eps, shelf, own) => `${capital(eps)} finns kvar på GPi och hamnar var för sig under ${shelf}.${own ? ' Seriens omslag tas bort.' : ''}`,
+    ungroup: 'Dela upp', ungrouped: (s) => `Delade upp ${q(s)}`,
+    cancel: 'Avbryt', keep: 'Behåll', create: 'Skapa',
+    droppedFiles: (n) => (n === 1 ? '1 släppt fil läggs till.' : `${n} släppta filer läggs till.`),
+    exampleEpisode: 'Till exempel: Del 1',
+    newSeriesName: 'Namn på den nya serien', move: (w) => `Flytta ${w}`, newSeries: 'Ny serie', noSeries: 'Ingen serie',
+    oneByOne: (shelf) => `Var för sig under ${shelf}`,
+    movedToSeries: (w, s) => `Flyttade ${w} till ${q(s)}`, openIt: 'Öppna',
+    notInSeriesWhat: (w) => `${capital(w)} ingår inte längre i någon serie`,
+    moveToSeriesTitle: (w) => `Flytta ${w} till en serie`,
+    findItem: 'Hitta en saga eller ett album',
+    nothingCalled: (s) => `Inget på GPi heter ${q(s)}. Du kan skapa något nytt ovanför.`,
+    movingDots: 'Flyttar …', moveFrom: (t) => `Från ${q(t)} till slutet av något annat, eller till något nytt.`,
+    coverSaved: 'Omslaget är sparat', searchCover: 'Sök efter ett omslag', coverQuery: 'Titel, artist eller författare',
+    allCovers: 'Alla omslag som hittades', prevCover: 'Föregående omslag', nextCover: 'Nästa omslag', useCover: 'Använd det här omslaget',
+    search: 'Sök', coverAlt: 'Omslag', coverN: (i) => `Omslag ${i}`,
+    coverOf: (i, n, src) => `${i} av ${n}${src ? `, från ${src}` : ''}`,
+    searching: 'Söker …', searchFailed: 'Sökningen fungerade inte. Försök igen om en stund.',
+    noCovers: 'Inga omslag hittades. Prova andra ord, som artisten eller författaren. Sökningen kräver att GPi är ansluten till internet.',
+    saving: 'Sparar …',
+    skipped: (n, types) => `${n === 1 ? '1 fil' : `${n} filer`} hoppades över: GPi spelar ${types}.`,
+    codeAgain: 'GPi vill ha koden igen.',
+    notThrough: 'Kom inte fram. Kolla Wi-Fi, och att GPi inte är full.',
+    retryAll: 'Försök igen med alla', allFiles: 'Alla filer', filesAdding: 'Filer som läggs till', retry: 'Försök igen',
+    added: 'Tillagd', tryingAgain: 'Försöker igen …',
+    adding: (i, n) => `Lägger till ${i} av ${n} …`, failedOf: (f, n) => `${f} av ${n} kom inte fram`,
+    allAdded: (n) => `Alla ${n} tillagda`,
+    keepOpen: 'Låt sidan vara öppen tills det är klart.', showsSoon: 'GPi visar dem om några sekunder.',
+    pill: (title, p) => `Lägger till filer ${title ? `i ${q(title)}` : 'på GPi'}: ${p} %. Låt sidan vara öppen.`,
+    pct: (p) => `${p} %`,
+    min: (m) => `${m} min`, hmin: (h, m) => `${h} tim ${m} min`,
+  },
+
+  de: {
+    q: (s) => `„${s}“`, and: 'und',
+    kinds: {
+      audiobook: {
+        name: 'Geschichten', shelf: 'Geschichten', hint: 'Hörbücher und Hörspiele.',
+        things: (n) => pl(n, 'Geschichte', 'Geschichten'), tracks: (n) => pl(n, 'Kapitel', 'Kapitel'), eps: (n) => pl(n, 'Folge', 'Folgen'),
+        Tracks: 'Kapitel',
+        make: 'Zu Geschichten', seriesHint: 'Keine oder eine Serie wie Conni',
+        emptyTitle: 'Noch keine Geschichten', emptyText: 'Leg eine Geschichte an und füg ihre Dateien hinzu. Sie erscheint hier und auf dem GPi.',
+        newThing: 'Neue Geschichte', newIn: (s) => `Neue Geschichte in ${q(s)}`, deleteEmpty: 'Leere Geschichte löschen',
+        seriesExplain: 'Der GPi zeigt eine Serie als Stapel von Covern, der sich zu ihren Folgen öffnet.',
+        deleteText: (files) => (files ? 'Die Geschichte wird mit allen Kapiteln vom GPi gelöscht.' : 'Die Geschichte wird vom GPi gelöscht.'),
+        seriesSub: 'Eine Serie. Der GPi zeigt sie mit dem Cover der ersten Folge, bis du ihr ein eigenes gibst.',
+        useFirst: 'Cover der ersten Folge nehmen', backToFirst: 'Wieder das Cover der ersten Folge',
+        dropToSeries: 'Zieh einen Ordner mit Audiodateien irgendwo auf diese Seite, um ihn dieser Serie als neue Geschichte hinzuzufügen.',
+        newOrOther: 'Neue Geschichte oder neues Album', madeFrom: (n) => (n === 1 ? 'Aus diesem Kapitel' : 'Aus diesen Kapiteln'),
+        example: 'Zum Beispiel: Gutenachtgeschichten', seriesExample: 'Zum Beispiel: Conni',
+      },
+      album: {
+        name: 'Musik', shelf: 'Musik', hint: 'Lieder, Alben und Mixe.',
+        things: (n) => pl(n, 'Album', 'Alben'), tracks: (n) => pl(n, 'Lied', 'Lieder'), eps: (n) => pl(n, 'Album', 'Alben'),
+        Tracks: 'Lieder',
+        make: 'Zu Musik', seriesHint: 'Keine, ein Künstler oder eine Sammlung',
+        emptyTitle: 'Noch keine Musik', emptyText: 'Leg ein Album an und füg seine Dateien hinzu. Es erscheint hier und auf dem GPi.',
+        newThing: 'Neues Album', newIn: (s) => `Neues Album in ${q(s)}`, deleteEmpty: 'Leeres Album löschen',
+        seriesExplain: 'Der GPi zeigt eine Serie als Stapel von Covern, der sich zu ihren Alben öffnet.',
+        deleteText: (files) => (files ? 'Das Album wird mit allen Liedern vom GPi gelöscht.' : 'Das Album wird vom GPi gelöscht.'),
+        seriesSub: 'Eine Serie. Der GPi zeigt sie mit dem Cover des ersten Albums, bis du ihr ein eigenes gibst.',
+        useFirst: 'Cover des ersten Albums nehmen', backToFirst: 'Wieder das Cover des ersten Albums',
+        dropToSeries: 'Zieh einen Ordner mit Audiodateien irgendwo auf diese Seite, um ihn dieser Serie als neues Album hinzuzufügen.',
+        newOrOther: 'Neues Album oder neue Geschichte', madeFrom: (n) => (n === 1 ? 'Aus diesem Lied' : 'Aus diesen Liedern'),
+        example: 'Zum Beispiel: Unsere Lieblingslieder', seriesExample: 'Zum Beispiel: eine Band',
+      },
+    },
+    title: 'Mediathek verwalten', language: 'Sprache', sameAsGpi: (name) => `Wie auf dem GPi (${name})`,
+    selection: 'Auswahl',
+    unreachable: 'Der GPi ist nicht erreichbar. Ist er an und im selben WLAN?',
+    closed: 'Öffne Einstellungen → Mediathek verwalten auf dem GPi und versuch es dann noch mal.',
+    askCode: 'Der GPi fragt nach dem Code.',
+    wentWrong: (s) => `Etwas ist schiefgelaufen (${s}).`,
+    errors: {
+      wrong_code: 'Das ist nicht der Code. Schau noch mal auf den GPi.',
+      too_many_tries: 'Zu viele Versuche. Warte eine Minute und versuch es dann noch mal.',
+      full: 'Der GPi ist voll. Lösch zuerst etwas.',
+      not_audio: 'Keine Audiodatei, die der GPi abspielen kann.',
+      not_image: 'Der GPi kann dieses Bild nicht lesen. Versuch es mit JPEG oder PNG.',
+      image_too_big: 'Das Bild ist zu groß. Versuch ein kleineres.',
+      cover_download: 'Der GPi konnte dieses Cover nicht laden. Versuch ein anderes.',
+      needs_title: 'Gib einen Titel ein.',
+      empty_title: 'Der Titel darf nicht leer sein.',
+      empty_name: 'Der Name darf nicht leer sein.',
+      series_too_long: 'Der Name der Serie ist zu lang.',
+      not_found: 'Das ist nicht mehr auf dem GPi.',
+    },
+    stoppedDeleted: (d, t) => `${d} von ${t} gelöscht.`, stoppedMoved: (d, t) => `${d} von ${t} verschoben.`,
+    pairTitle: 'Die Mediathek des GPi verwalten',
+    pairText: 'Gib den 4-stelligen Code ein, den der GPi anzeigt. Du findest ihn unter Einstellungen → Mediathek verwalten.',
+    continue: 'Weiter', codeDigits: 'Der Code hat 4 Ziffern.',
+    closedTitle: 'Der GPi hat diese Seite geschlossen', noAnswer: 'Keine Antwort vom GPi', tryAgain: 'Noch mal versuchen',
+    selectOne: (t) => `${t} auswählen`, noFiles: 'Noch keine Dateien', series: (n) => pl(n, 'Serie', 'Serien'),
+    selected: (what) => `${what} ausgewählt`, tapToSelect: () => 'Zum Auswählen antippen',
+    selectAll: 'Alle auswählen', selectNone: 'Keine auswählen', select: 'Auswählen', done: 'Fertig',
+    moveTo: 'Verschieben …', delete: 'Löschen', moveToSeries: 'In eine Serie',
+    deleteWhat: (w) => `${w} löschen?`,
+    deleteItemsText: (n, w) => `${w} ${n === 1 ? 'wird' : 'werden'} mit allen Dateien vom GPi gelöscht.`,
+    wholeSeries: (n, names) => ` Darunter ${n === 1 ? 'die ganze Serie' : 'die ganzen Serien'} ${names}.`,
+    deleteButton: (w) => `${w} löschen`, deleting: (i, n) => `Lösche ${i} von ${n} …`, deleted: (w) => `${w} gelöscht`,
+    deleteTracksText: (n) => (n === 1 ? 'Die Datei wird vom GPi gelöscht.' : 'Die Dateien werden vom GPi gelöscht.'),
+    onShelfNow: (what, n, shelf) => (what ? `${what} ${n === 1 ? 'steht' : 'stehen'} jetzt unter ${shelf}` : `Steht jetzt unter ${shelf}`),
+    mergeTitle: (names) => (names.length === 1 ? `Mit ${q(names[0])} zusammenlegen?` : 'Serien zusammenlegen?'),
+    mergeText: (shelf, names) => `Unter ${shelf} gibt es schon ${names.length === 1 ? `eine Serie ${q(names[0])}` : `Serien namens ${list(names.map(q))}`}. Dort werden sie zusammengelegt.`,
+    putTogether: 'Zusammenlegen',
+    leftSeries: (who, n, series, shelf) => `${who} ${n === 1 ? 'ist' : 'sind'} nicht mehr in ${series ? q(series) : 'ihren Serien'} und ${n === 1 ? 'steht' : 'stehen'} jetzt unter ${shelf}`,
+    moveShelfTitle: (shelf) => `Zu ${shelf} verschieben?`,
+    moveShelfText: (who, n, series, shelf) => `${who} ${n === 1 ? 'verlässt' : 'verlassen'} ${series ? `die Serie ${q(series)}` : 'ihre Serien'} und ${n === 1 ? 'steht' : 'stehen'} dann einzeln unter ${shelf}.`,
+    moveShelfButton: (n, shelf) => (n === 1 ? `Zu ${shelf} verschieben` : `${n} zu ${shelf} verschieben`),
+    moving: (i, n) => `Verschiebe ${i} von ${n} …`, show: (shelf) => `${shelf} zeigen`,
+    new: 'Neu', shelves: 'Regale', shelfField: 'Regal',
+    orderTip: 'In der Reihenfolge des GPi: zuletzt Gehörtes zuerst, der Rest nach Titel.',
+    dropTip: 'Zieh einen Ordner mit Audiodateien irgendwo auf diese Seite, um daraus etwas Neues anzulegen. Mit Umschalt-Klick wählst du mehrere Cover aus.',
+    seriesOnGpi: 'Serien auf dem GPi', none: 'Keine', seriesField: 'Serie',
+    pageTitle: (name) => `${name} – Mediathek verwalten`, renamed: 'Umbenannt',
+    nowIn: (s) => `Jetzt in ${q(s)}`, notInSeries: 'Nicht mehr in einer Serie',
+    gripTitle: 'Ziehen zum Verschieben, klicken für mehr',
+    gripLabel: (name, i, n) => `${q(name)} verschieben, ${i} von ${n}. Pfeil hoch und runter verschiebt es.`,
+    nameLabel: (name) => `${name}. Namen ändern.`, titleField: 'Titel',
+    movedTo: (what, n) => [`${what} ${n === 1 ? 'wurde' : 'wurden'} nach `, ' verschoben.'],
+    close: 'Schließen',
+    dragHint: 'Zieh an einem Griff, um die Reihenfolge zu ändern, oder tipp ihn an für mehr. Tipp einen Namen an, um zu ändern, was der GPi anzeigt.',
+    tapHint: 'Tipp den Namen an, um zu ändern, was der GPi anzeigt.',
+    noFilesAdd: 'Noch keine Dateien. Füg unten welche hinzu.',
+    addFiles: 'Audiodateien hinzufügen', addFolder: 'Ordner hinzufügen',
+    orDrop: 'Oder zieh Dateien oder einen Ordner irgendwo auf diese Seite.',
+    newFilesEnd: 'Neue Dateien kommen ans Ende, nach Namen sortiert: 01, 02, 03 …',
+    inSeries: (eps) => `${eps} auf dem GPi unter einem Cover. `, openSeries: 'Serie öffnen',
+    deleteFromGpi: 'Vom GPi löschen',
+    changeCover: 'Cover ändern', choosePhoto: 'Foto auswählen', findCover: 'Cover suchen',
+    moveTop: 'Ganz nach oben', moveUp: 'Nach oben', moveDown: 'Nach unten', moveBottom: 'Ganz nach unten',
+    deleteItemTitle: (t) => `${q(t)} löschen?`, deletedItem: (t) => `${q(t)} gelöscht`,
+    nameInFile: 'Der Name aus der Datei', trackNameLabel: (f) => `Name von ${f} auf dem GPi`,
+    backToFileName: 'Wieder der Name aus der Datei',
+    trackHint: (f) => `Die Datei heißt ${f}. Lass das Feld leer, um wieder den Namen aus der Datei zu nehmen.`,
+    nowAt: (name, i, n) => `${name}, jetzt ${i} von ${n}`,
+    mergeOne: (v) => `Mit ${q(v)} zusammenlegen?`,
+    mergeOneText: (eps) => `Es gibt schon eine Serie mit diesem Namen, mit ${eps}. Die beiden werden zu einer.`,
+    nowPartOf: (v) => `Jetzt Teil von ${q(v)}`,
+    seriesName: 'Name der Serie', seriesOwn: 'Eine Serie. Der GPi zeigt sie mit diesem Cover.',
+    titleOrderTip: 'Sie stehen in der Reihenfolge ihrer Titel, und Zahlen zählen: „Folge 2“ kommt vor „Folge 10“.',
+    ungroupTitle: (s) => `${q(s)} auflösen?`,
+    ungroupText: (n, eps, shelf, own) => `${eps} ${n === 1 ? 'bleibt' : 'bleiben'} auf dem GPi und ${n === 1 ? 'steht' : 'stehen'} dann einzeln unter ${shelf}.${own ? ' Das Cover der Serie wird gelöscht.' : ''}`,
+    ungroup: 'Auflösen', ungrouped: (s) => `${q(s)} aufgelöst`,
+    cancel: 'Abbrechen', keep: 'Behalten', create: 'Anlegen',
+    droppedFiles: (n) => (n === 1 ? '1 abgelegte Datei wird hinzugefügt.' : `${n} abgelegte Dateien werden hinzugefügt.`),
+    exampleEpisode: 'Zum Beispiel: Folge 1',
+    newSeriesName: 'Name der neuen Serie', move: (w) => `${w} verschieben`, newSeries: 'Neue Serie', noSeries: 'Keine Serie',
+    oneByOne: (shelf) => `Einzeln unter ${shelf}`,
+    movedToSeries: (w, s) => `${w} nach ${q(s)} verschoben`, openIt: 'Öffnen',
+    notInSeriesWhat: (w, n) => `${w} ${n === 1 ? 'ist' : 'sind'} nicht mehr in einer Serie`,
+    moveToSeriesTitle: (w) => `${w} in eine Serie verschieben`,
+    findItem: 'Geschichte oder Album suchen',
+    nothingCalled: (s) => `Auf dem GPi heißt nichts ${q(s)}. Oben kannst du etwas Neues anlegen.`,
+    movingDots: 'Wird verschoben …', moveFrom: (t) => `Aus ${q(t)} ans Ende von etwas anderem oder in etwas Neues.`,
+    coverSaved: 'Cover gespeichert', searchCover: 'Nach einem Cover suchen', coverQuery: 'Titel, Künstler oder Autor',
+    allCovers: 'Alle gefundenen Cover', prevCover: 'Vorheriges Cover', nextCover: 'Nächstes Cover', useCover: 'Dieses Cover nehmen',
+    search: 'Suchen', coverAlt: 'Cover', coverN: (i) => `Cover ${i}`,
+    coverOf: (i, n, src) => `${i} von ${n}${src ? ` · ${src}` : ''}`,
+    searching: 'Suche läuft …', searchFailed: 'Die Suche hat nicht geklappt. Versuch es gleich noch mal.',
+    noCovers: 'Keine Cover gefunden. Versuch es mit anderen Wörtern, etwa dem Künstler oder der Autorin. Für die Suche muss der GPi online sein.',
+    saving: 'Wird gespeichert …',
+    skipped: (n, types) => `${n === 1 ? '1 Datei wurde' : `${n} Dateien wurden`} ausgelassen: Der GPi spielt ${types}.`,
+    codeAgain: 'Der GPi fragt wieder nach dem Code.',
+    notThrough: 'Kam nicht durch. Prüf das WLAN und ob der GPi voll ist.',
+    retryAll: 'Alle wiederholen', allFiles: 'Alle Dateien', filesAdding: 'Dateien, die hinzugefügt werden', retry: 'Wiederholen',
+    added: 'Hinzugefügt', tryingAgain: 'Neuer Versuch …',
+    adding: (i, n) => `Füge ${i} von ${n} hinzu …`, failedOf: (f, n) => `${f} von ${n} ${f === 1 ? 'kam' : 'kamen'} nicht durch`,
+    allAdded: (n) => `Alle ${n} hinzugefügt`,
+    keepOpen: 'Lass diese Seite offen, bis alles fertig ist.', showsSoon: 'Der GPi zeigt sie in ein paar Sekunden.',
+    pill: (title, p) => `Dateien für ${title ? q(title) : 'den GPi'}: ${p} %. Lass diese Seite offen.`,
+    pct: (p) => `${p} %`,
+    min: (m) => `${m} Min.`, hmin: (h, m) => `${h} Std. ${m} Min.`,
+  },
+};
+
+/** The words of a server error: by its code, else what the server said. */
+function errorText(status, data) {
+  const code = data && data.code;
+  if (code && W.errors[code]) return W.errors[code];
+  if (status === 401) return W.askCode;
+  if (status === 503) return W.closed;
+  return sentence(data && data.error) || W.wentWrong(status);
+}
+
+/** Takes the language there is now (the picker's, else the GPi's). */
+function useLanguage() {
+  const own = kept.get('lang', null);
+  lang = LANGS[own] ? own : gpiLang;
+  W = WORDS[lang];
+  document.documentElement.lang = lang;
+  try { plurals = new Intl.PluralRules(lang); } catch (_) { plurals = null; }
+  for (const key of Object.keys(KINDS)) Object.assign(KINDS[key], W.kinds[key]);
+}
+
 function clock(seconds) {
   const s = Math.round(seconds), m = Math.floor(s / 60) % 60, hrs = Math.floor(s / 3600);
   const two = (v) => String(v).padStart(2, '0');
@@ -662,10 +1141,10 @@ function clock(seconds) {
 }
 function about(seconds) {
   const min = Math.round(seconds / 60);
-  return min < 60 ? `${Math.max(min, 1)} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+  return min < 60 ? W.min(Math.max(min, 1)) : W.hmin(Math.floor(min / 60), min % 60);
 }
 function megabytes(bytes) {
-  return bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} kB` : `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`;
+  return bytes < 1e6 ? `${num(Math.max(1, Math.round(bytes / 1e3)))} kB` : `${num(bytes / 1e6, bytes < 1e7 ? 1 : 0)} MB`;
 }
 /** The same placeholder colours as the GPi (service_backend.dart). */
 function colorFor(id) {
@@ -678,7 +1157,7 @@ function colorFor(id) {
 // --- API -----------------------------------------------------------------
 
 class ApiError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  constructor(status, message, code) { super(message); this.status = status; this.code = code; }
 }
 
 /** JSON in and out; a Blob goes as it is. Throws ApiError with words for a
@@ -694,15 +1173,14 @@ async function api(method, path, body) {
       body: blob ? body : body ? JSON.stringify(body) : undefined,
     });
   } catch (_) {
-    throw new ApiError(0, UNREACHABLE);
+    throw new ApiError(0, W.unreachable);
   }
   if (res.status === 401) {
     showPair();
-    throw new ApiError(401, 'The GPi asks for the code.');
+    throw new ApiError(401, W.askCode, 'needs_code');
   }
-  if (res.status === 503) throw new ApiError(503, CLOSED);
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, sentence(data && data.error) || `Something went wrong (${res.status}).`);
+  if (!res.ok) throw new ApiError(res.status, errorText(res.status, data), data && data.code);
   return data;
 }
 function sentence(text) {
@@ -724,10 +1202,11 @@ async function each(list, request, step) {
   }
   return { done };
 }
-/** What to say when `each` stopped early. */
+/** What to say when `each` stopped early. `verb(done, total)`: "Deleted 2
+ *  of 5." */
 function stopped(result, total, verb) {
   if (result.error.status === 401) return;
-  toast(result.done ? `${verb} ${result.done} of ${total}. ${result.error.message}` : result.error.message, 7);
+  toast(result.done ? `${verb(result.done, total)} ${result.error.message}` : result.error.message, 7);
 }
 
 /** The series the items name, by name, each with its items in episode
@@ -863,28 +1342,30 @@ function refocus(keep) {
   if (again) again.focus({ preventScroll: true });
 }
 
-function showPair() {
-  if (state.pairing) return;
+/** `again`: in another language, keeping what was typed. */
+function showPair(again) {
+  if (state.pairing && !again) return;
+  const typed = again && document.getElementById('code') ? document.getElementById('code').value : '';
   state.pairing = true;
   ui.sel = null;
   syncBar();
   const error = h('p', { class: 'error', role: 'alert' });
   const input = h('input', {
     class: 'code', type: 'text', id: 'code', inputmode: 'numeric', pattern: '[0-9]*',
-    maxlength: '4', autocomplete: 'off', placeholder: '····',
+    maxlength: '4', autocomplete: 'off', placeholder: '····', value: typed,
     oninput() {
       input.value = input.value.replace(/\D/g, '').slice(0, 4);
       error.textContent = '';
       if (input.value.length === 4) submit();
     },
   });
-  const button = h('button', { class: 'btn big', type: 'submit', text: 'Continue' });
+  const button = h('button', { class: 'btn big', type: 'submit', text: W.continue });
   let busy = false;
   async function submit(e) {
     if (e) e.preventDefault();
     if (busy) return;
     if (input.value.length !== 4) {
-      error.textContent = 'The code has 4 digits.';
+      error.textContent = W.codeDigits;
       return;
     }
     busy = button.disabled = true;
@@ -904,34 +1385,37 @@ function showPair() {
       return;
     }
     error.textContent =
-      status === 403 ? "That isn't the code. Look at the GPi again."
-      : status === 429 ? 'Too many tries. Wait a minute, then try again.'
-      : status === 503 ? CLOSED
-      : status === 0 ? UNREACHABLE
-      : `Something went wrong (${status}).`;
+      status === 403 ? W.errors.wrong_code
+      : status === 429 ? W.errors.too_many_tries
+      : status === 503 ? W.closed
+      : status === 0 ? W.unreachable
+      : W.wentWrong(status);
     input.value = '';
     input.focus();
   }
   const logo = icon('note');
   logo.setAttribute('class', 'logo');
-  document.title = 'Manage library';
+  document.title = W.title;
   pill.hidden = true;
   app.replaceChildren(h('form', { class: 'pair', onsubmit: submit },
     logo,
-    h('h1', { text: "Manage the GPi's library" }),
-    h('label', { for: 'code', class: 'dim' },
-      'Type the 4-digit code shown on the GPi. You find it under Settings, then Manage library.'),
+    h('h1', { text: W.pairTitle }),
+    h('label', { for: 'code', class: 'dim' }, W.pairText),
     input, button, error));
-  input.focus();
+  if (!again) input.focus();
 }
 
 /** The first load failed for another reason than the code. */
+let fatalError = null; // the one on screen, to say again in another language
 function fatal(err) {
   if (err.status === 401) return;
+  fatalError = err;
+  document.title = W.title;
+  const message = err.status === 0 ? W.unreachable : err.status === 503 ? W.closed : err.message;
   app.replaceChildren(h('div', { class: 'empty' },
-    h('h1', { text: err.status === 503 ? 'The GPi has closed this page' : 'No answer from the GPi' }),
-    h('p', { text: err.message }),
-    h('button', { class: 'btn', text: 'Try again', onclick: () => load(true).catch(fatal) })));
+    h('h1', { text: err.status === 503 ? W.closedTitle : W.noAnswer }),
+    h('p', { text: message }),
+    h('button', { class: 'btn', text: W.tryAgain, onclick: () => { fatalError = null; load(true).catch(fatal); } })));
 }
 
 // Shown instead of the GPi's cover until it reports the new one. Keys: an
@@ -1016,7 +1500,7 @@ function card(entry, index) {
       },
     }, h('span', { class: 'art' }, entry.art()), label);
     entry.el = h('li', { class: cls }, entry.hit,
-      h('button', { class: 'tick hover', type: 'button', tabindex: '-1', 'aria-label': `Select ${entry.title}`, onclick: () => startSelect('items', index) }, icon('check')));
+      h('button', { class: 'tick hover', type: 'button', tabindex: '-1', 'aria-label': W.selectOne(entry.title), onclick: () => startSelect('items', index) }, icon('check')));
   }
   return entry.el;
 }
@@ -1073,10 +1557,10 @@ function selWords() {
   if (r.name === 'item') {
     const item = findItem(r.id);
     const k = item ? kindOf(item) : KINDS.album;
-    return { k, n: (c) => tracks(c, k), many: k.many, item };
+    return { k, n: (c) => tracks(c, k), many: k.tracksWord, item };
   }
   const k = KINDS[r.kind];
-  return { k, kind: r.kind, n: (c) => things(c, k), many: k.things };
+  return { k, kind: r.kind, n: (c) => things(c, k), many: k.thingsWord };
 }
 
 let barCount, barAll, barActs = [];
@@ -1093,10 +1577,10 @@ function syncBar() {
   const act = (name, text, run, danger) => h('button', { type: 'button', class: danger ? 'danger' : null, onclick: run }, icon(name), h('span', { text }));
   const other = w.kind === 'audiobook' ? 'album' : 'audiobook';
   barActs = sel.type === 'tracks'
-    ? [act('move', 'Move to…', () => openMoveTracks(w.item, [...sel.ids])), act('trash', 'Delete', deleteTracks, true)]
-    : [act('stack', 'Move to series', () => openMoveSeries([...sel.ids], w.kind)),
+    ? [act('move', W.moveTo, () => openMoveTracks(w.item, [...sel.ids])), act('trash', W.delete, deleteTracks, true)]
+    : [act('stack', W.moveToSeries, () => openMoveSeries([...sel.ids], w.kind)),
       act(KINDS[other].icon, KINDS[other].make, () => makeKind(other)),
-      act('trash', 'Delete', deleteItems, true)];
+      act('trash', W.delete, deleteItems, true)];
   barCount = h('b', { 'aria-live': 'polite' });
   barAll = h('button', {
     class: 'btn plain', type: 'button',
@@ -1117,9 +1601,9 @@ function paintBar() {
   // A picked pile counts as one series, not as its episodes.
   const whole = route().name === 'library' ? ui.entries.filter((e) => e.series && isPicked(e)) : [];
   const single = n - whole.reduce((sum, e) => sum + e.ids.length, 0);
-  const picked = [whole.length && `${whole.length} series`, single && w.n(single)].filter(Boolean).join(' and ');
-  barCount.textContent = sel.busy || (n ? `${picked} selected` : `Tap the ${w.many} to select`);
-  barAll.textContent = ui.entries.length && ui.entries.every(isPicked) ? 'Select none' : 'Select all';
+  const picked = list([whole.length && W.series(whole.length), single && w.n(single)].filter(Boolean));
+  barCount.textContent = sel.busy || (n ? W.selected(picked) : W.tapToSelect(w.many));
+  barAll.textContent = ui.entries.length && ui.entries.every(isPicked) ? W.selectNone : W.selectAll;
   barAll.disabled = !!sel.busy;
   barActs.forEach((button) => { button.disabled = !n || !!sel.busy; });
 }
@@ -1135,18 +1619,17 @@ async function deleteItems() {
   const w = selWords();
   const ids = [...ui.sel.ids];
   const what = w.n(ids.length);
-  const whole = ui.entries.filter((e) => e.series && isPicked(e)).map((e) => `“${e.title}”`);
-  const text = `${ids.length === 1 ? 'It is' : 'They are'} removed from the GPi with all ${ids.length === 1 ? 'its' : 'their'} files.`
-    + (whole.length ? ` That is all of ${whole.join(' and ')}.` : '');
-  if (!await confirmDialog(`Delete ${what}?`, text, `Delete ${what}`)) return;
+  const whole = ui.entries.filter((e) => e.series && isPicked(e)).map((e) => q(e.title));
+  const text = W.deleteItemsText(ids.length, what) + (whole.length ? W.wholeSeries(whole.length, list(whole)) : '');
+  if (!await confirmDialog(W.deleteWhat(what), text, W.deleteButton(what))) return;
   const result = await each(ids, async (id) => {
     await api('DELETE', `/api/items/${enc(id)}`);
     dropJobs(id);
-  }, (done) => barBusy(`Deleting ${done + 1} of ${ids.length} …`));
+  }, (done) => barBusy(W.deleting(done + 1, ids.length)));
   ui.sel = null;
   await load().catch(() => {});
-  if (result.error) stopped(result, ids.length, 'Deleted');
-  else toast(`Deleted ${what}`);
+  if (result.error) stopped(result, ids.length, W.stoppedDeleted);
+  else toast(W.deleted(what));
 }
 
 /** A series is of one shelf. Going to the other shelf as a whole it keeps
@@ -1164,26 +1647,21 @@ async function shelfChange(items, kind) {
   const shelf = KINDS[kind].shelf;
   const change = {
     body: (item) => (gone.has(item) ? { kind, series: null } : { kind }),
-    done: (what) => (what ? `${capital(what)} ${items.length === 1 ? 'is' : 'are'} on the ${shelf} shelf now` : `On the ${shelf} shelf now`),
+    done: (what) => W.onShelfNow(what, items.length, shelf),
   };
   // Whole series going to a shelf that has one of the same name: they'd
   // become one series there.
   const merging = [...new Set(items.filter((i) => i.series && !gone.has(i)).map((i) => i.series))]
     .filter((name) => findSeries(kind, name));
-  if (merging.length && !await confirmDialog(
-    merging.length === 1 ? `Put together with “${merging[0]}”?` : 'Put series together?',
-    `The ${shelf} shelf already has ${merging.length === 1 ? `a series “${merging[0]}”` : `series named ${merging.map((m) => `“${m}”`).join(' and ')}`}. Moved there, the two become one.`,
-    'Put together', true)) return null;
+  if (merging.length && !await confirmDialog(W.mergeTitle(merging), W.mergeText(shelf, merging), W.putTogether, true)) return null;
   if (!leaving.length) return change;
   const n = leaving.length;
   const k = kindOf(leaving[0]);
   const names = [...new Set(leaving.map((i) => i.series))];
-  const series = names.length === 1 ? `the series “${names[0]}”` : 'their series';
-  const who = n === 1 ? `“${leaving[0].title}”` : plural(n, k.ep, k.eps);
-  change.done = () => `${capital(who)} left ${names.length === 1 ? `“${names[0]}”` : 'their series'} and ${n === 1 ? 'is' : 'are'} on the ${shelf} shelf now`;
-  const yes = await confirmDialog(`Move to the ${shelf} shelf?`,
-    `${capital(who)} ${n === 1 ? 'leaves' : 'leave'} ${series} and ${n === 1 ? 'stands' : 'stand'} on the ${shelf} shelf ${n === 1 ? 'on its own' : 'one by one'}.`,
-    n === 1 ? `Move to ${shelf}` : `Move ${n} to ${shelf}`, true);
+  const series = names.length === 1 ? names[0] : null;
+  const who = n === 1 ? q(leaving[0].title) : k.eps(n);
+  change.done = () => W.leftSeries(who, n, series, shelf);
+  const yes = await confirmDialog(W.moveShelfTitle(shelf), W.moveShelfText(who, n, series, shelf), W.moveShelfButton(n, shelf), true);
   return yes ? change : null;
 }
 
@@ -1194,53 +1672,53 @@ async function makeKind(kind) {
   const change = await shelfChange(items, kind);
   if (!change || !ui.sel) return;
   const result = await each(items, (item) => api('PATCH', `/api/items/${enc(item.id)}`, change.body(item)),
-    (done) => barBusy(`Moving ${done + 1} of ${items.length} …`));
+    (done) => barBusy(W.moving(done + 1, items.length)));
   ui.sel = null;
   await load().catch(() => {});
   loadSoon();
-  if (result.error) stopped(result, items.length, 'Moved');
-  else toast(change.done(w.n(items.length)), 7, { text: `Show ${KINDS[kind].shelf}`, href: KINDS[kind].href });
+  if (result.error) stopped(result, items.length, W.stoppedMoved);
+  else toast(change.done(w.n(items.length)), 7, { text: W.show(KINDS[kind].shelf), href: KINDS[kind].href });
 }
 
 async function deleteTracks() {
   const w = selWords();
   const names = [...ui.sel.ids];
   const what = w.n(names.length);
-  if (!await confirmDialog(`Delete ${what}?`, `${names.length === 1 ? 'The file is' : 'The files are'} removed from the GPi.`, `Delete ${what}`)) return;
+  if (!await confirmDialog(W.deleteWhat(what), W.deleteTracksText(names.length), W.deleteButton(what))) return;
   const result = await each(names, (name) => api('DELETE', `/api/items/${enc(w.item.id)}/files/${enc(name)}`),
-    (done) => barBusy(`Deleting ${done + 1} of ${names.length} …`));
+    (done) => barBusy(W.deleting(done + 1, names.length)));
   ui.sel = null;
   await load().catch(() => {});
   loadSoon();
-  if (result.error) stopped(result, names.length, 'Deleted');
-  else toast(`Deleted ${what}`);
+  if (result.error) stopped(result, names.length, W.stoppedDeleted);
+  else toast(W.deleted(what));
 }
 
 /** The words above a shelf of covers, and the button that starts and ends
  *  picking. */
 function selectButton(type) {
   return ui.sel
-    ? h('button', { class: 'btn plain', type: 'button', 'data-keep': 'select', text: 'Done', onclick: endSelect })
-    : h('button', { class: 'btn plain', type: 'button', 'data-keep': 'select', text: 'Select', onclick: () => startSelect(type) });
+    ? h('button', { class: 'btn plain', type: 'button', 'data-keep': 'select', text: W.done, onclick: endSelect })
+    : h('button', { class: 'btn plain', type: 'button', 'data-keep': 'select', text: W.select, onclick: () => startSelect(type) });
 }
 
 // --- The library ---------------------------------------------------------
 
 function renderLibrary(kind) {
   const k = KINDS[kind];
-  document.title = 'Manage library';
+  document.title = W.title;
   kept.set('shelf', kind);
   // As on the GPi: the series and what stands alone, side by side.
   const series = state.series.filter((s) => s.kind === kind);
   const alone = state.items.filter((i) => kindKey(i) === kind && !i.series);
   ui.entries = [...series.map(seriesEntry), ...alone.map(itemEntry)].sort(byShelf);
-  const summary = [alone.length && things(alone.length, k), series.length && `${series.length} series`].filter(Boolean).join(' and ');
+  const summary = list([alone.length && things(alone.length, k), series.length && W.series(series.length)].filter(Boolean));
   app.replaceChildren(
     h('div', { class: 'head' },
-      h('h1', { tabindex: '-1', text: 'Manage library' }),
-      h('button', { class: 'btn', onclick: () => openNew({ kind }) }, icon('plus'), 'New')),
+      h('h1', { tabindex: '-1', text: W.title }),
+      h('button', { class: 'btn', onclick: () => openNew({ kind }) }, icon('plus'), W.new)),
     h('div', { class: 'lib-top' },
-      h('nav', { class: 'shelves', 'aria-label': 'Shelves' },
+      h('nav', { class: 'shelves', 'aria-label': W.shelves },
         Object.entries(KINDS).map(([key, shelf]) => h('a', {
           class: 'shelf-tab', href: shelf.href, 'aria-current': key === kind ? 'page' : null, 'data-keep': `shelf:${key}`,
         }, icon(shelf.icon), shelf.shelf))),
@@ -1250,11 +1728,11 @@ function renderLibrary(kind) {
     ui.entries.length
       ? h('ul', { class: 'grid' }, ui.entries.map(card))
       : h('div', { class: 'empty' },
-        h('h2', { text: kind === 'audiobook' ? 'No stories yet' : 'No music yet' }),
-        h('p', { text: `Make ${kind === 'audiobook' ? 'a story' : 'an album'}, then add its files. It shows up here and on the GPi.` }),
-        h('button', { class: 'btn', onclick: () => openNew({ kind }) }, icon('plus'), `New ${k.thing}`)),
-    ui.entries.length > 1 && h('p', { class: 'tip', text: 'In the GPi’s order: what was played last comes first, the rest by title.' }),
-    h('p', { class: 'tip desktop', text: 'Drop a folder of audio files anywhere on this page to make something new from it. Shift-click covers to select several.' }));
+        h('h2', { text: k.emptyTitle }),
+        h('p', { text: k.emptyText }),
+        h('button', { class: 'btn', onclick: () => openNew({ kind }) }, icon('plus'), k.newThing)),
+    ui.entries.length > 1 && h('p', { class: 'tip', text: W.orderTip }),
+    h('p', { class: 'tip desktop', text: W.dropTip }));
   // The other shelf's covers, for switching to it without a flicker.
   const other = Object.keys(KINDS).find((key) => key !== kind);
   warmCovers([
@@ -1267,7 +1745,7 @@ function renderLibrary(kind) {
  *  false) or a list with what each kind means. */
 function kindPicker(name, value, cards, onchange) {
   return h('fieldset', { class: cards ? 'choices' : 'shelves' },
-    h('legend', { class: 'sr', text: 'Shelf' }),
+    h('legend', { class: 'sr', text: W.shelfField }),
     Object.entries(KINDS).map(([kind, k]) => h('label', { class: cards ? 'choice' : 'shelf-opt' },
       h('input', { class: 'sr', type: 'radio', name, value: kind, checked: kind === value, onchange: () => onchange && onchange(kind) }),
       cards
@@ -1281,8 +1759,8 @@ function kindPicker(name, value, cards, onchange) {
 function seriesField(id, kind, value, onpick) {
   const input = h('input', { type: 'text', id, maxlength: '80', autocomplete: 'off', enterkeyhint: 'done', value: value || '' });
   input.setAttribute('list', `${id}-list`);
-  const list = h('datalist', { id: `${id}-list` });
-  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Series on the GPi' });
+  const datalist = h('datalist', { id: `${id}-list` });
+  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': W.seriesOnGpi });
   const mark = () => [...chips.children].forEach((chip) => chip.setAttribute('aria-pressed', chip.dataset.name === input.value.trim()));
   const chip = (name, text) => {
     const button = h('button', {
@@ -1302,8 +1780,8 @@ function seriesField(id, kind, value, onpick) {
     kind = to;
     const names = state.series.filter((s) => s.kind === kind).map((s) => s.name);
     input.placeholder = KINDS[kind].seriesHint;
-    list.replaceChildren(...names.map((name) => h('option', { value: name })));
-    chips.replaceChildren(...(names.length ? [chip('', 'None'), ...names.map((name) => chip(name, name))] : []));
+    datalist.replaceChildren(...names.map((name) => h('option', { value: name })));
+    chips.replaceChildren(...(names.length ? [chip('', W.none), ...names.map((name) => chip(name, name))] : []));
     chips.hidden = !names.length;
     mark();
   }
@@ -1311,7 +1789,7 @@ function seriesField(id, kind, value, onpick) {
   setKind(kind);
   return {
     input, setKind,
-    el: h('div', null, h('label', { class: 'field', for: id, text: 'Series' }), input, list, chips),
+    el: h('div', null, h('label', { class: 'field', for: id, text: W.seriesField }), input, datalist, chips),
   };
 }
 
@@ -1322,7 +1800,7 @@ function renderItem(item) {
   const path = `/api/items/${enc(item.id)}`;
   const series = seriesOf(item);
   const sel = ui.sel;
-  document.title = `${item.title} – Manage library`;
+  document.title = W.pageTitle(item.title);
 
   // Saved when the field is left: with Enter, a tap elsewhere, or Done.
   const title = h('input', {
@@ -1336,7 +1814,7 @@ function renderItem(item) {
       if (!value || value === item.title) return;
       save(async () => {
         await api('PATCH', path, { title: value });
-        toast('Renamed');
+        toast(W.renamed);
       });
     },
   });
@@ -1356,7 +1834,7 @@ function renderItem(item) {
     if (value === (item.series || '')) return;
     save(async () => {
       await api('PATCH', path, { series: value || null });
-      toast(value ? `Now in “${value}”` : 'Not in a series any more');
+      toast(value ? W.nowIn(value) : W.notInSeries);
     }, true);
   };
   const group = seriesField('series', kindKey(item), item.series, setSeries);
@@ -1364,7 +1842,7 @@ function renderItem(item) {
   group.input.addEventListener('keydown', leaveOnEnter);
 
   const total = item.files.reduce((sum, f) => sum + (f.duration || 0), 0);
-  const list = h('ol', { class: 'tracks' });
+  const rows = h('ol', { class: 'tracks' });
   ui.entries = item.files.map((f, i) => {
     const name = trackName(f);
     const entry = { key: f.name, ids: [f.name], title: name };
@@ -1378,10 +1856,10 @@ function renderItem(item) {
       entry.el = h('li', { class: 'track' }, entry.hit);
     } else {
       const grip = h('button', {
-        class: 'grip', type: 'button', 'data-keep': `grip:${f.name}`, title: 'Drag to move, or click for more',
-        'aria-label': `Move “${name}”, ${i + 1} of ${item.files.length}. Arrow up and down move it.`,
+        class: 'grip', type: 'button', 'data-keep': `grip:${f.name}`, title: W.gripTitle,
+        'aria-label': W.gripLabel(name, i + 1, item.files.length),
         'aria-haspopup': 'dialog',
-        onpointerdown: (e) => startDrag(e, item, entry.el, list),
+        onpointerdown: (e) => startDrag(e, item, entry.el, rows),
         // A tap that didn't drag (dragEnd says so), or Enter or Space.
         onclick(e) {
           const tap = tapped === grip;
@@ -1403,14 +1881,14 @@ function renderItem(item) {
           ? trackField(item, f)
           : h('button', {
             class: 't-name', type: 'button', text: name, 'data-keep': `name:${f.name}`,
-            'aria-label': `${name}. Change the name.`, title: f.name,
+            'aria-label': W.nameLabel(name), title: f.name,
             onclick() { ui.editing = f.name; render(); focusTrackField(); },
           })),
         ui.editing !== f.name && dur);
     }
     return entry;
   });
-  list.append(...ui.entries.map((e) => e.el));
+  rows.append(...ui.entries.map((e) => e.el));
 
   const pickFiles = (id, folder) => h('input', {
     class: 'pick', type: 'file', id, multiple: true,
@@ -1426,50 +1904,50 @@ function renderItem(item) {
   app.replaceChildren(
     h('a', { class: 'back', href: series ? seriesHref(series) : k.href }, icon('prev'), series ? series.name : k.shelf),
     h('h1', { class: 'sr', tabindex: '-1', text: item.title }),
-    head(cover(item), 'Title', title,
-      item.files.length ? `${count(item)}${total > 0 ? `, ${about(total)}` : ''}` : 'No files yet',
+    head(cover(item), W.titleField, title,
+      item.files.length ? `${count(item)}${total > 0 ? `, ${about(total)}` : ''}` : W.noFiles,
       itemCover(item)),
     h('section', null,
       notice && h('div', { class: 'notice', role: 'status' },
         h('div', null,
-          `${capital(tracks(notice.n, k))} moved to `,
-          h('a', { href: itemHref(notice.to), text: `“${notice.title}”` }),
-          '.',
-          !item.files.length && h('div', null, h('button', { class: 'btn danger', onclick: () => deleteItem(item, true) }, icon('trash'), `Delete the empty ${k.thing}`))),
-        h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick() { ui.notice = null; render(); } }, icon('close'))),
+          W.movedTo(tracks(notice.n, k), notice.n)[0],
+          h('a', { href: itemHref(notice.to), text: q(notice.title) }),
+          W.movedTo(tracks(notice.n, k), notice.n)[1],
+          !item.files.length && h('div', null, h('button', { class: 'btn danger', onclick: () => deleteItem(item, true) }, icon('trash'), k.deleteEmpty))),
+        h('button', { class: 'icon-btn', 'aria-label': W.close, onclick() { ui.notice = null; render(); } }, icon('close'))),
       h('div', { class: 'head' },
-        h('h2', { text: capital(k.many) }),
+        h('h2', { text: k.Tracks }),
         item.files.length > 0 && selectButton('tracks')),
       item.files.length
-        ? [list, !sel && h('p', { class: 'hint', text: item.files.length > 1
-          ? 'Drag a handle to change the play order, or tap it for more. Tap a name to change what the GPi shows.'
-          : 'Tap the name to change what the GPi shows.' })]
-        : h('p', { class: 'dim', text: 'No files yet. Add some below.' })),
+        ? [rows, !sel && h('p', { class: 'hint', text: item.files.length > 1
+          ? W.dragHint
+          : W.tapHint })]
+        : h('p', { class: 'dim', text: W.noFilesAdd })),
     h('section', { class: 'drop' },
       h('div', { class: 'row' },
         pickFiles('pick-files', false),
-        h('label', { class: 'btn', for: 'pick-files' }, icon('plus'), 'Add audio files'),
+        h('label', { class: 'btn', for: 'pick-files' }, icon('plus'), W.addFiles),
         canPickFolders && pickFiles('pick-folder', true),
-        canPickFolders && h('label', { class: 'btn quiet desktop', for: 'pick-folder' }, icon('folder'), 'Add a folder')),
-      h('p', { class: 'dim small desktop', text: 'Or drop files or a folder anywhere on this page.' }),
-      h('p', { class: 'dim small', text: 'New files go to the end, in the order of their names: 01, 02, 03 …' })),
+        canPickFolders && h('label', { class: 'btn quiet desktop', for: 'pick-folder' }, icon('folder'), W.addFolder)),
+      h('p', { class: 'dim small desktop', text: W.orDrop }),
+      h('p', { class: 'dim small', text: W.newFilesEnd })),
     queueBox,
     h('div', { class: 'fields' },
       h('div', null,
-        h('span', { class: 'field', 'aria-hidden': 'true', text: 'Shelf' }),
+        h('span', { class: 'field', 'aria-hidden': 'true', text: W.shelfField }),
         kinds),
       h('div', null,
         group.el,
         series
           ? h('p', { class: 'hint' },
-            `${capital(episodeCount(series))} on the GPi under one cover. `,
-            h('a', { href: seriesHref(series), text: 'Open the series' }))
-          : h('p', { class: 'hint', text: `The GPi shows a series as one pile of covers that opens to its ${k.eps}.` }))),
+            W.inSeries(episodeCount(series)),
+            h('a', { href: seriesHref(series), text: W.openSeries }))
+          : h('p', { class: 'hint', text: k.seriesExplain }))),
     h('section', { class: 'tools' },
       // The quick way to the next one of many.
       series && h('button', { class: 'btn quiet', onclick: () => openNew({ kind: series.kind, series: series.name }) },
-        icon('plus'), `New ${k.thing} in “${series.name}”`),
-      h('button', { class: 'btn danger', onclick: () => deleteItem(item) }, icon('trash'), 'Delete from the GPi')));
+        icon('plus'), k.newIn(series.name)),
+      h('button', { class: 'btn danger', onclick: () => deleteItem(item) }, icon('trash'), W.deleteFromGpi)));
 }
 
 /** The top of an item's or a series' page: its cover, its name to type
@@ -1477,7 +1955,7 @@ function renderItem(item) {
  *  else the cover's menu offers. */
 function head(art, label, field, sub, target, more) {
   const change = h('button', {
-    class: 'btn quiet change', type: 'button', 'data-keep': 'cover', 'aria-haspopup': 'dialog', text: 'Change cover',
+    class: 'btn quiet change', type: 'button', 'data-keep': 'cover', 'aria-haspopup': 'dialog', text: W.changeCover,
     onclick: () => openCoverMenu(change, target, more),
   });
   // The cover itself does the same, for a finger; the button is the one
@@ -1492,9 +1970,9 @@ function head(art, label, field, sub, target, more) {
 
 /** The ways to another cover. */
 function openCoverMenu(anchor, target, more) {
-  openMenu(anchor, 'Change cover', [
-    { icon: 'image', text: 'Choose a photo', file: (file) => uploadCover(target, file) },
-    { icon: 'search', text: 'Find a cover', run: () => openCoverSearch(target) },
+  openMenu(anchor, W.changeCover, [
+    { icon: 'image', text: W.choosePhoto, file: (file) => uploadCover(target, file) },
+    { icon: 'search', text: W.findCover, run: () => openCoverSearch(target) },
     more,
   ]);
 }
@@ -1506,10 +1984,10 @@ function openTrackMenu(anchor, item, f) {
   if (at < 0 || ui.sel || ui.editing) return;
   const to = (index) => () => moveTrack(item, at, index, 0);
   const menu = openMenu(anchor, trackName(f), [
-    { icon: 'top', text: 'Move to top', run: to(0), disabled: at === 0 },
-    { icon: 'up', text: 'Move up', run: to(at - 1), disabled: at === 0 },
-    { icon: 'down', text: 'Move down', run: to(at + 1), disabled: at === last },
-    { icon: 'bottom', text: 'Move to bottom', run: to(last), disabled: at === last },
+    { icon: 'top', text: W.moveTop, run: to(0), disabled: at === 0 },
+    { icon: 'up', text: W.moveUp, run: to(at - 1), disabled: at === 0 },
+    { icon: 'down', text: W.moveDown, run: to(at + 1), disabled: at === last },
+    { icon: 'bottom', text: W.moveBottom, run: to(last), disabled: at === last },
   ]);
   // The page may have been redrawn under the menu: back to the handle
   // there is now.
@@ -1518,15 +1996,14 @@ function openTrackMenu(anchor, item, f) {
 
 async function deleteItem(item, empty) {
   const k = kindOf(item);
-  if (!empty && !await confirmDialog(`Delete “${item.title}”?`,
-    item.files.length ? `It is removed from the GPi with all its ${k.many}.` : 'It is removed from the GPi.', 'Delete')) return;
+  if (!empty && !await confirmDialog(W.deleteItemTitle(item.title), k.deleteText(item.files.length > 0), W.delete)) return;
   try {
     await api('DELETE', `/api/items/${enc(item.id)}`);
     dropJobs(item.id);
     const series = seriesOf(item);
     await refresh();
     location.hash = series && findSeries(series.kind, series.name) ? seriesHref(series) : k.href;
-    toast(`Deleted “${item.title}”`);
+    toast(W.deletedItem(item.title));
   } catch (err) { fail(err); }
 }
 
@@ -1541,7 +2018,7 @@ function trackField(item, f) {
   const close = () => { done = true; ui.editing = null; };
   const input = h('input', {
     type: 'text', id: 'track-name', maxlength: '120', autocomplete: 'off', enterkeyhint: 'done',
-    value: trackName(f), placeholder: 'The name in the file', 'aria-label': `Name of ${f.name} on the GPi`, 'aria-describedby': 'track-hint',
+    value: trackName(f), placeholder: W.nameInFile, 'aria-label': W.trackNameLabel(f.name), 'aria-describedby': 'track-hint',
     onkeydown(e) {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -1558,11 +2035,11 @@ function trackField(item, f) {
       if (value === trackName(f)) return render();
       save(async () => {
         await api('PATCH', `/api/items/${enc(item.id)}/files/${enc(f.name)}`, { title: value || null });
-        toast(value ? 'Renamed' : 'Back to the name in the file');
+        toast(value ? W.renamed : W.backToFileName);
       }, true);
     },
   });
-  return [input, h('p', { class: 'hint', id: 'track-hint', text: `The file is ${f.name}. Leave the field empty to go back to the name in the file.` })];
+  return [input, h('p', { class: 'hint', id: 'track-hint', text: W.trackHint(f.name) })];
 }
 function focusTrackField() {
   const input = document.getElementById('track-name');
@@ -1583,7 +2060,7 @@ function moveTrack(item, from, to, after) {
   ui.order = { id: item.id, names };
   render();
   refocus(`grip:${f.name}`);
-  say(`${trackName(f)}, now ${to + 1} of ${names.length}`);
+  say(W.nowAt(trackName(f), to + 1, names.length));
   clearTimeout(orderTimer);
   orderTimer = setTimeout(() => save(async () => {
     try {
@@ -1718,7 +2195,7 @@ function renderSeries(series) {
   const path = `/api/series/${enc(series.name)}`;
   const here = `${path}?kind=${series.kind}`;
   const target = seriesCoverTarget(series);
-  document.title = `${series.name} – Manage library`;
+  document.title = W.pageTitle(series.name);
 
   const name = h('input', {
     class: 'title', type: 'text', id: 'series-name', maxlength: '80', autocomplete: 'off', enterkeyhint: 'done',
@@ -1730,8 +2207,7 @@ function renderSeries(series) {
       if (!value) name.value = series.name;
       if (!value || value === series.name) return;
       const other = findSeries(series.kind, value);
-      if (other && !await confirmDialog(`Put it together with “${value}”?`,
-        `There is a series of that name already, with ${episodeCount(other)}. The two become one.`, 'Put together', true)) {
+      if (other && !await confirmDialog(W.mergeOne(value), W.mergeOneText(episodeCount(other)), W.putTogether, true)) {
         name.value = series.name;
         return;
       }
@@ -1742,7 +2218,7 @@ function renderSeries(series) {
         // The address has the name in it: go to the new one.
         await refresh();
         location.replace(`#/series/${series.kind}/${enc(value)}`);
-        toast(other ? `Now part of “${value}”` : 'Renamed');
+        toast(other ? W.nowPartOf(value) : W.renamed);
       } catch (err) {
         fail(err);
         name.value = series.name;
@@ -1754,17 +2230,15 @@ function renderSeries(series) {
   app.replaceChildren(
     h('a', { class: 'back', href: k.href }, icon('prev'), k.shelf),
     h('h1', { class: 'sr', tabindex: '-1', text: series.name }),
-    head(pile(series), 'Name of the series', name,
-      series.ownCover
-        ? 'A series. The GPi shows it with this cover.'
-        : `A series. The GPi shows it with its first ${k.ep}’s cover until you give it its own.`,
+    head(pile(series), W.seriesName, name,
+      series.ownCover ? W.seriesOwn : k.seriesSub,
       target,
       series.ownCover && {
-        icon: 'undo', text: `Use the first ${k.ep}’s cover`,
+        icon: 'undo', text: k.useFirst,
         run: () => save(async () => {
           await api('DELETE', `${path}/cover`);
           chosenCovers.delete(target.key);
-          toast(`Back to the first ${k.ep}’s cover`);
+          toast(k.backToFirst);
         }, true),
       }),
     h('section', null,
@@ -1772,26 +2246,26 @@ function renderSeries(series) {
         h('h2', { text: capital(episodeCount(series)) }),
         selectButton('items')),
       h('ul', { class: 'grid' }, ui.entries.map(card)),
-      h('p', { class: 'tip', text: 'They are in the order of their titles; numbers count: “Folge 2” comes before “Folge 10”.' })),
+      h('p', { class: 'tip', text: W.titleOrderTip })),
     h('section', { class: 'tools' },
-      h('button', { class: 'btn', onclick: () => openNew({ kind: series.kind, series: series.name }) }, icon('plus'), `New ${k.thing}`),
+      h('button', { class: 'btn', onclick: () => openNew({ kind: series.kind, series: series.name }) }, icon('plus'), k.newThing),
       h('button', {
         class: 'btn quiet',
         async onclick() {
-          if (!await confirmDialog(`Ungroup “${series.name}”?`,
-            `Its ${episodeCount(series)} stay on the GPi and stand on the ${k.shelf} shelf one by one.${series.ownCover ? ' The cover of the series is deleted.' : ''}`,
-            'Ungroup', true)) return;
+          if (!await confirmDialog(W.ungroupTitle(series.name),
+            W.ungroupText(series.items.length, episodeCount(series), k.shelf, series.ownCover),
+            W.ungroup, true)) return;
           try {
             await api('DELETE', here);
             chosenCovers.delete(target.key);
             await refresh();
             location.hash = k.href;
-            toast(`Ungrouped “${series.name}”`);
+            toast(W.ungrouped(series.name));
             loadSoon();
           } catch (err) { fail(err); }
         },
-      }, icon('apart'), 'Ungroup')),
-    h('p', { class: 'tip desktop', text: `Drop a folder of audio files anywhere on this page to add it to this series as a new ${k.thing}.` }));
+      }, icon('apart'), W.ungroup)),
+    h('p', { class: 'tip desktop', text: k.dropToSeries }));
 }
 
 // --- Dialogs -------------------------------------------------------------
@@ -1843,7 +2317,7 @@ function openMenu(anchor, title, rows) {
   dialog.append(h('div', { class: 'dlg' },
     h('div', { class: 'dlg-head' },
       h('h2', { id: 'menu-title', text: title }),
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: () => dialog.close() }, icon('close'))),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': W.close, onclick: () => dialog.close() }, icon('close'))),
     h('div', { class: 'menu-rows' }, rows.filter(Boolean).map(row))));
   const stops = () => [...dialog.querySelectorAll('button.menu-row:not([disabled]), input.pick')];
   dialog.addEventListener('keydown', (e) => {
@@ -1879,7 +2353,7 @@ function confirmDialog(title, text, action, gentle) {
         h('h2', { id: 'confirm-title', text: title }),
         h('p', { id: 'confirm-text', class: 'dim', text }),
         h('div', { class: 'dlg-actions' },
-          h('button', { class: 'btn quiet', text: gentle ? 'Cancel' : 'Keep', onclick: () => dialog.close() }),
+          h('button', { class: 'btn quiet', text: gentle ? W.cancel : W.keep, onclick: () => dialog.close() }),
           h('button', { class: gentle ? 'btn' : 'btn danger', text: action, onclick() { yes = true; dialog.close(); } })))));
     dialog.addEventListener('close', () => resolve(yes));
   });
@@ -1902,11 +2376,11 @@ function openNew(preset = {}) {
   // the kind changes; one that was typed stays.
   let typed = false;
   group.input.addEventListener('input', () => { typed = true; });
-  const example = () => { title.placeholder = group.input.value.trim() ? 'For example: Folge 1' : kind === 'audiobook' ? 'For example: Bedtime stories' : 'For example: Our favourite songs'; };
+  const example = () => { title.placeholder = group.input.value.trim() ? W.exampleEpisode : KINDS[kind].example; };
   group.input.addEventListener('input', example);
   group.el.addEventListener('click', example);
   example();
-  const create = h('button', { class: 'btn', type: 'submit', text: 'Create' });
+  const create = h('button', { class: 'btn', type: 'submit', text: W.create });
   const dialog = openDialog(h('dialog', { 'aria-labelledby': 'new-heading' },
     h('form', {
       class: 'dlg',
@@ -1930,8 +2404,8 @@ function openNew(preset = {}) {
         }
       },
     },
-    h('h2', { id: 'new-heading', text: 'New' }),
-    h('div', null, h('label', { class: 'field', for: 'new-title', text: 'Title' }), title),
+    h('h2', { id: 'new-heading', text: W.new }),
+    h('div', null, h('label', { class: 'field', for: 'new-title', text: W.titleField }), title),
     kindPicker('new-kind', kind, true, (to) => {
       kind = to;
       if (!typed && !findSeries(kind, group.input.value.trim())) group.input.value = '';
@@ -1939,10 +2413,10 @@ function openNew(preset = {}) {
       example();
     }),
     group.el,
-    files && h('p', { class: 'dim small', text: `${files.length} dropped ${files.length === 1 ? 'file is' : 'files are'} added to it.` }),
+    files && h('p', { class: 'dim small', text: W.droppedFiles(files.length) }),
     error,
     h('div', { class: 'dlg-actions' },
-      h('button', { class: 'btn quiet', type: 'button', text: 'Cancel', onclick: () => dialog.close() }),
+      h('button', { class: 'btn quiet', type: 'button', text: W.cancel, onclick: () => dialog.close() }),
       create))));
   title.focus();
 }
@@ -1969,9 +2443,9 @@ function openMoveSeries(ids, kind) {
   const NEW = {};
 
   const error = h('p', { class: 'error', role: 'alert', hidden: true });
-  const name = h('input', { type: 'text', id: 'to-series', maxlength: '80', autocomplete: 'off', enterkeyhint: 'done', placeholder: kind === 'audiobook' ? 'For example: Conni' : 'For example: an artist', 'aria-label': 'Name of the new series' });
+  const name = h('input', { type: 'text', id: 'to-series', maxlength: '80', autocomplete: 'off', enterkeyhint: 'done', placeholder: k.seriesExample, 'aria-label': W.newSeriesName });
   const nameBox = h('div', { class: 'inset', hidden: true }, name);
-  const go = h('button', { class: 'btn', type: 'submit', text: `Move ${what}`, disabled: true });
+  const go = h('button', { class: 'btn', type: 'submit', text: W.move(what), disabled: true });
   const chosen = () => (to === NEW ? name.value.trim() || undefined : to);
   const check = () => { go.disabled = chosen() === undefined; };
   const choose = (value) => () => {
@@ -1981,12 +2455,12 @@ function openMoveSeries(ids, kind) {
     check();
   };
   name.addEventListener('input', check);
-  const fresh = option('to', 'new', plusArt(), 'New series', null, choose(NEW));
+  const fresh = option('to', 'new', plusArt(), W.newSeries, null, choose(NEW));
   const rows = [
     fresh.el, nameBox,
     ...all.map((s) => option('to', s.name, pile(s), s.name, episodeCount(s), choose(s.name)).el),
-    items.some((i) => i.series) && option('to', '', h('span', { class: 'plus' }, icon('apart')), 'No series',
-      `On the ${k.shelf} shelf one by one`, choose(null)).el,
+    items.some((i) => i.series) && option('to', '', h('span', { class: 'plus' }, icon('apart')), W.noSeries,
+      W.oneByOne(k.shelf), choose(null)).el,
   ];
 
   const dialog = openDialog(h('dialog', { class: 'wide', 'aria-labelledby': 'move-heading' },
@@ -1999,10 +2473,10 @@ function openMoveSeries(ids, kind) {
         const todo = items.filter((i) => (i.series || null) !== series);
         go.disabled = true;
         const result = await each(todo, (i) => api('PATCH', `/api/items/${enc(i.id)}`, { series }),
-          (done) => { go.textContent = `Moving ${done + 1} of ${todo.length} …`; });
+          (done) => { go.textContent = W.moving(done + 1, todo.length); });
         if (result.error && result.error.status !== 401 && !result.done) {
           go.disabled = false;
-          go.textContent = `Move ${what}`;
+          go.textContent = W.move(what);
           error.hidden = false;
           error.textContent = result.error.message;
           return;
@@ -2011,20 +2485,20 @@ function openMoveSeries(ids, kind) {
         ui.sel = null;
         await load().catch(() => {});
         loadSoon();
-        if (result.error) return stopped(result, todo.length, 'Moved');
+        if (result.error) return stopped(result, todo.length, W.stoppedMoved);
         const now = series && findSeries(kind, series);
-        if (now) toast(`Moved ${what} to “${series}”`, 7, route().series === series ? undefined : { text: 'Open it', href: seriesHref(now) });
-        else toast(`${capital(what)} ${items.length === 1 ? 'is' : 'are'} not in a series any more`, 7, route().name === 'library' ? undefined : { text: `Show ${k.shelf}`, href: k.href });
+        if (now) toast(W.movedToSeries(what, series), 7, route().series === series ? undefined : { text: W.openIt, href: seriesHref(now) });
+        else toast(W.notInSeriesWhat(what, items.length), 7, route().name === 'library' ? undefined : { text: W.show(k.shelf), href: k.href });
       },
     },
     h('div', { class: 'dlg-head' },
-      h('h2', { id: 'move-heading', tabindex: '-1', text: `Move ${what} to a series` }),
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: () => dialog.close() }, icon('close'))),
-    h('p', { class: 'dim', text: `The GPi shows a series as one pile of covers that opens to its ${k.eps}.` }),
+      h('h2', { id: 'move-heading', tabindex: '-1', text: W.moveToSeriesTitle(what) }),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': W.close, onclick: () => dialog.close() }, icon('close'))),
+    h('p', { class: 'dim', text: k.seriesExplain }),
     h('div', { class: 'opts', role: 'radiogroup', 'aria-labelledby': 'move-heading' }, rows),
     error,
     h('div', { class: 'dlg-actions stick' },
-      h('button', { class: 'btn quiet', type: 'button', text: 'Cancel', onclick: () => dialog.close() }),
+      h('button', { class: 'btn quiet', type: 'button', text: W.cancel, onclick: () => dialog.close() }),
       go))));
   // With no series yet there is only one thing to do: name one.
   if (!all.length) {
@@ -2051,15 +2525,15 @@ function openMoveTracks(item, names) {
   const title = h('input', { type: 'text', id: 'split-title', maxlength: '100', autocomplete: 'off', enterkeyhint: 'done', value: trackName(moving[0]) });
   const group = seriesField('split-series', kind, item.series || '');
   const form = h('div', { class: 'inset', hidden: true },
-    h('div', null, h('label', { class: 'field', for: 'split-title', text: 'Title' }), title),
-    h('div', null, h('span', { class: 'field', 'aria-hidden': 'true', text: 'Shelf' }),
+    h('div', null, h('label', { class: 'field', for: 'split-title', text: W.titleField }), title),
+    h('div', null, h('span', { class: 'field', 'aria-hidden': 'true', text: W.shelfField }),
       kindPicker('split-kind', kind, false, (value) => {
         newKind = value;
         if (!findSeries(value, group.input.value.trim()) && group.input.value.trim() === (item.series || '')) group.input.value = '';
         group.setKind(value);
       })),
     group.el);
-  const go = h('button', { class: 'btn', type: 'submit', text: `Move ${what}`, disabled: true });
+  const go = h('button', { class: 'btn', type: 'submit', text: W.move(what), disabled: true });
   const check = () => { go.disabled = to === undefined || (to === NEW && !title.value.trim()); };
   title.addEventListener('input', check);
   const choose = (value) => () => {
@@ -2074,7 +2548,7 @@ function openMoveTracks(item, names) {
 
   // The other items: this kind first, each kind by title.
   const others = state.items.filter((i) => i.id !== item.id);
-  const fresh = option('dest', 'new', plusArt(), `New ${k.thing} or ${kind === 'audiobook' ? 'album' : 'story'}`, `Made from ${moving.length === 1 ? 'this' : 'these'} ${moving.length === 1 ? k.one : k.many}`, choose(NEW));
+  const fresh = option('dest', 'new', plusArt(), k.newOrOther, k.madeFrom(moving.length), choose(NEW));
   const groups = [kind, kind === 'audiobook' ? 'album' : 'audiobook'].map((key) => {
     const rows = others.filter((i) => kindKey(i) === key).sort((a, b) => byTitle(a.title, b.title)).map((i) => {
       const row = option('dest', i.id, cover(i), i.title, i.series || count(i), choose(i.id));
@@ -2085,7 +2559,7 @@ function openMoveTracks(item, names) {
   }).filter((g) => g.rows.length);
   const none = h('p', { class: 'note', hidden: true });
   const find = h('input', {
-    type: 'search', autocomplete: 'off', enterkeyhint: 'search', placeholder: 'Find a story or an album', 'aria-label': 'Find a story or an album',
+    type: 'search', autocomplete: 'off', enterkeyhint: 'search', placeholder: W.findItem, 'aria-label': W.findItem,
     oninput() {
       const q = find.value.trim().toLowerCase();
       let shown = 0;
@@ -2099,7 +2573,7 @@ function openMoveTracks(item, names) {
         shown += any ? 1 : 0;
       }
       none.hidden = !q || shown > 0;
-      none.textContent = `Nothing on the GPi is called “${find.value.trim()}”. You can make a new one above.`;
+      none.textContent = W.nothingCalled(find.value.trim());
     },
   });
 
@@ -2113,7 +2587,7 @@ function openMoveTracks(item, names) {
         if (to === NEW) body.new = { title: title.value.trim(), kind: newKind, series: group.input.value.trim() || null };
         else body.to = to;
         go.disabled = true;
-        go.textContent = 'Moving …';
+        go.textContent = W.movingDots;
         try {
           const { id } = await api('POST', `/api/items/${enc(item.id)}/move`, body);
           dialog.close();
@@ -2127,7 +2601,7 @@ function openMoveTracks(item, names) {
           if (heading) heading.focus({ preventScroll: true });
         } catch (err) {
           if (err.status === 401) return dialog.close();
-          go.textContent = `Move ${what}`;
+          go.textContent = W.move(what);
           error.hidden = false;
           error.textContent = err.message;
           check();
@@ -2136,9 +2610,9 @@ function openMoveTracks(item, names) {
     },
     h('div', { class: 'dlg-head' },
       h('div', null,
-        h('h2', { id: 'move-heading', tabindex: '-1', text: `Move ${what}` }),
-        h('p', { class: 'dim small', text: `From “${item.title}” to the end of another, or into a new one.` })),
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: () => dialog.close() }, icon('close'))),
+        h('h2', { id: 'move-heading', tabindex: '-1', text: W.move(what) }),
+        h('p', { class: 'dim small', text: W.moveFrom(item.title) })),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': W.close, onclick: () => dialog.close() }, icon('close'))),
     others.length > 5 && find,
     h('div', { class: 'opts', role: 'radiogroup', 'aria-labelledby': 'move-heading' },
       fresh.el, form,
@@ -2147,7 +2621,7 @@ function openMoveTracks(item, names) {
     h('div', { class: 'grow' }),
     error,
     h('div', { class: 'dlg-actions stick' },
-      h('button', { class: 'btn quiet', type: 'button', text: 'Cancel', onclick: () => dialog.close() }),
+      h('button', { class: 'btn quiet', type: 'button', text: W.cancel, onclick: () => dialog.close() }),
       go))));
   // Enter in the search field isn't "move".
   find.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
@@ -2215,11 +2689,11 @@ async function uploadCover(target, file, quiet) {
     const image = await smallerImage(file);
     await api('PUT', target.path, image);
     showChosenCover(target, URL.createObjectURL(image));
-    if (!quiet) toast('Cover saved');
+    if (!quiet) toast(W.coverSaved);
   } catch (err) {
     if (box) box.classList.remove('busy');
-    if (err.status === 415) toast("The GPi can't read that picture. Try a JPEG or PNG.", 6);
-    else if (err.status === 413) toast('That picture is too big. Try a smaller one.', 6);
+    if (err.status === 415) toast(W.errors.not_image, 6);
+    else if (err.status === 413) toast(W.errors.image_too_big, 6);
     else fail(err);
   }
 }
@@ -2231,30 +2705,30 @@ function openCoverSearch(target) {
   let index = 0;
   let searches = 0;
 
-  const input = h('input', { type: 'search', value: target.title, 'aria-label': 'Search for a cover', enterkeyhint: 'search', autocomplete: 'off', placeholder: 'Title, artist or author' });
+  const input = h('input', { type: 'search', value: target.title, 'aria-label': W.searchCover, enterkeyhint: 'search', autocomplete: 'off', placeholder: W.coverQuery });
   const note = h('p', { class: 'note', role: 'status' });
   const big = h('img', { alt: '' });
   const stageCover = h('div', { class: 'cover' }, big);
   const stage = h('div', { class: 'stage' }, stageCover);
   const caption = h('p', { class: 'caption', 'aria-live': 'polite' });
-  const strip = h('div', { class: 'strip', role: 'group', 'aria-label': 'All covers found' });
+  const strip = h('div', { class: 'strip', role: 'group', 'aria-label': W.allCovers });
   const viewer = h('div', { hidden: true },
     h('div', { class: 'viewer' },
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Previous cover', onclick: () => show(index - 1) }, icon('prev')),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': W.prevCover, onclick: () => show(index - 1) }, icon('prev')),
       stage,
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Next cover', onclick: () => show(index + 1) }, icon('next'))),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': W.nextCover, onclick: () => show(index + 1) }, icon('next'))),
     caption, strip);
   const error = h('p', { class: 'error', role: 'alert', hidden: true });
-  const use = h('button', { class: 'btn big use', type: 'button', text: 'Use this cover', hidden: true, onclick: choose });
+  const use = h('button', { class: 'btn big use', type: 'button', text: W.useCover, hidden: true, onclick: choose });
 
   const dialog = openDialog(h('dialog', { class: 'wide full', 'aria-labelledby': 'covers-heading' },
     h('div', { class: 'dlg' },
       h('div', { class: 'dlg-head' },
-        h('h2', { id: 'covers-heading', tabindex: '-1', autofocus: true, text: 'Find a cover' }),
-        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: () => dialog.close() }, icon('close'))),
+        h('h2', { id: 'covers-heading', tabindex: '-1', autofocus: true, text: W.findCover }),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': W.close, onclick: () => dialog.close() }, icon('close'))),
       h('form', { class: 'search', role: 'search', onsubmit(e) { e.preventDefault(); search(); } },
         input,
-        h('button', { class: 'btn', type: 'submit', 'aria-label': 'Search' }, icon('search'))),
+        h('button', { class: 'btn', type: 'submit', 'aria-label': W.search }, icon('search'))),
       note, viewer, error, use)));
 
   function show(i) {
@@ -2264,13 +2738,13 @@ function openCoverSearch(target) {
     const c = results[index];
     // The small picture is there at once; the big one replaces it.
     big.src = c.thumb || c.url;
-    big.alt = c.title || 'Cover';
+    big.alt = c.title || W.coverAlt;
     const full = new Image();
     full.onload = () => { if (results[index] === c) big.src = c.url; };
     full.src = c.url;
     caption.replaceChildren(
       h('span', { text: c.title || '', title: c.title || '' }),
-      h('span', { class: 'dim small', text: `${index + 1} of ${n}${c.source ? `, from ${c.source}` : ''}` }));
+      h('span', { class: 'dim small', text: W.coverOf(index + 1, n, c.source) }));
     error.hidden = true;
     [...strip.children].forEach((thumb, t) => {
       thumb.setAttribute('aria-current', t === index);
@@ -2285,24 +2759,24 @@ function openCoverSearch(target) {
     const mine = ++searches;
     viewer.hidden = use.hidden = error.hidden = true;
     note.hidden = false;
-    note.textContent = 'Searching …';
+    note.textContent = W.searching;
     let found;
     try {
       found = await api('GET', `/api/cover-search?q=${enc(q)}`);
     } catch (err) {
       if (mine !== searches) return;
       if (err.status === 401) dialog.close();
-      note.textContent = err.status === 503 ? CLOSED : err.status ? "The search didn't work. Try again in a moment." : UNREACHABLE;
+      note.textContent = err.status === 503 ? W.closed : err.status ? W.searchFailed : W.unreachable;
       return;
     }
     if (mine !== searches) return;
     results = (Array.isArray(found) ? found : []).filter((c) => c && /^https?:\/\//.test(c.url));
     if (!results.length) {
-      note.textContent = 'No covers found. Try other words, like the artist or the author. The search needs the GPi to be online.';
+      note.textContent = W.noCovers;
       return;
     }
     strip.replaceChildren(...results.map((c, i) =>
-      h('button', { class: 'thumb', type: 'button', 'aria-label': c.title || `Cover ${i + 1}`, onclick: () => show(i) },
+      h('button', { class: 'thumb', type: 'button', 'aria-label': c.title || W.coverN(i + 1), onclick: () => show(i) },
         h('img', { src: c.thumb || c.url, alt: '', loading: 'lazy' }))));
     note.hidden = true;
     viewer.hidden = use.hidden = false;
@@ -2312,18 +2786,18 @@ function openCoverSearch(target) {
   async function choose() {
     const c = results[index];
     use.disabled = true;
-    use.textContent = 'Saving …';
+    use.textContent = W.saving;
     try {
       await api('POST', target.path, { url: c.url });
       dialog.close();
       showChosenCover(target, c.url);
-      toast('Cover saved');
+      toast(W.coverSaved);
     } catch (err) {
       if (err.status === 401) return dialog.close();
       error.hidden = false;
-      error.textContent = err.status === 503 ? CLOSED : err.status ? "The GPi couldn't get that one. Try another." : UNREACHABLE;
+      error.textContent = err.status === 503 ? W.closed : err.status ? W.errors.cover_download : W.unreachable;
       use.disabled = false;
-      use.textContent = 'Use this cover';
+      use.textContent = W.useCover;
     }
   }
 
@@ -2382,7 +2856,7 @@ function addFiles(itemId, files) {
   const pictures = files.filter((f) => /^(cover|folder)\.(jpe?g|png)$/i.test(f.name));
   const skipped = files.length - audio.length - pictures.length;
   if (skipped) {
-    toast(`${skipped === 1 ? '1 file was' : `${skipped} files were`} left out: the GPi plays ${AUDIO.map((e) => e.slice(1)).join(', ')}.`, 7);
+    toast(W.skipped(skipped, AUDIO.map((e) => e.slice(1)).join(', ')), 7);
   }
   // A folder's cover.jpg becomes the cover, unless there is one already.
   const item = findItem(itemId);
@@ -2393,7 +2867,7 @@ function addFiles(itemId, files) {
   if (!busy()) jobs = jobs.filter((j) => j.status === 'failed');
   const names = uploadNames(audio);
   audio
-    .map((file, i) => ({ itemId, file, name: names[i], size: file.size, loaded: 0, status: 'waiting', error: '', tries: 0 }))
+    .map((file, i) => ({ itemId, file, name: names[i], size: file.size, loaded: 0, status: 'waiting', error: null, tries: 0 }))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
     .forEach((job) => {
       // The same name again replaces the earlier one, as on the GPi.
@@ -2437,9 +2911,9 @@ function send(job) {
   const done = (status) => {
     if (job.xhr !== xhr) return;
     job.xhr = null;
-    let message = '';
-    try { message = JSON.parse(xhr.responseText).error; } catch (_) { /* no JSON */ }
-    sent(job, status, message);
+    let data = null;
+    try { data = JSON.parse(xhr.responseText); } catch (_) { /* no JSON */ }
+    sent(job, status, data);
   };
   xhr.onload = () => done(xhr.status);
   xhr.onerror = () => done(0);
@@ -2447,7 +2921,20 @@ function send(job) {
   xhr.send(job.file);
 }
 
-function sent(job, status, message) {
+/** What went wrong with a job, in the page's language now. */
+function jobError(job) {
+  const { status, data } = job.error;
+  return status === 401 ? W.codeAgain
+    : data && data.code && W.errors[data.code] ? W.errors[data.code]
+    : status === 413 ? W.errors.full
+    : status === 415 ? W.errors.not_audio
+    : status === 404 ? W.errors.not_found
+    : status === 503 ? W.closed
+    : status === 0 ? W.notThrough
+    : errorText(status, data);
+}
+
+function sent(job, status, data) {
   if (status >= 200 && status < 300) {
     job.status = 'done';
     job.loaded = job.size;
@@ -2462,14 +2949,7 @@ function sent(job, status, message) {
     }, 1500 * job.tries);
   } else {
     job.status = 'failed';
-    job.error =
-      status === 401 ? 'The GPi asks for the code again.'
-      : status === 413 ? 'The GPi is full. Delete something first.'
-      : status === 415 ? "Not an audio file the GPi plays."
-      : status === 404 ? "It isn't on the GPi any more."
-      : status === 503 ? CLOSED
-      : status === 0 ? "Didn't get through. Check the Wi-Fi, and that the GPi isn't full."
-      : sentence(message) || `Something went wrong (${status}).`;
+    job.error = { status, data };
     if (status === 401) showPair();
   }
   paint();
@@ -2484,7 +2964,7 @@ function sent(job, status, message) {
 function retry(job) {
   job.status = 'waiting';
   job.tries = 0;
-  job.error = '';
+  job.error = null;
   paint();
   pump();
 }
@@ -2492,11 +2972,11 @@ function retry(job) {
 // The list of files being added. One box, kept across redraws of the page,
 // showing the jobs of the item on screen.
 const queueTitle = h('span');
-const retryAll = h('button', { class: 'btn quiet', text: 'Retry all', hidden: true, onclick: () => shownJobs().filter((j) => j.status === 'failed').forEach(retry) });
-const overall = h('progress', { id: 'overall', max: 1, value: 0, 'aria-label': 'All files' });
+const retryAll = h('button', { class: 'btn quiet', hidden: true, onclick: () => shownJobs().filter((j) => j.status === 'failed').forEach(retry) });
+const overall = h('progress', { id: 'overall', max: 1, value: 0 });
 const jobList = h('ul', { class: 'jobs' });
 const queueNote = h('p', { class: 'dim small', style: 'margin-top:10px' });
-const queueBox = h('section', { class: 'queue', hidden: true, 'aria-label': 'Files being added' },
+const queueBox = h('section', { class: 'queue', hidden: true },
   h('div', { class: 'queue-head' }, queueTitle, retryAll), overall, jobList, queueNote);
 
 function shownJobs() {
@@ -2508,16 +2988,16 @@ function rowFor(job) {
   if (!job.row) {
     const bar = h('progress', { max: 1, value: 0, 'aria-label': job.name });
     const stateText = h('span', { class: 'state' });
-    const again = h('button', { class: 'btn quiet', text: 'Retry', hidden: true, onclick: () => retry(job) });
+    const again = h('button', { class: 'btn quiet', text: W.retry, hidden: true, onclick: () => retry(job) });
     job.row = h('li', null, h('span', { class: 'name', text: job.name }), stateText, bar, again);
     job.paint = () => {
       job.row.className = job.status;
       bar.value = job.size ? job.loaded / job.size : 1;
       stateText.textContent =
-        job.status === 'done' ? 'Added'
-        : job.status === 'failed' ? job.error
-        : job.status === 'uploading' ? `${Math.floor(100 * (job.size ? job.loaded / job.size : 1))}%`
-        : job.status === 'retrying' ? 'Trying again …'
+        job.status === 'done' ? W.added
+        : job.status === 'failed' ? jobError(job)
+        : job.status === 'uploading' ? W.pct(Math.floor(100 * (job.size ? job.loaded / job.size : 1)))
+        : job.status === 'retrying' ? W.tryingAgain
         : megabytes(job.size);
       again.hidden = job.status !== 'failed';
     };
@@ -2544,13 +3024,13 @@ function paint() {
     const working = mine.length - done - failed;
     overall.value = size ? mine.reduce((sum, j) => sum + (j.status === 'failed' ? j.size : j.loaded), 0) / size : 1;
     queueTitle.textContent = working
-      ? `Adding ${Math.min(done + 1, mine.length)} of ${mine.length} …`
-      : failed ? `${failed} of ${mine.length} didn't get through`
-      : mine.length === 1 ? 'Added' : `All ${mine.length} added`;
+      ? W.adding(Math.min(done + 1, mine.length), mine.length)
+      : failed ? W.failedOf(failed, mine.length)
+      : mine.length === 1 ? W.added : W.allAdded(mine.length);
     retryAll.hidden = failed < 2 || working > 0;
     queueNote.textContent = working
-      ? 'Keep this page open until it is done.'
-      : failed ? '' : 'The GPi shows them in a few seconds.';
+      ? W.keepOpen
+      : failed ? '' : W.showsSoon;
     queueNote.hidden = !queueNote.textContent;
   }
   // Elsewhere on the site, a strip at the top says that files are still
@@ -2563,7 +3043,7 @@ function paint() {
     const size = all.reduce((sum, j) => sum + j.size, 0);
     const item = state.items && findItem(first.itemId);
     pill.href = itemHref(first.itemId);
-    pill.textContent = `Adding files to ${item ? `“${item.title}”` : 'the GPi'}: ${size ? Math.floor(100 * all.reduce((sum, j) => sum + j.loaded, 0) / size) : 0}%. Keep this page open.`;
+    pill.textContent = W.pill(item ? item.title : null, size ? Math.floor(100 * all.reduce((sum, j) => sum + j.loaded, 0) / size) : 0);
   }
 }
 
@@ -2659,9 +3139,65 @@ window.addEventListener('beforeunload', (e) => {
 // Back on this page (the phone was unlocked, the tab chosen): show what is
 // on the GPi now.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && state.items && !state.pairing) load().catch(() => {});
+  if (document.hidden) return;
+  checkGpiLanguage();
+  if (state.items && !state.pairing) load().catch(() => {});
 });
 
+// --- Language --------------------------------------------------------------
+
+/** The picker under the page: the GPi's language, or one for this browser
+ *  only (the GPi's own setting stays as it is). */
+const langSelect = h('select', {
+  id: 'lang-select',
+  onchange() {
+    kept.set('lang', langSelect.value || null);
+    relabel();
+  },
+});
+const langLabel = h('label', { for: 'lang-select' });
+document.getElementById('lang').append(langLabel, langSelect);
+
+/** Words that stay on the page from one drawing to the next. */
+function relabelStatic() {
+  langLabel.textContent = W.language;
+  const own = kept.get('lang', null);
+  langSelect.replaceChildren(
+    h('option', { value: '', text: W.sameAsGpi(LANGS[gpiLang].replace(/^\S+\s/, '')) }),
+    ...Object.entries(LANGS).map(([code, name]) => h('option', { value: code, text: name, lang: code })));
+  langSelect.value = LANGS[own] ? own : '';
+  bar.setAttribute('aria-label', W.selection);
+  queueBox.setAttribute('aria-label', W.filesAdding);
+  overall.setAttribute('aria-label', W.allFiles);
+  retryAll.textContent = W.retryAll;
+}
+
+/** The language changed: say everything again in it, keeping what is on
+ *  screen (the page, the selection, what is being typed). */
+function relabel() {
+  useLanguage();
+  relabelStatic();
+  jobs.forEach((j) => { j.row = null; });
+  if (state.pairing) showPair(true);
+  else if (state.items) render();
+  else if (fatalError) fatal(fatalError);
+  syncBar();
+  syncQueue();
+}
+
+/** The GPi's language may have changed while the page was away. */
+async function checkGpiLanguage() {
+  try {
+    const res = await fetch('/api/language', { credentials: 'same-origin' });
+    const { language } = await res.json();
+    if (!LANGS[language] || language === gpiLang) return;
+    gpiLang = language;
+    relabel();
+  } catch (_) { /* closed or away: keep the one there is */ }
+}
+
+useLanguage();
+relabelStatic();
 load(true).catch(fatal);
 })();
 </script>

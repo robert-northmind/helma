@@ -21,6 +21,12 @@ Upload site (http://<gpi>:8080)
     GET  /                        the page (without the cookie it asks for
                                   the code)
     GET  /?t=<token>              sets the cookie, redirects to /
+    GET  /api/language            {"language": "en" | "sv" | "de"}: the
+                                  GPi's language (store.current_language),
+                                  which the page uses unless its own picker
+                                  overrides it (kept in the browser only).
+                                  The page also gets it at once, as
+                                  <html lang> of the served index.html.
     POST /api/pair                {"code": "1234"} -> 204 + cookie | 403;
                                   429 after 5 wrong codes in a minute
     --- cookie required below (401 without) ---
@@ -88,8 +94,13 @@ Upload site (http://<gpi>:8080)
     Several items at once (select on the page): one request per item.
     item.json also keeps "order" (file names) and "titles" ({file: name})
     when set here; library.py applies both.
-    Errors: JSON {"error": "..."} with 400/401/403/404/409/413/415/429,
-    503 while closed.
+    Errors: JSON {"error": "...", "code"?: "..."} with 400/401/403/404/409/
+    413/415/429, 503 while closed. "error" is English; "code", on those a
+    parent can run into, is what the page shows in its language:
+        needs_code (401), wrong_code (403), too_many_tries (429),
+        closed (503), not_found (404), full (413), image_too_big (413),
+        not_audio (415), not_image (415), cover_download, needs_title,
+        empty_title, empty_name, series_too_long (400)
 
 Loopback API additions (api.py), for the Manage library screen on the GPi
     GET  /api/upload              {"url": "http://<ip>:8080/?t=<token>" |
@@ -129,7 +140,7 @@ from .library import (
     slug,
     track_titles,
 )
-from .store import Store
+from .store import LANGUAGES, Store, current_language
 
 log = logging.getLogger(__name__)
 
@@ -295,7 +306,7 @@ class Uploads:
         name = safe_name(item_id)
         folder = self.library_dir / name if name else None
         if folder is None or not folder.is_dir():
-            raise _error(web.HTTPNotFound, "no such item")
+            raise _error(web.HTTPNotFound, "no such item", "not_found")
         return folder
 
     def items(self) -> list[dict]:
@@ -344,7 +355,7 @@ class Uploads:
         name = safe_name(name)
         path = folder / name if name else None
         if path is None or not path.is_file() or path.suffix.lower() not in AUDIO:
-            raise _error(web.HTTPNotFound, "no such file")
+            raise _error(web.HTTPNotFound, "no such file", "not_found")
         return path
 
     def keep_resume(self, item_id: str, files: list[str]):
@@ -423,7 +434,7 @@ class Uploads:
             and (kind is None or self.kind(f) == kind)
         ]
         if not folders:
-            raise _error(web.HTTPNotFound, "no such series")
+            raise _error(web.HTTPNotFound, "no such series", "not_found")
         return folders
 
     def kind(self, folder: Path, meta: dict | None = None, known=False) -> str:
@@ -473,7 +484,7 @@ class Uploads:
                 async for chunk in content.iter_chunked(256 * 1024):
                     out.write(chunk)
                     if shutil.disk_usage(folder).free < MIN_FREE:
-                        raise _error(web.HTTPRequestEntityTooLarge, "the GPi is full", max_size=0, actual_size=0)
+                        raise _error(web.HTTPRequestEntityTooLarge, "the GPi is full", "full", max_size=0, actual_size=0)
             part.replace(folder / name)
         finally:
             part.unlink(missing_ok=True)
@@ -499,7 +510,7 @@ class Uploads:
                 out.parent.mkdir(parents=True, exist_ok=True)
                 img.save(out, "JPEG", quality=88)
         except (UnidentifiedImageError, OSError) as err:
-            raise _error(web.HTTPUnsupportedMediaType, f"not an image this GPi can read ({err.__class__.__name__})")
+            raise _error(web.HTTPUnsupportedMediaType, f"not an image this GPi can read ({err.__class__.__name__})", "not_image")
         return out
 
     # Cover search
@@ -542,12 +553,15 @@ class Uploads:
             raise _error(web.HTTPBadRequest, "pick a cover from the search")
         data = await self._fetch(url, None)
         if not isinstance(data, bytes):
-            raise _error(web.HTTPBadRequest, "couldn't download that cover")
+            raise _error(web.HTTPBadRequest, "couldn't download that cover", "cover_download")
         return data
 
 
-def _error(cls, message: str, **kwargs) -> web.HTTPException:
-    return cls(text=json.dumps({"error": message}), content_type="application/json", **kwargs)
+def _error(cls, message: str, code: str | None = None, **kwargs) -> web.HTTPException:
+    """A JSON error: `message` in English; `code` for the page to say it in
+    the parent's language."""
+    body = {"error": message} | ({"code": code} if code else {})
+    return cls(text=json.dumps(body), content_type="application/json", **kwargs)
 
 
 # The site
@@ -558,6 +572,7 @@ def make_upload_app(uploads: Uploads) -> web.Application:
     app[UPLOADS] = uploads
     app.router.add_get("/", _page)
     app.router.add_post("/api/pair", _pair)
+    app.router.add_get("/api/language", _language)
     app.router.add_get("/api/items", _items)
     app.router.add_post("/api/items", _create)
     app.router.add_patch("/api/items/{id}", _update)
@@ -581,14 +596,34 @@ def make_upload_app(uploads: Uploads) -> web.Application:
     return app
 
 
-_OPEN = {"/", "/api/pair"}
+_OPEN = {"/", "/api/pair", "/api/language"}
+
+# What / says while the site is closed, in each language. The page's own
+# language picker (localStorage "gpi-lang", see index.html) wins here too.
+CLOSED_TEXT = {
+    "en": "Open <b>Settings → Manage library</b> on the GPi, then reload this page.",
+    "sv": "Öppna <b>Inställningar → Hantera bibliotek</b> på GPi och ladda sedan om sidan.",
+    "de": "Öffne <b>Einstellungen → Mediathek verwalten</b> auf dem GPi und lade diese Seite dann neu.",
+}
+assert set(CLOSED_TEXT) == set(LANGUAGES)
 
 
-CLOSED_PAGE = """<!doctype html><meta charset="utf-8">
+def closed_page(language: str) -> str:
+    return f"""<!doctype html><html lang="{language}"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GPi</title>
 <body style="font: 20px system-ui, sans-serif; margin: 3em 1.5em; text-align: center">
-<p>Open <b>Settings → Manage library</b> on the GPi, then reload this page.</p>"""
+<p id="m">{CLOSED_TEXT[language]}</p>
+<script>
+try {{
+  const lang = JSON.parse(localStorage.getItem("gpi-lang"));
+  const text = {json.dumps(CLOSED_TEXT, ensure_ascii=False)};
+  if (text[lang]) {{
+    document.documentElement.lang = lang;
+    document.getElementById("m").innerHTML = text[lang];
+  }}
+}} catch (_) {{}}
+</script>"""
 
 
 @web.middleware
@@ -596,10 +631,11 @@ async def _auth(request: web.Request, handler):
     uploads = request.app[UPLOADS]
     if not uploads.is_open():
         if request.path == "/":
-            return web.Response(text=CLOSED_PAGE, content_type="text/html", headers={"Cache-Control": "no-cache"})
-        raise _error(web.HTTPServiceUnavailable, "open Settings → Manage library on the GPi")
+            page = closed_page(current_language(uploads.store))
+            return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-cache"})
+        raise _error(web.HTTPServiceUnavailable, "open Settings → Manage library on the GPi", "closed")
     if request.path not in _OPEN and not uploads.allowed(request):
-        raise _error(web.HTTPUnauthorized, "enter the code shown on the GPi")
+        raise _error(web.HTTPUnauthorized, "enter the code shown on the GPi", "needs_code")
     uploads.used()
     try:
         return await handler(request)
@@ -619,7 +655,14 @@ async def _page(request: web.Request) -> web.StreamResponse:
         if secrets.compare_digest(token, uploads.token()):
             raise _with_cookie(web.HTTPFound("/"), uploads)
         raise web.HTTPFound("/")  # an old link: the page asks for the code
-    return web.FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
+    # The GPi's language from the first paint, also for the code entry.
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+    page = page.replace('<html lang="en">', f'<html lang="{current_language(uploads.store)}">', 1)
+    return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
+async def _language(request: web.Request) -> web.Response:
+    return web.json_response({"language": current_language(request.app[UPLOADS].store)})
 
 
 async def _pair(request: web.Request) -> web.Response:
@@ -629,9 +672,9 @@ async def _pair(request: web.Request) -> web.Response:
         case True:
             return _with_cookie(web.Response(status=204), uploads)
         case False:
-            raise _error(web.HTTPForbidden, "wrong code")
+            raise _error(web.HTTPForbidden, "wrong code", "wrong_code")
         case None:
-            raise _error(web.HTTPTooManyRequests, "too many tries: wait a minute")
+            raise _error(web.HTTPTooManyRequests, "too many tries: wait a minute", "too_many_tries")
 
 
 async def _items(request: web.Request) -> web.Response:
@@ -644,7 +687,7 @@ async def _create(request: web.Request) -> web.Response:
     title = str(body.get("title") or "").strip()
     kind = body.get("kind", "album")
     if not title or kind not in KINDS:
-        raise _error(web.HTTPBadRequest, "needs a title and a kind")
+        raise _error(web.HTTPBadRequest, "needs a title and a kind", "needs_title")
     item_id = uploads.create(title, kind, _series_name(body.get("series")))
     return web.json_response({"id": item_id}, status=201)
 
@@ -657,7 +700,7 @@ async def _update(request: web.Request) -> web.Response:
     if "title" in body:
         title = str(body["title"]).strip()
         if not title:
-            raise _error(web.HTTPBadRequest, "the title can't be empty")
+            raise _error(web.HTTPBadRequest, "the title can't be empty", "empty_title")
         meta["title"] = title
     if "kind" in body:
         if body["kind"] not in KINDS:
@@ -686,7 +729,7 @@ async def _put_file(request: web.Request) -> web.Response:
     if name is None:
         raise _error(web.HTTPBadRequest, "bad file name")
     if Path(name).suffix.lower() not in AUDIO:
-        raise _error(web.HTTPUnsupportedMediaType, f"not an audio file the GPi plays ({', '.join(AUDIO)})")
+        raise _error(web.HTTPUnsupportedMediaType, f"not an audio file the GPi plays ({', '.join(AUDIO)})", "not_audio")
     await uploads.save_file(folder, name, request.content)
     uploads.changed()
     return web.Response(status=201)
@@ -751,7 +794,7 @@ async def _move(request: web.Request) -> web.Response:
         title = str(new.get("title") or "").strip()
         kind = new.get("kind") or read_kind(meta) or "album"
         if not title or kind not in KINDS:
-            raise _error(web.HTTPBadRequest, "the new item needs a title")
+            raise _error(web.HTTPBadRequest, "the new item needs a title", "needs_title")
         series = _series_name(new["series"]) if "series" in new else read_series(meta)
         dst = uploads.folder(uploads.create(title, kind, series))
     else:
@@ -783,7 +826,7 @@ async def _read_image(request: web.Request) -> bytes:
     while chunk := await request.content.read(64 * 1024):
         data += chunk
         if len(data) > IMAGE_MAX:
-            raise _error(web.HTTPRequestEntityTooLarge, "image too big (30 MB max)", max_size=IMAGE_MAX, actual_size=len(data))
+            raise _error(web.HTTPRequestEntityTooLarge, "image too big (30 MB max)", "image_too_big", max_size=IMAGE_MAX, actual_size=len(data))
     return bytes(data)
 
 
@@ -838,7 +881,7 @@ def _series_name(value) -> str | None:
         raise _error(web.HTTPBadRequest, "series is a name or null")
     name = " ".join(value.split())
     if len(name) > 100:
-        raise _error(web.HTTPBadRequest, "series name too long")
+        raise _error(web.HTTPBadRequest, "series name too long", "series_too_long")
     return name or None
 
 
@@ -851,7 +894,7 @@ async def _rename_series(request: web.Request) -> web.Response:
     body = await _json(request)
     new = _series_name(body.get("name"))
     if new is None:
-        raise _error(web.HTTPBadRequest, "the name can't be empty")
+        raise _error(web.HTTPBadRequest, "the name can't be empty", "empty_name")
     uploads.rename_series(request.match_info["name"], new, _kind_param(request))
     uploads.changed()
     return web.Response(status=204)

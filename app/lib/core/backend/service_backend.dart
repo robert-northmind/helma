@@ -191,32 +191,44 @@ class ServiceBackend implements PlayerBackend {
   }
 
   @override
-  Future<String?> theme() async {
-    // At boot the UI may start before the service listens: keep trying for
-    // a while, as library() does. A service without the setting says 404.
+  Future<String?> theme() => _setting('theme');
+
+  @override
+  Future<void> setTheme(String name) => _setSetting('theme', name);
+
+  @override
+  Future<String?> language() => _setting('language');
+
+  @override
+  Future<void> setLanguage(String code) => _setSetting('language', code);
+
+  /// `GET /api/<key>` → `{key: value}`. At boot the UI may start before the
+  /// service listens: keeps trying for a while, as library() does. A
+  /// service without the setting says 404: null.
+  Future<String?> _setting(String key) async {
     for (var attempt = 1; ; attempt++) {
       try {
-        final req = await _http.getUrl(base.replace(path: '/api/theme'));
+        final req = await _http.getUrl(base.replace(path: '/api/$key'));
         final resp = await req.close();
         final body = await resp.transform(utf8.decoder).join();
         if (resp.statusCode == HttpStatus.notFound) return null;
         // An answer, just a bad one: not worth waiting for.
         if (resp.statusCode != 200) throw StateError('${resp.statusCode}');
-        return (jsonDecode(body) as Map<String, Object?>)['theme'] as String?;
+        return (jsonDecode(body) as Map<String, Object?>)[key] as String?;
       } on IOException catch (e) {
         // Not answering yet: refused, or reset while starting.
         if (attempt >= 20) rethrow;
-        if (attempt == 1) debugPrint('theme: $e');
+        if (attempt == 1) debugPrint('$key: $e');
         await Future<void>.delayed(const Duration(milliseconds: 500));
       }
     }
   }
 
-  @override
-  Future<void> setTheme(String name) async {
-    final req = await _http.postUrl(base.replace(path: '/api/theme'));
+  /// `POST /api/<key>` with `{key: value}`.
+  Future<void> _setSetting(String key, String value) async {
+    final req = await _http.postUrl(base.replace(path: '/api/$key'));
     req.headers.contentType = ContentType.json;
-    req.write(jsonEncode({'theme': name}));
+    req.write(jsonEncode({key: value}));
     final resp = await req.close();
     await resp.drain<void>();
     if (resp.statusCode >= 300) throw HttpException('${resp.statusCode}');

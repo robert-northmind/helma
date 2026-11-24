@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:qr/qr.dart';
 
+import '../../../../core/l10n/language.dart';
+
 /// [data] as a QR code: black on a white square of [size], for a phone's
 /// camera to read off the panel. Modules are whole pixels, so they stay
 /// sharp; the white left around them is the quiet zone readers need.
@@ -15,7 +17,7 @@ class QrCodeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'QR code',
+    label: context.l10n.qrCode,
     child: CustomPaint(size: Size.square(size), painter: _QrPainter(data)),
   );
 }

@@ -20,6 +20,10 @@ HTTP
     GET /api/theme          {theme}: the UI's look, one of THEMES;
                             POST /api/theme {"theme": name} sets it (and
                             the look file, see write_look_file)
+    GET /api/language       {language}: the UI's language, one of
+                            store.LANGUAGES ("en", "sv", "de"); POST
+                            /api/language {"language": code} sets it. The
+                            upload page follows it too.
 WebSocket /api/ws (JSON messages)
     service -> UI  {"type": "state", itemId, trackIndex, trackCount,
                     trackTitle, position, duration, playing}   on change
@@ -53,7 +57,7 @@ from .player import Player
 from .status import Status
 from .screen import Screen
 from .library import item_cover_url, series_list
-from .store import Store
+from .store import LANGUAGES, Store, current_language
 from .upload import Uploads, info
 
 log = logging.getLogger(__name__)
@@ -104,6 +108,8 @@ def make_app(
     app.router.add_get("/api/library", _library)
     app.router.add_get("/api/theme", _theme)
     app.router.add_post("/api/theme", _set_theme)
+    app.router.add_get("/api/language", _language)
+    app.router.add_post("/api/language", _set_language)
     app.router.add_get("/api/items/{id}/tracks", _tracks)
     app.router.add_get("/api/series", _series)
     app.router.add_get("/covers/series/{id}.jpg", _series_cover)
@@ -230,6 +236,19 @@ async def _set_theme(request: web.Request) -> web.Response:
     if request.app[LOOK_FILE] is not None:
         write_look_file(request.app[LOOK_FILE], theme)
     return web.json_response({"theme": theme})
+
+
+async def _language(request: web.Request) -> web.Response:
+    return web.json_response({"language": current_language(request.app[STORE])})
+
+
+async def _set_language(request: web.Request) -> web.Response:
+    body = await request.json()
+    language = body.get("language") if isinstance(body, dict) else None
+    if language not in LANGUAGES:
+        raise web.HTTPBadRequest(text=f"language must be one of {', '.join(LANGUAGES)}")
+    request.app[STORE].set_setting("language", language)
+    return web.json_response({"language": language})
 
 
 async def _upload_info(request: web.Request) -> web.Response:

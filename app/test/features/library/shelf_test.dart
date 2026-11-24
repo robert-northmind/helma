@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:gpi_player/l10n/app_localizations.dart';
 import 'package:gpi_player/core/backend/models.dart';
 import 'package:gpi_player/core/router/app_router.dart';
 import 'package:gpi_player/features/library/domain/shelf.dart';
@@ -23,6 +25,10 @@ LibraryItem _album(String id, String title, {String? series, int? played}) =>
       series: series,
       lastPlayed: played == null ? null : DateTime(2026, 1, played),
     );
+
+final en = lookupAppLocalizations(const Locale('en'));
+final sv = lookupAppLocalizations(const Locale('sv'));
+final de = lookupAppLocalizations(const Locale('de'));
 
 void main() {
   test('titles sort as a child counts', () {
@@ -95,12 +101,16 @@ void main() {
       'Conni 10',
     ]);
     expect(conni.coverUrl, 'http://gpi/covers/series/conni.jpg');
-    expect(episodesLabel(conni), '3 stories');
+    expect(episodesLabel(conni, en), '3 stories');
 
     // A series the service said nothing about: its first episode's cover.
     final peppa = stories[4] as SeriesEntry;
     expect(peppa.coverUrl, 'http://gpi/covers/p1.jpg');
-    expect(episodesLabel(peppa), '1 story');
+    expect(episodesLabel(peppa, en), '1 story');
+    expect(episodesLabel(conni, sv), '3 sagor');
+    expect(episodesLabel(peppa, sv), '1 saga');
+    expect(episodesLabel(conni, de), '3 Geschichten');
+    expect(episodesLabel(peppa, de), '1 Geschichte');
   });
 
   test('series are per kind', () {
@@ -109,9 +119,13 @@ void main() {
     final conni = music[1] as SeriesEntry;
     expect(conni.episodes.single.id, 'b1');
     expect(conni.coverUrl, isNull, reason: 'the service knows it has none');
-    expect(episodesLabel(conni), '1 album');
-    expect(tracksOf(conni.episodes.single), '1 song');
-    expect(tracksOf(library.items.first), '3 chapters');
+    expect(episodesLabel(conni, en), '1 album');
+    expect(tracksOf(conni.episodes.single, en), '1 song');
+    expect(tracksOf(library.items.first, en), '3 chapters');
+    expect(episodesLabel(conni, sv), '1 album');
+    expect(episodesLabel(conni, de), '1 Album');
+    expect(tracksOf(conni.episodes.single, sv), '1 låt');
+    expect(tracksOf(library.items.first, de), '3 Kapitel');
   });
 
   test('what is in the player is the most recent', () {

@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/backend/models.dart';
 import '../../../core/input/hold_repeat.dart';
 import '../../../core/input/pad_listener.dart';
+import '../../../core/l10n/language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/themed_page.dart';
+import '../../../l10n/app_localizations.dart';
 import '../domain/shelf.dart';
 import 'library_view_model.dart';
 import 'widgets/cover_carousel.dart';
@@ -89,11 +91,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
   }
 
-  String get _heading =>
+  String _heading(AppLocalizations l10n) =>
       widget.series ??
       switch (widget.kind) {
-        ItemKind.audiobook => 'Stories',
-        ItemKind.album => 'Music',
+        ItemKind.audiobook => l10n.stories,
+        ItemKind.album => l10n.music,
       };
 
   Widget _body(LibraryUiState state, HelmaStyle style) {
@@ -101,19 +103,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     if (entry == null) return _Empty(kind: widget.kind, style: style);
     final player = state.player;
     final loaded = state.selectedIsLoaded;
+    final l10n = context.l10n;
     return style.shelf(
       ShelfView(
         kind: widget.kind,
-        heading: _heading,
+        heading: _heading(l10n),
         carousel: CoverCarousel(
           entries: state.entries,
           selected: state.selected,
         ),
         title: entry.title,
         subtitle: switch (entry) {
-          SeriesEntry() => episodesLabel(entry),
+          SeriesEntry() => episodesLabel(entry, l10n),
           ItemEntry() when loaded => player.trackTitle,
-          ItemEntry(:final item) => tracksOf(item),
+          ItemEntry(:final item) => tracksOf(item, l10n),
         },
         loaded: loaded,
         playing: player.playing,
@@ -136,15 +139,17 @@ class _Empty extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(switch (kind) {
-          ItemKind.audiobook => 'No stories yet',
-          ItemKind.album => 'No music yet',
+          ItemKind.audiobook => context.l10n.noStoriesYet,
+          ItemKind.album => context.l10n.noMusicYet,
         }, style: style.title),
         const SizedBox(height: 10),
         // An icon for the arrow: the device's font may not have one.
         Text.rich(
           TextSpan(
             children: [
-              const TextSpan(text: 'Add some: Settings'),
+              TextSpan(
+                text: '${context.l10n.addSome} ${context.l10n.settings}',
+              ),
               WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
                 child: Padding(
@@ -156,7 +161,7 @@ class _Empty extends StatelessWidget {
                   ),
                 ),
               ),
-              const TextSpan(text: 'Manage library'),
+              TextSpan(text: context.l10n.manageLibrary),
             ],
           ),
           style: style.body,

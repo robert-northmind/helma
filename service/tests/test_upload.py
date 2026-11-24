@@ -115,6 +115,74 @@ async def test_wrong_codes_lock_for_a_minute(env):
     assert (await client.post("/api/pair", json={"code": uploads.code()})).status == 429
 
 
+async def _code(resp) -> str:
+    """The machine code of an error, which the page says in its language;
+    the English "error" stays."""
+    body = await resp.json()
+    assert body["error"]
+    return body["code"]
+
+
+async def test_page_speaks_the_gpis_language(env, monkeypatch):
+    client, uploads, store, *_ = env
+    assert '<html lang="en">' in await (await client.get("/")).text()
+    store.set_setting("language", "sv")
+    assert '<html lang="sv">' in await (await client.get("/")).text(), "also for the code entry"
+    assert await (await client.get("/api/language")).json() == {"language": "sv"}, "no cookie needed"
+    store.set_setting("language", "xx")
+    assert await (await client.get("/api/language")).json() == {"language": "en"}
+
+    monkeypatch.setattr("gpi_service.upload.OPEN_AFTER", 0)
+    uploads.set_screen(False)
+    for language, words in [("sv", "Inställningar → Hantera bibliotek"), ("de", "Einstellungen → Mediathek verwalten"), ("en", "Settings → Manage library")]:
+        store.set_setting("language", language)
+        page = await (await client.get("/")).text()
+        assert f'<html lang="{language}">' in page and words in page
+        assert "gpi-lang" in page, "the page's own language picker wins"
+    resp = await client.get("/api/items")
+    assert resp.status == 503 and await _code(resp) == "closed"
+
+
+async def test_errors_a_parent_can_meet_have_codes(env, monkeypatch):
+    client, uploads, *_ = env
+    resp = await client.get("/api/items")
+    assert resp.status == 401 and await _code(resp) == "needs_code"
+    for _ in range(5):
+        resp = await client.post("/api/pair", json={"code": "x"})
+        assert resp.status == 403 and await _code(resp) == "wrong_code"
+    resp = await client.post("/api/pair", json={"code": uploads.code()})
+    assert resp.status == 429 and await _code(resp) == "too_many_tries"
+    uploads._wrong.clear()
+    await _paired(client, uploads)
+
+    assert await _code(await client.post("/api/items", json={"title": " ", "kind": "album"})) == "needs_title"
+    item_id = (await (await client.post("/api/items", json={"title": "Conni", "kind": "audiobook", "series": "Conni"})).json())["id"]
+    assert await _code(await client.patch(f"/api/items/{item_id}", json={"title": ""})) == "empty_title"
+    assert await _code(await client.patch(f"/api/items/{item_id}", json={"series": "x" * 101})) == "series_too_long"
+    assert await _code(await client.patch("/api/series/Conni", json={"name": " "})) == "empty_name"
+    assert await _code(await client.patch("/api/items/nope", json={"title": "x"})) == "not_found"
+    resp = await client.put(f"/api/items/{item_id}/files/notes.txt", data=b"hi")
+    assert resp.status == 415 and await _code(resp) == "not_audio"
+    resp = await client.put(f"/api/items/{item_id}/cover", data=b"not an image")
+    assert resp.status == 415 and await _code(resp) == "not_image"
+
+    monkeypatch.setattr("gpi_service.upload.IMAGE_MAX", 10)
+    resp = await client.put(f"/api/items/{item_id}/cover", data=_image())
+    assert resp.status == 413 and await _code(resp) == "image_too_big"
+    monkeypatch.setattr("gpi_service.upload.MIN_FREE", 1 << 62)
+    resp = await client.put(f"/api/items/{item_id}/files/01.mp3", data=b"x" * 1000)
+    assert resp.status == 413 and await _code(resp) == "full"
+
+    [found, *_] = await (await client.get("/api/cover-search?q=Conni")).json()
+
+    async def offline(url, params):
+        return None
+
+    uploads._fetch = offline
+    resp = await client.post(f"/api/items/{item_id}/cover", json={"url": found["url"]})
+    assert resp.status == 400 and await _code(resp) == "cover_download"
+
+
 async def test_reset_invalidates_old_cookie(env):
     client, uploads, *_ = env
     await _paired(client, uploads)

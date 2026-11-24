@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../backend/models.dart';
+import '../l10n/language.dart';
+import '../widgets/flag.dart';
 import '../../features/library/domain/shelf.dart';
 import 'look.dart';
 
@@ -74,20 +76,27 @@ abstract class HelmaStyle extends ThemeExtension<HelmaStyle> {
   Widget rowValue(RowValue value, Color color, TextStyle textStyle) =>
       switch (value) {
         RowOpens() => Icon(Icons.chevron_right_rounded, size: 32, color: color),
-        RowLater() => Text('Later', style: textStyle.copyWith(color: color)),
+        RowLater() => Builder(
+          builder: (context) =>
+              Text(context.l10n.later, style: textStyle.copyWith(color: color)),
+        ),
         RowDetail(:final text) => Text(
           text,
           style: textStyle.copyWith(color: color),
         ),
-        RowChoice(:final label) => Row(
+        RowChoice(:final label, :final flag) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.chevron_left_rounded, size: 28, color: color),
+            if (flag != null) ...[languageFlag(flag), const SizedBox(width: 8)],
             Text(label, style: textStyle.copyWith(color: color)),
             Icon(Icons.chevron_right_rounded, size: 28, color: color),
           ],
         ),
       };
+
+  /// [language]'s flag, about text high, for its row in Settings.
+  Widget languageFlag(Language language) => Flag(language);
 
   /// A pad button in the look's style, e.g. Ⓨ.
   Widget buttonBadge(String button);
@@ -279,10 +288,12 @@ class RowDetail extends RowValue {
   final String text;
 }
 
-/// One of several, switched with left/right: ‹ [label] ›.
+/// One of several, switched with left/right: ‹ [label] ›, after [flag]'s
+/// flag if given.
 class RowChoice extends RowValue {
-  const RowChoice(this.label);
+  const RowChoice(this.label, {this.flag});
   final String label;
+  final Language? flag;
 }
 
 /// m:ss, e.g. 4:07.

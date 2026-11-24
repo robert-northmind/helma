@@ -11,14 +11,30 @@ import 'service_backend.dart';
 /// (the device), the fake elsewhere (the Mac). Tests override the provider.
 const _backendChoice = String.fromEnvironment('GPI_BACKEND');
 
+/// `--dart-define=GPI_SERVICE_URL=http://127.0.0.1:8766`: another address
+/// for the service, e.g. a dev server on the Mac when 8765 is taken.
+const _serviceUrl = String.fromEnvironment('GPI_SERVICE_URL');
+
 final playerBackendProvider = Provider<PlayerBackend>((ref) {
   final useService = _backendChoice.isEmpty
       ? Platform.isLinux
       : _backendChoice == 'service';
-  final backend = useService ? ServiceBackend() : FakeBackend();
+  final backend = useService
+      ? ServiceBackend(
+          base: _serviceUrl.isEmpty ? null : Uri.parse(_serviceUrl),
+        )
+      : FakeBackend(settingsFile: _fakeSettingsFile());
   ref.onDispose(backend.dispose);
   return backend;
 });
+
+/// Where the fake keeps the look and language between launches on the Mac
+/// (inside the app's container when sandboxed); null without a home.
+File? _fakeSettingsFile() {
+  final home = Platform.environment['HOME'];
+  if (home == null) return null;
+  return File('$home/Library/Application Support/gpi_player/settings.json');
+}
 
 /// Current playback, updated only when the backend reports a change.
 final playerStateProvider = NotifierProvider<PlayerStateNotifier, PlayerState>(

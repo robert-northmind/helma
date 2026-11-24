@@ -92,6 +92,16 @@ async def test_theme_is_stored(env):
     assert store.setting("theme") == "cassette"
 
 
+async def test_language_is_stored(env):
+    _, store, _, client, _, _ = env
+    assert await (await client.get("/api/language")).json() == {"language": "en"}
+    assert (await client.post("/api/language", json={"language": "sv"})).status == 200
+    assert store.setting("language") == "sv"
+    assert await (await client.get("/api/language")).json() == {"language": "sv"}
+    assert (await client.post("/api/language", json={"language": "fr"})).status == 400
+    assert store.setting("language") == "sv"
+
+
 async def test_theme_kept_in_look_file(tmp_path, aiohttp_client):
     store = Store(tmp_path / "gpi.db")
     look = tmp_path / "look.env"

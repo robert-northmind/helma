@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/input/hold_repeat.dart';
 import '../../../core/input/pad_listener.dart';
+import '../../../core/l10n/language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/scrolling_text.dart';
@@ -142,7 +143,7 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
       ),
     ),
     AsyncError() => Center(
-      child: Text('The songs could not be read', style: style.body),
+      child: Text(context.l10n.songsUnreadable, style: style.body),
     ),
     _ => const SizedBox.shrink(),
   };

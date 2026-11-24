@@ -11,9 +11,11 @@ import 'package:gpi_player/app.dart';
 import 'package:gpi_player/core/backend/backend_providers.dart';
 import 'package:gpi_player/core/backend/fake_backend.dart';
 import 'package:gpi_player/core/backend/models.dart';
+import 'package:gpi_player/core/l10n/language.dart';
 import 'package:gpi_player/core/router/app_router.dart';
 import 'package:gpi_player/core/theme/app_theme.dart';
 import 'package:gpi_player/features/splash/domain/app_ready_provider.dart';
+import 'package:gpi_player/l10n/app_localizations.dart';
 
 import '../support/fonts.dart';
 
@@ -58,16 +60,32 @@ class _LongNames extends FakeBackend {
   );
 }
 
+/// Nothing in the library, and no Wi-Fi.
+class _EmptyOffline extends FakeBackend {
+  _EmptyOffline() {
+    status.value = const DeviceStatus(
+      wifi: WifiState.disconnected,
+      bars: 0,
+      clockSet: true,
+    );
+  }
+
+  @override
+  Future<Library> library() async => const Library(items: []);
+}
+
 Future<GlobalKey> _start(
   WidgetTester tester,
   FakeBackend backend,
   Look look,
+  Language language,
 ) async {
   tester.view.physicalSize = const Size(640, 480);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await loadRealFonts();
   backend.themeName = look.id;
+  backend.languageCode = language.code;
   addTearDown(backend.dispose);
   final key = GlobalKey();
   await tester.pumpWidget(
@@ -103,31 +121,54 @@ Future<void> _press(WidgetTester tester, LogicalKeyboardKey k) async {
   await tester.pumpAndSettle();
 }
 
-/// Walks the main screens in each look and writes
-/// `build/screens/themes/<look>-<screen>.png`. Fails on any layout overflow.
-void main() {
-  for (final look in Look.values) {
-    testWidgets('${look.id}: every screen lays out', (tester) async {
-      final backend = FakeBackend();
-      final key = await _start(tester, backend, look);
+/// Checks the screen laid out in [look] and [language], and writes it to
+/// `build/screens/themes/<language>/<look>-<name>.png`.
+Future<void> _shot(
+  WidgetTester tester,
+  GlobalKey key,
+  Look look,
+  Language language,
+  String name,
+) async {
+  await tester.pumpAndSettle();
+  expect(tester.takeException(), isNull, reason: name);
+  // The look and language actually in use, not the fallbacks.
+  final context = find.byType(Scaffold).evaluate().last;
+  expect(HelmaStyle.of(context).look, look, reason: name);
+  expect(Localizations.localeOf(context), language.locale, reason: name);
+  final boundary =
+      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 1);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    final dir = Directory('build/screens/themes/${language.code}');
+    await dir.create(recursive: true);
+    await File('${dir.path}/${look.id}-$name.png')
+        .writeAsBytes(png!.buffer.asUint8List());
+    image.dispose();
+  });
+}
 
-      Future<void> shot(String name) async {
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: name);
-        // The look actually in use, not the fallback.
-        final context = find.byType(Scaffold).evaluate().last;
-        expect(HelmaStyle.of(context).look, look, reason: name);
-        final boundary =
-            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-        await tester.runAsync(() async {
-          final image = await boundary.toImage(pixelRatio: 1);
-          final png = await image.toByteData(format: ui.ImageByteFormat.png);
-          await Directory('build/screens/themes').create(recursive: true);
-          await File('build/screens/themes/${look.id}-$name.png')
-              .writeAsBytes(png!.buffer.asUint8List());
-          image.dispose();
-        });
-      }
+/// Walks the main screens in each look and language and writes
+/// `build/screens/themes/<language>/<look>-<screen>.png`. Fails on any
+/// layout overflow.
+void main() {
+  for (final language in Language.values) {
+    final l10n = lookupAppLocalizations(language.locale);
+    for (final look in Look.values) {
+      _walk(look, language, l10n);
+    }
+  }
+}
+
+void _walk(Look look, Language language, AppLocalizations l10n) {
+  final tag = '${language.code} ${look.id}';
+  {
+    testWidgets('$tag: every screen lays out', (tester) async {
+      final backend = FakeBackend();
+      final key = await _start(tester, backend, look, language);
+      Future<void> shot(String name) =>
+          _shot(tester, key, look, language, name);
 
       await shot('1-home');
       await _press(tester, LogicalKeyboardKey.enter); // Stories
@@ -155,17 +196,48 @@ void main() {
       await _press(tester, LogicalKeyboardKey.arrowRight); // Settings
       await shot('7-home-settings');
       await _press(tester, LogicalKeyboardKey.enter);
+      expect(find.text(l10n.settings), findsOneWidget);
       await _press(tester, LogicalKeyboardKey.arrowDown); // Theme
       await shot('8-settings');
-      await _press(tester, LogicalKeyboardKey.arrowUp);
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Language
+      expect(find.text(language.name), findsOneWidget);
+      await shot('8b-settings-language');
+      for (var i = 0; i < 4; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown); // scrolls
+      }
+      await shot('8c-settings-end');
+      for (var i = 0; i < 6; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowUp);
+      }
       await _press(tester, LogicalKeyboardKey.enter);
       await shot('9-manage-library');
       await _end(tester, backend);
     });
 
-    testWidgets('${look.id}: long names are cut, not spilled', (tester) async {
+    testWidgets('$tag: empty shelves and no Wi-Fi lay out', (tester) async {
+      final backend = _EmptyOffline();
+      final key = await _start(tester, backend, look, language);
+      Future<void> shot(String name) =>
+          _shot(tester, key, look, language, name);
+
+      await _press(tester, LogicalKeyboardKey.enter); // Stories
+      expect(find.text(l10n.noStoriesYet), findsOneWidget);
+      await shot('10-empty-stories');
+      await _press(tester, LogicalKeyboardKey.keyX);
+      expect(find.text(l10n.nothingPlayedYet), findsOneWidget);
+      await shot('11-nothing-played');
+      await _press(tester, LogicalKeyboardKey.space); // home
+      await _press(tester, LogicalKeyboardKey.arrowLeft); // Settings
+      await _press(tester, LogicalKeyboardKey.enter);
+      await _press(tester, LogicalKeyboardKey.enter); // Manage library
+      expect(find.text(l10n.connectWifi), findsOneWidget);
+      await shot('12-manage-library-offline');
+      await _end(tester, backend);
+    });
+
+    testWidgets('$tag: long names are cut, not spilled', (tester) async {
       final backend = _LongNames();
-      await _start(tester, backend, look);
+      await _start(tester, backend, look, language);
       Future<void> check(String where) async {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: where);

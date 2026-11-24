@@ -47,7 +47,16 @@ DEFAULTS = {
     "upload_token": "",  # set on first use (upload.py)
     "upload_code": "",
     "theme": "pocket",  # the UI's look; THEMES in api.py
+    "language": "en",  # the UI's and the upload page's; LANGUAGES below
 }
+
+LANGUAGES = ("en", "sv", "de")  # English, Swedish, German
+
+
+def current_language(store: "Store") -> str:
+    """The language setting, English when unknown."""
+    language = store.setting("language")
+    return language if language in LANGUAGES else LANGUAGES[0]
 
 
 @dataclass(frozen=True)

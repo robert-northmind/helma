@@ -5,15 +5,14 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/helma_style.dart';
 
 class HomeTile extends Equatable {
-  const HomeTile(this.label, this.kind, this.route);
-  final String label;
+  const HomeTile(this.kind, this.route);
 
-  /// Which icon the look draws.
+  /// Which icon the look draws, and the tile's name.
   final HomeTileKind kind;
   final String route;
 
   @override
-  List<Object?> get props => [label, kind, route];
+  List<Object?> get props => [kind, route];
 }
 
 class HomeUiState extends Equatable {
@@ -39,9 +38,9 @@ class HomeViewModel extends Notifier<HomeUiState> implements HomeActions {
   @override
   HomeUiState build() => const HomeUiState(
     tiles: [
-      HomeTile('Stories', HomeTileKind.stories, Routes.stories),
-      HomeTile('Music', HomeTileKind.music, Routes.music),
-      HomeTile('Settings', HomeTileKind.settings, Routes.settings),
+      HomeTile(HomeTileKind.stories, Routes.stories),
+      HomeTile(HomeTileKind.music, Routes.music),
+      HomeTile(HomeTileKind.settings, Routes.settings),
     ],
     selected: 0,
   );

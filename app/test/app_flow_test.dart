@@ -28,6 +28,10 @@ Future<void> _shot(WidgetTester tester, GlobalKey key, String name) async {
   });
 }
 
+/// A home tile or shelf heading; Pocket writes home labels in capitals.
+Finder _label(String text) =>
+    find.textContaining(RegExp('^$text\$', caseSensitive: false));
+
 Future<void> _press(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyEvent(key);
   await tester.pump(const Duration(milliseconds: 50)); // fake backend latency
@@ -116,9 +120,9 @@ void main() {
     expect(find.text('AC/DC & Friends #1?'), findsOneWidget);
     expect(find.text('9 songs'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.escape);
-    expect(find.text('Music'), findsOneWidget);
+    expect(_label('Music'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.escape);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(_label('Settings'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -180,9 +184,9 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump();
-    expect(find.text('Stories'), findsOneWidget);
-    expect(find.text('Music'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(_label('Stories'), findsOneWidget);
+    expect(_label('Music'), findsOneWidget);
+    expect(_label('Settings'), findsOneWidget);
     expect(
       backend.state.value.itemId,
       isNull,
@@ -192,7 +196,7 @@ void main() {
 
     // Stories: the series played last comes first, as one cover.
     await _press(tester, LogicalKeyboardKey.enter);
-    expect(find.text('Stories'), findsOneWidget);
+    expect(_label('Stories'), findsOneWidget);
     expect(find.text('Conni'), findsOneWidget);
     expect(find.text('4 stories'), findsOneWidget);
     await _shot(tester, key, '03-stories');
@@ -222,13 +226,13 @@ void main() {
 
     // B leaves the series; opened again it is back on the latest episode.
     await _press(tester, LogicalKeyboardKey.escape);
-    expect(find.text('Stories'), findsOneWidget);
+    expect(_label('Stories'), findsOneWidget);
     expect(find.text('4 stories'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.enter);
     expect(find.text('Folge 2: Conni lernt reiten'), findsOneWidget);
     // Home with nothing loaded: the stories.
     await _press(tester, LogicalKeyboardKey.home);
-    expect(find.text('Stories'), findsOneWidget);
+    expect(_label('Stories'), findsOneWidget);
     expect(find.text('4 stories'), findsOneWidget);
 
     // A story on its own, the last of the never played.
@@ -303,21 +307,21 @@ void main() {
     expect(find.text('Wi-Fi'), findsOneWidget);
     // Home: the shelf of what is loaded, a story.
     await _press(tester, LogicalKeyboardKey.home);
-    expect(find.text('Stories'), findsOneWidget);
+    expect(_label('Stories'), findsOneWidget);
     expect(find.text('The Brave Little Fox'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.escape);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(_label('Settings'), findsOneWidget);
 
     // X shows now playing from anywhere; B goes back there.
     await _press(tester, LogicalKeyboardKey.keyX);
     expect(find.text('Chapter 2'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.escape);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(_label('Settings'), findsOneWidget);
 
     // Music: its own shelf, with an artist as a series.
     await _press(tester, LogicalKeyboardKey.arrowLeft); // Settings → Music
     await _press(tester, LogicalKeyboardKey.enter);
-    expect(find.text('Music'), findsOneWidget);
+    expect(_label('Music'), findsOneWidget);
     expect(find.text('Lullabies'), findsOneWidget, reason: 'played before');
     await _press(tester, LogicalKeyboardKey.arrowLeft);
     expect(find.text('The Jelly Beans'), findsOneWidget);
@@ -355,7 +359,7 @@ void main() {
     expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
     // Home: now the music.
     await _press(tester, LogicalKeyboardKey.home);
-    expect(find.text('Music'), findsOneWidget);
+    expect(_label('Music'), findsOneWidget);
     expect(find.text('Morning Songs'), findsOneWidget);
 
     // The fox's page now shows where it will continue.
@@ -373,7 +377,7 @@ void main() {
     expect(backend.state.value.playing, isFalse);
     // Start: the home screen, from anywhere, playback unchanged.
     await _press(tester, LogicalKeyboardKey.space);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(_label('Settings'), findsOneWidget);
     expect(backend.state.value.itemId, 'fox');
     expect(backend.state.value.playing, isFalse);
     expect(tester.takeException(), isNull);
@@ -399,17 +403,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Stories'), findsOneWidget);
+    expect(_label('Stories'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump(); // GoRouter applies the new location on the next frame
     await tester.pump(const Duration(milliseconds: 100)); // mid-slide
     expect(find.text('Conni'), findsOneWidget);
-    expect(find.text('Music'), findsOneWidget, reason: 'home still under it');
+    expect(_label('Music'), findsOneWidget, reason: 'home still under it');
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Conni'), findsNothing);
-    expect(find.text('Stories'), findsOneWidget);
+    expect(_label('Stories'), findsOneWidget);
   });
 
   testWidgets('sleeping screen is black and keeps the screen below', (

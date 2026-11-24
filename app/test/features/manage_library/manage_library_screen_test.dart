@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gpi_player/l10n/app_localizations.dart';
 import 'package:gpi_player/core/backend/backend_providers.dart';
 import 'package:gpi_player/core/backend/fake_backend.dart';
 import 'package:gpi_player/core/backend/models.dart';
@@ -32,6 +33,7 @@ void main() {
         overrides: [playerBackendProvider.overrideWithValue(backend)],
         child: MaterialApp(
           theme: Look.pocket.style.materialTheme(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: const ManageLibraryScreen(),
         ),
       ),

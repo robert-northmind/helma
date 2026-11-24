@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
+import '../../l10n/language.dart';
 import '../../widgets/cover.dart';
 import '../../widgets/cut_text.dart';
+import '../../widgets/fit_text.dart';
+import '../../widgets/flag.dart';
 import '../../widgets/scrolling_text.dart';
 import '../art/common.dart';
 import '../art/pixel.dart';
@@ -105,7 +108,12 @@ class PocketStyle extends HelmaStyle {
           children: [
             for (final (i, (kind, label)) in tiles.indexed) ...[
               if (i > 0) const SizedBox(width: 34),
-              _HomeTile(kind: kind, label: label, selected: i == selected),
+              _HomeTile(
+                kind: kind,
+                label: label,
+                selected: i == selected,
+                all: [for (final (_, l) in tiles) l.toUpperCase()],
+              ),
             ],
           ],
         ),
@@ -162,6 +170,9 @@ class PocketStyle extends HelmaStyle {
   @override
   Widget shelf(ShelfView v) => Stack(
     children: [
+      Positioned(top: 30, left: 0, right: 0, height: 260, child: v.carousel),
+      // Over the flow: a series' pile reaches up to a long heading
+      // ("GESCHICHTEN", a series' name).
       Positioned(
         top: 8,
         left: 32,
@@ -178,7 +189,6 @@ class PocketStyle extends HelmaStyle {
           ],
         ),
       ),
-      Positioned(top: 30, left: 0, right: 0, height: 260, child: v.carousel),
       Positioned(
         top: 300,
         left: 24,
@@ -395,6 +405,16 @@ class PocketStyle extends HelmaStyle {
     ),
   );
 
+  /// Blocky, with a dark frame like the pixel art. The Union Jack's
+  /// diagonals need finer blocks to read.
+  @override
+  Widget languageFlag(Language language) => Flag(
+    language,
+    pixel: language == Language.english ? 1 : 2,
+    radius: 0,
+    border: const BorderSide(color: ink, width: 2),
+  );
+
   @override
   Widget buttonBadge(String button) => Container(
     color: butter,
@@ -421,10 +441,14 @@ class _HomeTile extends StatelessWidget {
     required this.kind,
     required this.label,
     required this.selected,
+    required this.all,
   });
   final HomeTileKind kind;
   final String label;
   final bool selected;
+
+  /// Every tile's label, so all get the same type.
+  final List<String> all;
 
   @override
   Widget build(BuildContext context) {
@@ -447,11 +471,24 @@ class _HomeTile extends StatelessWidget {
               cell: 4,
             ),
             const SizedBox(height: 18),
-            Text(
-              label,
-              style: PocketStyle._label.copyWith(
-                fontSize: 20,
-                color: selected ? PocketStyle.ink : PocketStyle.mist,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              // Sizes the pixel font stays crisp at, then the narrower
+              // pixel font ("EINSTELLUNGEN").
+              child: FitText(
+                // Capitals in either font.
+                label.toUpperCase(),
+                together: all,
+                styles: [
+                  PocketStyle._label.copyWith(fontSize: 20, color: fg),
+                  PocketStyle._label.copyWith(fontSize: 16, color: fg),
+                  TextStyle(
+                    fontFamily: PocketStyle._jersey,
+                    fontSize: 30,
+                    height: 0.8,
+                    color: fg,
+                  ),
+                ],
               ),
             ),
           ],

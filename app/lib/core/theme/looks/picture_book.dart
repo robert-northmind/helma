@@ -6,6 +6,7 @@ import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
 import '../../widgets/cover.dart';
 import '../../widgets/cut_text.dart';
+import '../../widgets/fit_text.dart';
 import '../../widgets/scrolling_text.dart';
 import '../art/common.dart';
 import '../art/shapes.dart';
@@ -131,6 +132,7 @@ class PictureBookStyle extends HelmaStyle {
                 label: label,
                 selected: i == selected,
                 index: i,
+                all: [for (final (_, l) in tiles) l],
               ),
             ],
           ],
@@ -484,7 +486,11 @@ class _HomeTile extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.index,
+    required this.all,
   });
+
+  /// Every tile's label, so all get the same type.
+  final List<String> all;
   final HomeTileKind kind;
   final String label;
   final bool selected;
@@ -538,12 +544,21 @@ class _HomeTile extends StatelessWidget {
                     : PictureBookStyle.paper,
               ),
               const SizedBox(height: 12),
-              Text(
-                label,
-                style: PictureBookStyle.g(
-                  26,
-                  800,
-                  selected ? PictureBookStyle.paper : PictureBookStyle.ink,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: FitText(
+                  label,
+                  together: all,
+                  styles: [
+                    for (final size in const [26.0, 22.0, 20.0])
+                      PictureBookStyle.g(
+                        size,
+                        800,
+                        selected
+                            ? PictureBookStyle.paper
+                            : PictureBookStyle.ink,
+                      ),
+                  ],
                 ),
               ),
             ],

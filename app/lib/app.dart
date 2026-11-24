@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/backend/backend_providers.dart';
+import 'core/l10n/language.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/status_bar.dart';
 import 'features/splash/domain/app_ready_provider.dart';
+import 'l10n/app_localizations.dart';
 
 /// Root widget; expects a `ProviderScope` above it.
 class GpiApp extends ConsumerWidget {
@@ -16,6 +18,10 @@ class GpiApp extends ConsumerWidget {
     title: 'Helma',
     debugShowCheckedModeBanner: false,
     theme: ref.watch(materialThemeProvider),
+    // The language picked under Settings, not the system's.
+    locale: ref.watch(currentLanguageProvider).locale,
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     // Looks switch at once: nothing to blend between them.
     themeAnimationStyle: AnimationStyle.noAnimation,
     // Lay out at the panel's 640×480 and scale to the window, so the Mac

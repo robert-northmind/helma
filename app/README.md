@@ -48,7 +48,13 @@ The player is called Helma and comes in three looks, picked under Settings → T
 
 In code, a `Look` (`lib/core/theme/look.dart`) names one and gives its `HelmaStyle` (`lib/core/theme/looks/`). Screens keep state, wording and navigation and hand the style plain data (`ShelfView`, `NowPlayingView` with a `Progress` listenable, `RowValue`); the style lays out and draws the 640×452 below the status bar. `lookProvider` loads the choice from the device service (`GET`/`POST /api/theme`, a missing or unknown one gives Pocket) while the splash shows, and saves changes one write at a time. Fonts are bundled in `assets/fonts/` (SIL Open Font License), so nothing loads from the network. Pocket's book, note and cog come from HackerNoon's Pixel Icon Library (CC BY 4.0, credited in `assets/icons/CREDITS.md`). Small animations (cursor, blinking label, reels) step a few times a second rather than every frame, and stop while the screen sleeps.
 
-`flutter test test/tools/theme_screens_test.dart` walks the main screens in every look, also with very long names, fails on any overflow, and writes `build/screens/themes/<look>-<screen>.png`.
+`flutter test test/tools/theme_screens_test.dart` walks the main screens in every look and language, also with very long names, empty shelves and no Wi-Fi, fails on any overflow, and writes `build/screens/themes/<language>/<look>-<screen>.png`.
+
+## Languages
+
+The UI speaks English, Swedish or German, picked under Settings → Language (left/right, or A, switches at once). The row shows each language by its own name (English, Svenska, Deutsch) with its flag, drawn in code (`lib/core/widgets/flag.dart`) since the device has no emoji font; Pocket draws it in blocks. A fresh device starts in English.
+
+Strings live in `lib/l10n/app_<code>.arb` (gen-l10n; `flutter gen-l10n` or any build regenerates `app_localizations*.dart`). Widgets read them with `context.l10n`. `languageProvider` loads the choice from the device service (`GET`/`POST /api/language`, a missing or unknown one gives English) while the splash shows and saves changes like the look does (`lib/core/settings/stored_choice.dart`). The upload site follows the same setting. Labels whose length depends on the language, such as the home tiles, use `FitText`: one line, in the first of the look's sizes or narrower fonts that fits every tile.
 
 ## Controls
 
@@ -77,6 +83,8 @@ flutter create --empty --platforms=macos --project-name gpi_player .   # keeps e
 flutter run -d macos
 ```
 
+The fake backend keeps the look and language between launches in `~/Library/Application Support/gpi_player/settings.json` (inside the app's sandbox container). To use the real API from `service/tests/dev_server.py`, add `com.apple.security.network.client` to `macos/Runner/DebugProfile.entitlements` (the sandbox blocks outgoing connections otherwise) and run with `--dart-define=GPI_BACKEND=service`.
+
 ## Splash picture
 
 `assets/splash/<look>.png`, one per look (its backdrop and Helma wordmark, from `SplashArt`), is shown by the splash screen and, on the device, drawn from the initramfs during boot (see `system/initramfs/`). Both show the last chosen look: the service keeps it in `/var/lib/gpi/look.env` (`GPI_LOOK=<look>`), which `gpi-ui.service` passes to the app as an environment variable and the initramfs reads straight from the data partition. Without it (a fresh device, or on the Mac) the splash is Pocket's. After changing `SplashArt` or adding a look, regenerate the pictures with `GPI_WRITE_SPLASH=1 flutter test test/tools/render_splash_test.dart` and re-run `scripts/setup_device.sh` on the Pi (inside `sudo gpi-maint`, see the script's header).
@@ -96,4 +104,4 @@ export PUB_CACHE=~/.cache/gpi-flutterpi-pub-cache
 $PUB_CACHE/bin/flutterpi_tool build --arch=arm64 --debug
 ```
 
-Release: `scripts/build_release.sh app` from the repo root (extra flags are passed to the build, e.g. `--dart-define=GPI_FRAME_LOG=true` to log frame times). Copy `build/flutter-pi/aarch64-generic/` to the Pi and run `./flutter-pi [--release] <bundle dir>`. On Linux the app uses the device service (`service/`) by default, including for gamepad input; `--dart-define=GPI_BACKEND=fake|service` overrides that.
+Release: `scripts/build_release.sh app` from the repo root (extra flags are passed to the build, e.g. `--dart-define=GPI_FRAME_LOG=true` to log frame times). Copy `build/flutter-pi/aarch64-generic/` to the Pi and run `./flutter-pi [--release] <bundle dir>`. On Linux the app uses the device service (`service/`) by default, including for gamepad input; `--dart-define=GPI_BACKEND=fake|service` overrides that, and `--dart-define=GPI_SERVICE_URL=http://127.0.0.1:8766` points it at a service on another port.

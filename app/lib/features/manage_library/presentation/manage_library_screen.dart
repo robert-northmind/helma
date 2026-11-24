@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/backend/models.dart';
 import '../../../core/input/pad_listener.dart';
+import '../../../core/l10n/language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/button_hint.dart';
@@ -48,17 +49,17 @@ class ManageLibraryScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Manage library', style: style.screenTitle),
+              Text(context.l10n.manageLibrary, style: style.screenTitle),
               Expanded(
                 child: switch (info) {
-                  null when state.failed => const _Message(
+                  null when state.failed => _Message(
                     Icons.error_outline_rounded,
-                    'Something went wrong. Try again in a moment.',
+                    context.l10n.somethingWentWrong,
                   ),
                   null => const SizedBox(),
-                  UploadInfo(url: null) => const _Message(
+                  UploadInfo(url: null) => _Message(
                     Icons.wifi_off_rounded,
-                    'Connect the GPi to Wi-Fi to manage the library',
+                    context.l10n.connectWifi,
                   ),
                   _ => _HowTo(info: info),
                 },
@@ -66,11 +67,11 @@ class ManageLibraryScreen extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  if (info?.url != null) ...const [
-                    ButtonHint(button: 'Y', label: 'New code'),
-                    SizedBox(width: 24),
+                  if (info?.url != null) ...[
+                    ButtonHint(button: 'Y', label: context.l10n.newCode),
+                    const SizedBox(width: 24),
                   ],
-                  const ButtonHint(button: 'B', label: 'Back'),
+                  ButtonHint(button: 'B', label: context.l10n.back),
                 ],
               ),
             ],
@@ -88,6 +89,10 @@ class _HowTo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = HelmaStyle.of(context);
+    final l10n = context.l10n;
+    // The address in bold, wherever the language puts it.
+    const mark = '\u0000';
+    final [before, after] = l10n.orOpenOnComputer(mark).split(mark);
     return Row(
       children: [
         ClipRRect(
@@ -100,12 +105,12 @@ class _HowTo extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Scan with a phone', style: style.title),
+              Text(l10n.scanWithPhone, style: style.title),
               const SizedBox(height: 10),
               Text.rich(
                 TextSpan(
                   children: [
-                    const TextSpan(text: 'or open '),
+                    TextSpan(text: before),
                     TextSpan(
                       text: info.address,
                       style: TextStyle(
@@ -113,14 +118,14 @@ class _HowTo extends StatelessWidget {
                         color: style.text,
                       ),
                     ),
-                    const TextSpan(text: ' on a computer'),
+                    TextSpan(text: after),
                   ],
                 ),
                 style: style.body,
               ),
               const SizedBox(height: 12),
               Text(
-                'Code: ${info.code}',
+                l10n.code(info.code),
                 style: style.title.copyWith(
                   fontSize: 40,
                   fontWeight: FontWeight.w800,
@@ -129,11 +134,7 @@ class _HowTo extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
-                'The phone or computer must be on the same Wi-Fi as the GPi. '
-                'There you add, rename, move and delete stories and music.',
-                style: style.body,
-              ),
+              Text(l10n.sameWifiNote, style: style.body),
             ],
           ),
         ),

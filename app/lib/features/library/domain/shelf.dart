@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/backend/models.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// One cover on a shelf: an item, or a series that opens to its episodes.
 sealed class ShelfEntry extends Equatable {
@@ -194,17 +195,15 @@ DateTime? _played(LibraryItem item, String? loadedId) =>
 
 int _or(int a, int b) => a != 0 ? a : b;
 
-/// "1 song", "3 songs".
-String countOf(int n, String one, String many) => '$n ${n == 1 ? one : many}';
-
-/// What an item holds: songs, or a story's chapters.
-String tracksOf(LibraryItem item) => switch (item.kind) {
-  ItemKind.album => countOf(item.trackCount, 'song', 'songs'),
-  ItemKind.audiobook => countOf(item.trackCount, 'chapter', 'chapters'),
+/// What an item holds: songs, or a story's chapters ("3 songs").
+String tracksOf(LibraryItem item, AppLocalizations l10n) => switch (item.kind) {
+  ItemKind.album => l10n.songCount(item.trackCount),
+  ItemKind.audiobook => l10n.chapterCount(item.trackCount),
 };
 
-/// What a series holds: albums, or stories.
-String episodesLabel(SeriesEntry series) => switch (series.kind) {
-  ItemKind.album => countOf(series.episodes.length, 'album', 'albums'),
-  ItemKind.audiobook => countOf(series.episodes.length, 'story', 'stories'),
-};
+/// What a series holds: albums, or stories ("4 stories").
+String episodesLabel(SeriesEntry series, AppLocalizations l10n) =>
+    switch (series.kind) {
+      ItemKind.album => l10n.albumCount(series.episodes.length),
+      ItemKind.audiobook => l10n.storyCount(series.episodes.length),
+    };

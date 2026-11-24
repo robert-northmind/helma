@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
@@ -21,11 +23,46 @@ class _Resume {
 /// In-memory backend for the Mac. Keeps resume positions and the time of
 /// the last play per item, starts
 /// paused with nothing loaded (never autoplays), and only uses a timer for
-/// the end of the current track.
+/// the end of the current track. With [settingsFile], the look and the
+/// language are kept there across launches, as the service keeps them on
+/// the device.
 class FakeBackend implements PlayerBackend {
-  FakeBackend({this.latency = const Duration(milliseconds: 30)});
+  FakeBackend({
+    this.latency = const Duration(milliseconds: 30),
+    this.settingsFile,
+  }) {
+    _readSettings();
+  }
 
   final Duration latency;
+
+  /// JSON `{"theme": id, "language": code}`; null: in memory only.
+  final File? settingsFile;
+
+  void _readSettings() {
+    try {
+      if (settingsFile?.existsSync() != true) return;
+      final j = jsonDecode(settingsFile!.readAsStringSync());
+      if (j is! Map<String, Object?>) return;
+      themeName = j['theme'] as String?;
+      languageCode = j['language'] as String?;
+    } on Object catch (e) {
+      debugPrint('fake settings: $e');
+    }
+  }
+
+  Future<void> _writeSettings() async {
+    final file = settingsFile;
+    if (file == null) return;
+    try {
+      await file.parent.create(recursive: true);
+      await file.writeAsString(
+        jsonEncode({'theme': themeName, 'language': languageCode}),
+      );
+    } on Object catch (e) {
+      debugPrint('fake settings: not saved: $e');
+    }
+  }
 
   /// Stories: two series and two on their own. Music: one artist with two
   /// albums and four on their own. Two were played before, so the shelves
@@ -193,6 +230,23 @@ class FakeBackend implements PlayerBackend {
   Future<void> setTheme(String name) async {
     await Future<void>.delayed(latency);
     themeName = name;
+    await _writeSettings();
+  }
+
+  /// The stored language's code; null: none stored yet.
+  String? languageCode;
+
+  @override
+  Future<String?> language() async {
+    await Future<void>.delayed(latency);
+    return languageCode;
+  }
+
+  @override
+  Future<void> setLanguage(String code) async {
+    await Future<void>.delayed(latency);
+    languageCode = code;
+    await _writeSettings();
   }
 
   @override
