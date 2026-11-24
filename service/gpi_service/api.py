@@ -18,7 +18,8 @@ HTTP
                             code; POST /api/upload/open {"open": bool}: the
                             screen opened/closed (see upload.py)
     GET /api/theme          {theme}: the UI's look, one of THEMES;
-                            POST /api/theme {"theme": name} sets it
+                            POST /api/theme {"theme": name} sets it (and
+                            the look file, see write_look_file)
 WebSocket /api/ws (JSON messages)
     service -> UI  {"type": "state", itemId, trackIndex, trackCount,
                     trackTitle, position, duration, playing}   on change
@@ -42,6 +43,7 @@ WebSocket /api/ws (JSON messages)
 import asyncio
 import json
 import logging
+import os
 import re
 from pathlib import Path
 
@@ -58,6 +60,7 @@ log = logging.getLogger(__name__)
 
 PLAYER = web.AppKey("player", Player)
 STORE = web.AppKey("store", Store)
+LOOK_FILE = web.AppKey("look_file", Path | None)
 COVERS = web.AppKey("covers", Path)
 SOCKETS = web.AppKey("sockets", set)
 SCREEN = web.AppKey("screen", Screen)
@@ -76,9 +79,14 @@ def make_app(
     status: Status | None = None,
     uploads: Uploads | None = None,
     library_dir: Path | None = None,
+    look_file: Path | None = None,
 ) -> web.Application:
-    """library_dir: for series' own covers (none without it)."""
+    """library_dir: for series' own covers (none without it). look_file:
+    kept in step with the theme setting (see write_look_file)."""
     app = web.Application()
+    app[LOOK_FILE] = look_file
+    if look_file is not None:
+        write_look_file(look_file, _current_theme(store))
     app[LIBRARY] = library_dir or Path("/nonexistent")
     if uploads is not None:
         app[UPLOADS] = uploads
@@ -182,9 +190,35 @@ async def _series_cover(request: web.Request) -> web.StreamResponse:
 THEMES = ("pocket", "book", "cassette")
 
 
+def _current_theme(store: Store) -> str:
+    theme = store.setting("theme")
+    return theme if theme in THEMES else THEMES[0]
+
+
+def write_look_file(path: Path, theme: str):
+    """`GPI_LOOK=<theme>`: read before the service runs, by the boot splash
+    (initramfs, straight from the data partition) and by the UI's unit
+    (EnvironmentFile), so both show the last look's splash. Replaced
+    atomically and only when it changes."""
+    text = f"GPI_LOOK={theme}\n"
+    try:
+        if path.read_text() == text:
+            return
+    except OSError:
+        pass
+    try:
+        tmp = path.with_name(path.name + ".new")
+        with open(tmp, "w") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except OSError as err:
+        log.warning("look file %s: %s", path, err)
+
+
 async def _theme(request: web.Request) -> web.Response:
-    theme = request.app[STORE].setting("theme")
-    return web.json_response({"theme": theme if theme in THEMES else THEMES[0]})
+    return web.json_response({"theme": _current_theme(request.app[STORE])})
 
 
 async def _set_theme(request: web.Request) -> web.Response:
@@ -193,6 +227,8 @@ async def _set_theme(request: web.Request) -> web.Response:
     if theme not in THEMES:
         raise web.HTTPBadRequest(text=f"theme must be one of {', '.join(THEMES)}")
     request.app[STORE].set_setting("theme", theme)
+    if request.app[LOOK_FILE] is not None:
+        write_look_file(request.app[LOOK_FILE], theme)
     return web.json_response({"theme": theme})
 
 

@@ -1,26 +1,28 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/art/pixel.dart';
-import '../../../../core/theme/looks/pocket.dart';
+import '../../../../core/theme/look.dart';
 
-/// The splash picture: the Helma logo in pixel letters. Rendered once into
-/// assets/splash.png by test/tools/render_splash_test.dart; the boot splash
-/// (initramfs) and the splash screen both show that PNG, so the handover is
-/// invisible. It is one picture for every look: the theme is only known
-/// once the service answers.
+/// The splash picture of a [look]: its backdrop with its Helma wordmark.
+/// Rendered once per look into `assets/splash/<id>.png` by
+/// test/tools/render_splash_test.dart; the boot splash (initramfs) and the
+/// splash screen both show the PNG of the last look, so the handover is
+/// invisible.
 class SplashArt extends StatelessWidget {
-  const SplashArt({super.key});
+  const SplashArt(this.look, {super.key});
+  final Look look;
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
-    color: PocketStyle.ink,
-    child: Center(
-      child: PixelWord(
-        'HELMA',
-        color: PocketStyle.butter,
-        shadow: PocketStyle.grape,
-        cell: 12,
+  Widget build(BuildContext context) {
+    final style = look.style;
+    return Material(
+      color: style.background,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          style.backdrop(),
+          Center(child: style.logo(height: look == Look.pocket ? 96 : 130)),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }

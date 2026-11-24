@@ -108,7 +108,7 @@ done
 
 echo "== user"
 id gpi >/dev/null 2>&1 || useradd --system --home-dir /var/lib/gpi --shell /usr/sbin/nologin gpi
-usermod -a -G audio,input,video,render gpi
+usermod -a -G audio,input,video,render,gpio gpi   # gpio: power switch fallback (switch.py)
 usermod -a -G gpi "$admin"   # copy music into /var/lib/gpi/library
 
 echo "== data partition and its bind mounts"
@@ -166,13 +166,14 @@ if ! grep -q 'logo.nologo' "$cmdline"; then
 fi
 
 echo "== boot splash (initramfs)"
-# The display driver and app/assets/splash.png go into the initramfs, so the
-# panel shows the splash seconds before the app starts. The first run keeps
+# The display driver and app/assets/splash/*.png go into the initramfs, so
+# the panel shows the last look's splash seconds before the app starts. The first run keeps
 # the original initramfs as initramfs8.before-gpi on the boot partition: to
 # undo from another computer, copy it back over initramfs8 (and delete
 # `overlayroot=...` from cmdline.txt, which needs the new initramfs).
-install -d /etc/gpi
-install -m 644 "$here/app/assets/splash.png" /etc/gpi/splash.png
+install -d /etc/gpi/splash
+rm -f /etc/gpi/splash.png   # before the splash per look
+install -m 644 "$here"/app/assets/splash/*.png /etc/gpi/splash/
 install -m 755 "$here/system/initramfs/hooks/gpi-splash" /etc/initramfs-tools/hooks/
 install -m 755 "$here/system/initramfs/scripts/init-top/gpi-splash" /etc/initramfs-tools/scripts/init-top/
 [ -f /boot/firmware/initramfs8.before-gpi ] || cp /boot/firmware/initramfs8 /boot/firmware/initramfs8.before-gpi

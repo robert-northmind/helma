@@ -79,7 +79,7 @@ flutter run -d macos
 
 ## Splash picture
 
-`assets/splash.png` (the Helma logo in pixel letters, the same for every look, since the look is only known once the service answers) is shown by the splash screen and, on the device, drawn from the initramfs during boot (see `system/initramfs/`). After changing `SplashArt`, regenerate it with `GPI_WRITE_SPLASH=1 flutter test test/tools/render_splash_test.dart` and re-run `scripts/setup_device.sh` on the Pi (inside `sudo gpi-maint`, see the script's header).
+`assets/splash/<look>.png`, one per look (its backdrop and Helma wordmark, from `SplashArt`), is shown by the splash screen and, on the device, drawn from the initramfs during boot (see `system/initramfs/`). Both show the last chosen look: the service keeps it in `/var/lib/gpi/look.env` (`GPI_LOOK=<look>`), which `gpi-ui.service` passes to the app as an environment variable and the initramfs reads straight from the data partition. Without it (a fresh device, or on the Mac) the splash is Pocket's. After changing `SplashArt` or adding a look, regenerate the pictures with `GPI_WRITE_SPLASH=1 flutter test test/tools/render_splash_test.dart` and re-run `scripts/setup_device.sh` on the Pi (inside `sudo gpi-maint`, see the script's header).
 
 ## Test
 

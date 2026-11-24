@@ -99,13 +99,13 @@ class PictureBookStyle extends HelmaStyle {
             ),
             // Perched on the H and on the l.
             const Positioned(
-              left: 10,
-              top: 26,
+              left: 3,
+              top: -12,
               child: Bird(body: lingonberry, scale: 1.15),
             ),
             const Positioned(
-              left: 176,
-              top: 24,
+              left: 123,
+              top: -10,
               child: Bird(body: cloudberry, scale: 0.82),
             ),
           ],

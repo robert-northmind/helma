@@ -23,7 +23,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/splash.png
+    - assets/splash/
   # Theme fonts (SIL Open Font License, see assets/fonts/OFL-*.txt).
   fonts:
     - family: Silkscreen

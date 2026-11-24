@@ -9,7 +9,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import library, pad
+from . import library, pad, switch
 from .api import broadcast, make_app
 from .player import Player
 from .screen import Screen
@@ -55,7 +55,7 @@ async def serve(args):
             await player.forget_missing()
 
     uploads = Uploads(store, data / "library", covers, rescan)
-    app = make_app(player, store, covers, screen, status, uploads, data / "library")
+    app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env")
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", args.port).start()
@@ -77,6 +77,7 @@ async def serve(args):
     tasks = [
         asyncio.create_task(start_playback()),
         asyncio.create_task(status.run(lambda: screen.on)),
+        asyncio.create_task(switch.watch()),
     ]
     if args.pad:
 

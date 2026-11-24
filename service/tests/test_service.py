@@ -92,6 +92,19 @@ async def test_theme_is_stored(env):
     assert store.setting("theme") == "cassette"
 
 
+async def test_theme_kept_in_look_file(tmp_path, aiohttp_client):
+    store = Store(tmp_path / "gpi.db")
+    look = tmp_path / "look.env"
+    app = make_app(Player(FakeMPD({}), store, lambda m: None), store, tmp_path, look_file=look)
+    assert look.read_text() == "GPI_LOOK=pocket\n"  # written at start
+    client = await aiohttp_client(app)
+    assert (await client.post("/api/theme", json={"theme": "book"})).status == 200
+    assert look.read_text() == "GPI_LOOK=book\n"
+    assert (await client.post("/api/theme", json={"theme": "neon"})).status == 400
+    assert look.read_text() == "GPI_LOOK=book\n"
+    store.close()
+
+
 async def test_starts_idle_with_volume_cap(env):
     mpd, _, player, client, _, _ = env
     assert mpd.state == "stop" and mpd.volume == 70

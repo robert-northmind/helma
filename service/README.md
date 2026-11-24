@@ -38,10 +38,11 @@ The page listens on all interfaces, port 8080, and serves nothing without the to
 - `/api/library` includes each item's resume point (track, track title, position).
 - Never autoplays. At start the last played item is cued: reported as paused at its resume point while MPD stays empty, until the UI sends play or toggle.
 - Resume position (track and time) per item, saved on pause, track change, item change, every 15 s while playing and on stop. Finishing an item rewinds it to the start; a playback error (e.g. the sound card failing to open) keeps the resume point. If MPD is already gone at shutdown, the position is extrapolated from its last status.
-- The UI's look is the `theme` setting (`pocket`, `book` or `cassette`; default `pocket`), read and set over `GET`/`POST /api/theme`.
+- The UI's look is the `theme` setting (`pocket`, `book` or `cassette`; default `pocket`), read and set over `GET`/`POST /api/theme`. It is also kept in `<data>/look.env` (`GPI_LOOK=<theme>`), which the boot splash and the UI's unit read before the service runs.
 - Software volume is capped by the `volume_cap` setting (default 70); the hardware wheel turns down from there.
 - Screen sleep: after `screen_sleep_s` seconds without a press (setting, default 120, 0 = never) the UI is told `{"type": "screen", "on": false}` and draws black; music keeps playing. The first press while asleep only wakes the screen and isn't sent as a button.
 - Status bar: every 10 s while the screen is on (and when it wakes), Wi-Fi state and signal bars from NetworkManager, and whether the clock has synced this boot, sent as `{"type": "status", ...}` on change. Without a clock battery the time is only right after an NTP sync, so the UI hides it until then.
+- Power switch fallback: some pictures on the display (the Manage library QR code) make the switch line (GPIO26) flicker so fast while the switch is off that the kernel's power key never fires, and the case cuts power only after its own timeout. The service reads the pin's level through `/dev/gpiomem` (the `gpio` group) and powers off once it has read off for a second ([`switch.py`](gpi_service/switch.py)).
 - Gamepad presses and releases go to the UI as `{"type": "button", "pressed": …}` messages over the WebSocket, so the UI can tell taps from holds. `seek` moves within the current track.
 
 ## Run on the Pi

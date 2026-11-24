@@ -37,6 +37,8 @@
 !app/test/**/*.dart
 !app/assets/
 !app/assets/*.png
+!app/assets/splash/
+!app/assets/splash/*.png
 # The looks' fonts and icon credits, with their licences.
 !app/assets/fonts/*.ttf
 !app/assets/fonts/OFL-*.txt

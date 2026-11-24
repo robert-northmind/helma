@@ -172,7 +172,10 @@ void main() {
         ),
       ),
     );
-    expect(find.image(const AssetImage('assets/splash.png')), findsOneWidget);
+    expect(
+      find.image(const AssetImage('assets/splash/pocket.png')),
+      findsOneWidget,
+    );
     await _shot(tester, key, '01-splash');
 
     await tester.pump(const Duration(milliseconds: 200));

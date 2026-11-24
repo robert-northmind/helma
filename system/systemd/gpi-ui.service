@@ -7,7 +7,7 @@ DefaultDependencies=no
 Wants=dev-dri-card0.device
 After=dev-dri-card0.device systemd-remount-fs.service systemd-udevd.service
 # Ordered after (and so stopped before) the mounts holding these paths.
-RequiresMountsFor=/opt/gpi
+RequiresMountsFor=/opt/gpi /var/lib/gpi
 Conflicts=getty@tty1.service shutdown.target
 Before=shutdown.target
 
@@ -15,6 +15,8 @@ Before=shutdown.target
 User=gpi
 Nice=-5
 WorkingDirectory=/opt/gpi/current/ui
+# GPI_LOOK, the last look (kept by the service): picks the splash picture.
+EnvironmentFile=-/var/lib/gpi/look.env
 ExecStart=/opt/gpi/current/ui/flutter-pi --release /opt/gpi/current/ui
 Restart=always
 RestartSec=1

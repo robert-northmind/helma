@@ -35,7 +35,7 @@ What made the difference:
 
 The panel only lights up when the `vc4` GPU driver binds; from root that happened at about 14 s. Pi OS already boots through an initramfs (`auto_initramfs=1`), so [`system/initramfs/`](../../system/initramfs/) adds `vc4` and `panel-simple` to it, and an `init-top` script draws the splash picture straight into the framebuffer (`/dev/fb0`, 16 bpp) in the background. It never blocks or fails the boot; the original initramfs is kept as `initramfs8.before-gpi` on the boot partition (copy it back over `initramfs8` to undo).
 
-The picture is the app's [`assets/splash.png`](../../app/assets/splash.png) (rendered from the `SplashArt` widget by `test/tools/render_splash_test.dart`), and the Flutter splash screen shows the same PNG, so the handover looks the same.
+The picture is the app's `assets/splash.png` (now one per look in [`assets/splash/`](../../app/assets/splash/)) (rendered from the `SplashArt` widget by `test/tools/render_splash_test.dart`), and the Flutter splash screen shows the same PNG, so the handover looks the same.
 
 | From switch-on (observed) / kernel start (log) | Before | Now |
 |---|---|---|

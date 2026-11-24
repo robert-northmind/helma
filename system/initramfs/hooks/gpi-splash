@@ -1,29 +1,35 @@
 #!/bin/sh
-# initramfs-tools hook: adds the display driver and the boot splash picture
-# (from /etc/gpi/splash.png, the app's assets/splash.png) as raw 640x480
-# framebuffer images in 16 and 32 bits per pixel.
+# initramfs-tools hook: adds the display driver, the boot splash pictures
+# (from /etc/gpi/splash/<look>.png, the app's assets/splash/) as raw 640x480
+# framebuffer images in 16 and 32 bits per pixel, and debugfs with the data
+# partition's device, so the boot can read which look was last chosen.
 PREREQ=""
 prereqs() { echo "$PREREQ"; }
 case "$1" in prereqs) prereqs; exit 0 ;; esac
 . /usr/share/initramfs-tools/hook-functions
 
-[ -f /etc/gpi/splash.png ] || exit 0
+ls /etc/gpi/splash/*.png >/dev/null 2>&1 || exit 0
 manual_add_modules vc4 panel-simple
 mkdir -p "$DESTDIR/gpi"
-python3 - "$DESTDIR/gpi" <<'PY'
+copy_exec /usr/sbin/debugfs
+blkid -L gpidata > "$DESTDIR/gpi/data-dev" || rm -f "$DESTDIR/gpi/data-dev"
+python3 - "$DESTDIR/gpi" /etc/gpi/splash/*.png <<'PY'
+import os
 import sys
 from PIL import Image
 
 out = sys.argv[1]
-img = Image.open("/etc/gpi/splash.png").convert("RGB").resize((640, 480))
-with open(f"{out}/splash-32.raw", "wb") as f:  # XRGB8888, little-endian
-    f.write(img.convert("RGBA").tobytes("raw", "BGRA"))
-rgb = img.tobytes()
-px = bytearray(640 * 480 * 2)  # RGB565, little-endian
-for i in range(640 * 480):
-    r, g, b = rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2]
-    v = (r >> 3) << 11 | (g >> 2) << 5 | b >> 3
-    px[2 * i], px[2 * i + 1] = v & 0xFF, v >> 8
-with open(f"{out}/splash-16.raw", "wb") as f:
-    f.write(px)
+for src in sys.argv[2:]:
+    look = os.path.splitext(os.path.basename(src))[0]
+    img = Image.open(src).convert("RGB").resize((640, 480))
+    with open(f"{out}/splash-{look}-32.raw", "wb") as f:  # XRGB8888, little-endian
+        f.write(img.convert("RGBA").tobytes("raw", "BGRA"))
+    rgb = img.tobytes()
+    px = bytearray(640 * 480 * 2)  # RGB565, little-endian
+    for i in range(640 * 480):
+        r, g, b = rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2]
+        v = (r >> 3) << 11 | (g >> 2) << 5 | b >> 3
+        px[2 * i], px[2 * i + 1] = v & 0xFF, v >> 8
+    with open(f"{out}/splash-{look}-16.raw", "wb") as f:
+        f.write(px)
 PY
