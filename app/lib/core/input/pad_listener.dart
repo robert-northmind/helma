@@ -78,7 +78,9 @@ class _PadListenerState extends ConsumerState<PadListener> {
 
   @override
   Widget build(BuildContext context) => Focus(
-    autofocus: true,
+    // Only the screen on top: a covered screen built anew must not take
+    // the keyboard from it.
+    autofocus: ModalRoute.isCurrentOf(context) ?? true,
     onKeyEvent: (node, event) {
       // The pad has no auto-repeat; ignore the Mac keyboard's.
       final action = _keys[event.logicalKey];

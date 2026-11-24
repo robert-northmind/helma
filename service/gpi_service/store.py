@@ -46,6 +46,7 @@ DEFAULTS = {
     "screen_sleep_s": "120",  # 0: never
     "upload_token": "",  # set on first use (upload.py)
     "upload_code": "",
+    "theme": "pocket",  # the UI's look; THEMES in api.py
 }
 
 

@@ -180,6 +180,21 @@ class FakeBackend implements PlayerBackend {
   @override
   Future<void> setUploadOpen(bool open) async => uploadOpen = open;
 
+  /// The stored look's id; null: none stored yet.
+  String? themeName;
+
+  @override
+  Future<String?> theme() async {
+    await Future<void>.delayed(latency);
+    return themeName;
+  }
+
+  @override
+  Future<void> setTheme(String name) async {
+    await Future<void>.delayed(latency);
+    themeName = name;
+  }
+
   @override
   Future<Library> library() async {
     await Future<void>.delayed(latency);
@@ -278,9 +293,14 @@ class FakeBackend implements PlayerBackend {
     );
   }
 
+  /// The title of [itemId]'s [track] as played; tests can make it longer.
+  @protected
+  String trackTitle(String itemId, int track, String title) => title;
+
   void _load(String itemId, int track, Duration pos, {required bool playing}) {
     final item = _items.firstWhere((i) => i.item.id == itemId);
-    final (title, duration) = item.tracks[track];
+    final (fakeTitle, duration) = item.tracks[track];
+    final title = trackTitle(itemId, track, fakeTitle);
     _state.value = PlayerState(
       itemId: itemId,
       trackIndex: track,

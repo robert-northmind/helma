@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,9 +6,9 @@ import '../../../core/backend/models.dart';
 import '../../../core/input/pad_listener.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/cover.dart';
+import '../../../core/widgets/themed_page.dart';
 import 'now_playing_view_model.dart';
-import 'widgets/progress_bar.dart';
+import 'widgets/progress_source.dart';
 
 /// Now playing, or the page of a cover opened from the library ([itemId]).
 /// A cover's page only shows where it would start; A plays it.
@@ -21,8 +22,6 @@ class NowPlayingScreen extends ConsumerWidget {
     final provider = nowPlayingViewModelProvider(itemId);
     final ui = ref.watch(provider);
     final NowPlayingActions actions = ref.read(provider.notifier);
-    final text = Theme.of(context).textTheme;
-
     bool onAction(PadAction a) {
       switch (a) {
         case PadAction.a || PadAction.start:
@@ -47,101 +46,55 @@ class NowPlayingScreen extends ConsumerWidget {
     }
 
     final item = ui.item;
-    return Scaffold(
-      body: PadListener(
+    final style = HelmaStyle.of(context);
+    return ThemedPage(
+      child: PadListener(
         onAction: onAction,
         onRelease: onRelease,
         child: item == null
-            ? Center(child: Text('Nothing played yet', style: text.titleLarge))
-            : Padding(
-                padding: const EdgeInsets.fromLTRB(32, 4, 32, 24),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: 24,
-                      child: ui.isPreview
-                          ? null
-                          : const Row(
-                              children: [
-                                Icon(
-                                  Icons.graphic_eq_rounded,
-                                  size: 20,
-                                  color: Palette.accent,
-                                ),
-                                SizedBox(width: 8),
-                                Text(
-                                  'NOW PLAYING',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.5,
-                                    color: Palette.accent,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Cover(item: item, size: 220),
-                        const SizedBox(width: 28),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.title,
-                                style: text.headlineMedium,
-                                maxLines: 2,
-                              ),
-                              const SizedBox(height: 12),
-                              ...ui.isPreview
-                                  ? _previewInfo(item, text)
-                                  : _playingInfo(ui.player, text),
-                              const SizedBox(height: 24),
-                              Icon(
-                                ui.player.playing && !ui.isPreview
-                                    ? Icons.pause_circle_filled_rounded
-                                    : Icons.play_circle_fill_rounded,
-                                size: 88,
-                                color: Palette.accent,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    if (!ui.isPreview) ProgressBar(state: ui.player),
-                  ],
+            ? Center(child: Text('Nothing played yet', style: style.title))
+            // Also around a cover's page, so pressing A to play it keeps
+            // the page and only adds the progress.
+            : ProgressSource(
+                state: ui.isPreview ? null : ui.player,
+                builder: (_, progress) => style.nowPlaying(
+                  progress == null
+                      ? _preview(item)
+                      : _playing(item, ui.player, progress),
                 ),
               ),
       ),
     );
   }
 
-  static List<Widget> _playingInfo(PlayerState state, TextTheme text) => [
-    Text(state.trackTitle, style: text.titleLarge),
-    const SizedBox(height: 4),
-    Text(
-      '${state.trackIndex + 1} of ${state.trackCount}',
-      style: text.bodyMedium,
-    ),
-  ];
+  /// A cover's page: where it would start.
+  static NowPlayingView _preview(LibraryItem item) {
+    final fresh = item.startsFromBeginning;
+    return NowPlayingView(
+      item: item,
+      header: fresh ? 'Ready' : 'Continue',
+      line: fresh
+          ? 'Start from the beginning'
+          // One-track items (often untagged files) need only the time.
+          : item.trackCount > 1
+          ? '${item.resumeTrackTitle} · ${formatDuration(item.resumePosition)}'
+          : 'at ${formatDuration(item.resumePosition)}',
+      detail: null,
+      playing: false,
+      progress: null,
+    );
+  }
 
-  static List<Widget> _previewInfo(LibraryItem item, TextTheme text) =>
-      item.startsFromBeginning
-      ? [Text('Start from the beginning', style: text.titleLarge)]
-      : [
-          Text('Continue', style: text.bodyMedium),
-          const SizedBox(height: 4),
-          Text(
-            // One-track items (often untagged files) need only the time.
-            item.trackCount > 1
-                ? '${item.resumeTrackTitle} · ${formatDuration(item.resumePosition)}'
-                : 'at ${formatDuration(item.resumePosition)}',
-            style: text.titleLarge,
-          ),
-        ];
+  static NowPlayingView _playing(
+    LibraryItem item,
+    PlayerState player,
+    ValueListenable<Progress> progress,
+  ) => NowPlayingView(
+    item: item,
+    header: player.playing ? 'Now playing' : 'Paused',
+    line: player.trackTitle,
+    detail: '${player.trackIndex + 1} of ${player.trackCount}',
+    playing: player.playing,
+    progress: progress,
+  );
 }

@@ -191,6 +191,38 @@ class ServiceBackend implements PlayerBackend {
   }
 
   @override
+  Future<String?> theme() async {
+    // At boot the UI may start before the service listens: keep trying for
+    // a while, as library() does. A service without the setting says 404.
+    for (var attempt = 1; ; attempt++) {
+      try {
+        final req = await _http.getUrl(base.replace(path: '/api/theme'));
+        final resp = await req.close();
+        final body = await resp.transform(utf8.decoder).join();
+        if (resp.statusCode == HttpStatus.notFound) return null;
+        // An answer, just a bad one: not worth waiting for.
+        if (resp.statusCode != 200) throw StateError('${resp.statusCode}');
+        return (jsonDecode(body) as Map<String, Object?>)['theme'] as String?;
+      } on IOException catch (e) {
+        // Not answering yet: refused, or reset while starting.
+        if (attempt >= 20) rethrow;
+        if (attempt == 1) debugPrint('theme: $e');
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    }
+  }
+
+  @override
+  Future<void> setTheme(String name) async {
+    final req = await _http.postUrl(base.replace(path: '/api/theme'));
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode({'theme': name}));
+    final resp = await req.close();
+    await resp.drain<void>();
+    if (resp.statusCode >= 300) throw HttpException('${resp.statusCode}');
+  }
+
+  @override
   Future<void> setUploadOpen(bool open) async {
     final req = await _http.postUrl(base.replace(path: '/api/upload/open'));
     req.headers.contentType = ContentType.json;

@@ -24,3 +24,33 @@ flutter:
   uses-material-design: true
   assets:
     - assets/splash.png
+  # Theme fonts (SIL Open Font License, see assets/fonts/OFL-*.txt).
+  fonts:
+    - family: Silkscreen
+      fonts:
+        - asset: assets/fonts/Silkscreen-Regular.ttf
+        - asset: assets/fonts/Silkscreen-Bold.ttf
+          weight: 700
+    - family: Jersey15
+      fonts:
+        - asset: assets/fonts/Jersey15-Regular.ttf
+    - family: Grandstander
+      fonts:
+        - asset: assets/fonts/Grandstander-Variable.ttf
+    - family: Kanit
+      fonts:
+        - asset: assets/fonts/Kanit-ExtraBoldItalic.ttf
+          weight: 800
+          style: italic
+        - asset: assets/fonts/Kanit-BlackItalic.ttf
+          weight: 900
+          style: italic
+    - family: BarlowSemiCondensed
+      fonts:
+        - asset: assets/fonts/BarlowSemiCondensed-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BarlowSemiCondensed-Bold.ttf
+          weight: 700
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/Caveat-Variable.ttf

@@ -82,6 +82,16 @@ async def test_library_and_covers(env):
     assert (await client.get("/covers/..%2Fgpi.db.jpg")).status == 404
 
 
+async def test_theme_is_stored(env):
+    _, store, _, client, _, _ = env
+    assert await (await client.get("/api/theme")).json() == {"theme": "pocket"}
+    assert (await client.post("/api/theme", json={"theme": "cassette"})).status == 200
+    assert store.setting("theme") == "cassette"
+    assert await (await client.get("/api/theme")).json() == {"theme": "cassette"}
+    assert (await client.post("/api/theme", json={"theme": "neon"})).status == 400
+    assert store.setting("theme") == "cassette"
+
+
 async def test_starts_idle_with_volume_cap(env):
     mpd, _, player, client, _, _ = env
     assert mpd.state == "stop" and mpd.volume == 70

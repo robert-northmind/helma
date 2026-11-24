@@ -9,12 +9,23 @@ import '../theme/app_theme.dart';
 class Cover extends StatelessWidget {
   const Cover({
     super.key,
-    required this.item,
+    required this.coverUrl,
+    required this.color,
+    required this.kind,
     required this.size,
     this.dim = 0,
   });
 
-  final LibraryItem item;
+  Cover.item(LibraryItem item, {super.key, required this.size, this.dim = 0})
+    : coverUrl = item.coverUrl,
+      color = item.color,
+      kind = item.kind;
+
+  /// Null, or an image that fails to load, shows the look's placeholder in
+  /// [color] with the [kind]'s icon.
+  final String? coverUrl;
+  final int color;
+  final ItemKind kind;
   final double size;
 
   /// 0–1: blends the cover towards the background without an offscreen
@@ -23,59 +34,33 @@ class Cover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(size * 0.08);
-    final url = item.coverUrl;
+    final style = HelmaStyle.of(context);
+    final radius = BorderRadius.circular(size * style.coverRadius);
+    final url = coverUrl;
+    final placeholder = style.coverPlaceholder(Color(color), kind, size);
     final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
-    return ClipRRect(
-      borderRadius: radius,
-      child: Container(
-        width: size,
-        height: size,
-        foregroundDecoration: dim <= 0
-            ? null
-            : BoxDecoration(
-                color: Palette.background.withValues(alpha: dim.clamp(0, 1)),
-              ),
-        child: url == null
-            ? _Placeholder(item: item, size: size)
-            : Image.network(
-                url,
-                cacheWidth: px,
-                cacheHeight: px,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                errorBuilder: (_, _, _) => _Placeholder(item: item, size: size),
-              ),
-      ),
+    final box = Container(
+      width: size,
+      height: size,
+      foregroundDecoration: dim <= 0
+          ? null
+          : BoxDecoration(
+              color: style.background.withValues(alpha: dim.clamp(0, 1)),
+            ),
+      child: url == null
+          ? placeholder
+          : Image.network(
+              url,
+              cacheWidth: px,
+              cacheHeight: px,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => placeholder,
+            ),
     );
-  }
-}
-
-class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.item, required this.size});
-  final LibraryItem item;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final base = Color(item.color);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color.lerp(base, Colors.white, 0.25)!, base],
-        ),
-      ),
-      child: Center(
-        child: Icon(
-          item.kind == ItemKind.audiobook
-              ? Icons.menu_book_rounded
-              : Icons.music_note_rounded,
-          size: size * 0.45,
-          color: Colors.white.withValues(alpha: 0.85),
-        ),
-      ),
-    );
+    // Square looks need no clip.
+    return style.coverRadius == 0
+        ? box
+        : ClipRRect(borderRadius: radius, child: box);
   }
 }

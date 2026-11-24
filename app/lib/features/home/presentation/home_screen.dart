@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/input/pad_listener.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/themed_page.dart';
 import 'home_view_model.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -31,58 +32,14 @@ class HomeScreen extends ConsumerWidget {
       return true;
     }
 
-    return Scaffold(
-      body: PadListener(
+    final style = HelmaStyle.of(context);
+    return ThemedPage(
+      child: PadListener(
         onAction: onAction,
-        child: Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (i, tile) in state.tiles.indexed) ...[
-                if (i > 0) const SizedBox(width: 32),
-                _Tile(
-                  label: tile.label,
-                  icon: tile.icon,
-                  selected: i == state.selected,
-                ),
-              ],
-            ],
-          ),
-        ),
+        child: style.home([
+          for (final t in state.tiles) (t.kind, t.label),
+        ], state.selected),
       ),
     );
   }
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.label,
-    required this.icon,
-    required this.selected,
-  });
-  final String label;
-  final IconData icon;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 240,
-    height: 240,
-    decoration: BoxDecoration(
-      color: Palette.surface,
-      borderRadius: BorderRadius.circular(28),
-      border: Border.all(
-        color: selected ? Palette.accent : Colors.transparent,
-        width: 6,
-      ),
-    ),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(icon, size: 110, color: selected ? Palette.accent : Palette.dim),
-        const SizedBox(height: 12),
-        Text(label, style: Theme.of(context).textTheme.headlineMedium),
-      ],
-    ),
-  );
 }

@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpi_player/core/backend/backend_providers.dart';
 import 'package:gpi_player/core/backend/fake_backend.dart';
+import 'package:gpi_player/core/backend/models.dart';
 import 'package:gpi_player/core/theme/app_theme.dart';
 import 'package:gpi_player/features/library/presentation/library_screen.dart';
 import 'package:gpi_player/features/library/presentation/library_view_model.dart';
+
+const Shelf _music = (kind: ItemKind.album, series: null);
 
 void main() {
   testWidgets('covers glide, then stop drawing; holding keeps stepping', (
@@ -24,12 +27,15 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(theme: buildTheme(), home: const LibraryScreen()),
+        child: MaterialApp(
+          theme: Look.pocket.style.materialTheme(),
+          home: const LibraryScreen(kind: ItemKind.album),
+        ),
       ),
     );
     await tester.pumpAndSettle();
-    int selected() => container.read(libraryViewModelProvider).selected;
-    final n = container.read(libraryViewModelProvider).items.length;
+    int selected() => container.read(libraryViewModelProvider(_music)).selected;
+    final n = container.read(libraryViewModelProvider(_music)).entries.length;
 
     // Fast taps each count at once; the strip catches up, then goes idle.
     for (var i = 0; i < 3; i++) {

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/input/pad_listener.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/themed_page.dart';
 import 'settings_view_model.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -15,7 +17,9 @@ class SettingsScreen extends ConsumerWidget {
     final SettingsActions actions = ref.read(
       settingsViewModelProvider.notifier,
     );
-    final text = Theme.of(context).textTheme;
+    final style = HelmaStyle.of(context);
+    final look = ref.watch(currentLookProvider);
+    final LookNotifier looks = ref.read(lookProvider.notifier);
 
     bool onAction(PadAction a) {
       switch (a) {
@@ -23,6 +27,12 @@ class SettingsScreen extends ConsumerWidget {
           actions.moveSelection(-1);
         case PadAction.down:
           actions.moveSelection(1);
+        case PadAction.left when state.selectedRow.isTheme:
+          looks.cycle(-1);
+        case PadAction.right || PadAction.a when state.selectedRow.isTheme:
+          looks.cycle(1);
+        case PadAction.a when state.selectedRow.route != null:
+          context.go(state.selectedRow.route!);
         case PadAction.b:
           goBack(context);
         case PadAction.home:
@@ -33,41 +43,27 @@ class SettingsScreen extends ConsumerWidget {
       return true;
     }
 
-    return Scaffold(
-      body: PadListener(
+    return ThemedPage(
+      quiet: true,
+      child: PadListener(
         onAction: onAction,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(32, 8, 32, 20),
+          padding: const EdgeInsets.fromLTRB(32, 28, 32, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Settings', style: text.headlineMedium),
-              const SizedBox(height: 16),
+              Text('Settings', style: style.screenTitle),
+              const SizedBox(height: 12),
               for (final (i, row) in state.rows.indexed)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Palette.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: i == state.selected
-                          ? Palette.accent
-                          : Colors.transparent,
-                      width: 4,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(row.icon, size: 32, color: Palette.dim),
-                      const SizedBox(width: 16),
-                      Expanded(child: Text(row.label, style: text.titleLarge)),
-                      Text('Later', style: text.bodyMedium),
-                    ],
-                  ),
+                style.listRow(
+                  icon: row.icon,
+                  label: row.label,
+                  selected: i == state.selected,
+                  value: row.isTheme
+                      ? RowChoice(look.label)
+                      : row.route == null
+                      ? const RowLater()
+                      : const RowOpens(),
                 ),
             ],
           ),

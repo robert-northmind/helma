@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'core/debug/screenshot_extension.dart';
 
 /// `--dart-define=GPI_FRAME_LOG=true` prints frame build/raster times, to
 /// check animations on the device.
@@ -13,6 +14,7 @@ void main() {
     WidgetsFlutterBinding.ensureInitialized();
     SchedulerBinding.instance.addTimingsCallback(_logFrames);
   }
+  registerScreenshotExtension();
   runApp(const ProviderScope(child: GpiApp()));
 }
 

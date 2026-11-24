@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gpi_player/core/backend/backend_providers.dart';
 import 'package:gpi_player/core/backend/fake_backend.dart';
 import 'package:gpi_player/core/backend/models.dart';
+import 'package:gpi_player/core/theme/app_theme.dart';
 import 'package:gpi_player/core/widgets/status_bar.dart';
 
 void main() {
@@ -18,6 +19,7 @@ void main() {
         ProviderScope(
           overrides: [playerBackendProvider.overrideWithValue(backend)],
           child: MaterialApp(
+            theme: Look.pocket.style.materialTheme(),
             home: TickerMode(enabled: screenOn, child: const StatusBar()),
           ),
         ),

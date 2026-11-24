@@ -1,0 +1,869 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../../../features/library/domain/shelf.dart';
+import '../../backend/models.dart';
+import '../../widgets/cover.dart';
+import '../art/common.dart';
+import '../art/pulse.dart';
+import '../art/shapes.dart';
+import '../helma_style.dart';
+import '../look.dart';
+
+/// Cassette: an 80s tape deck. Home tiles are tapes, covers sit in J-cards
+/// with rainbow stripes, and now playing is a tape whose reels turn and
+/// wind from left to right as it plays.
+class CassetteStyle extends HelmaStyle {
+  const CassetteStyle();
+
+  static const deck = Color(0xff2b2320);
+  static const deckLight = Color(0xff3a302b);
+  static const label = Color(0xfff3ebdd);
+  static const marigold = Color(0xfff7b32b);
+  static const orange = Color(0xfff26b1d);
+  static const red = Color(0xffd62839);
+  static const teal = Color(0xff1a8f8a);
+  static const chrome = Color(0xffb9b0a6);
+  static const muted = Color(0xffa89a8c);
+  static const shell = Color(0xff463a33);
+  static const shadow = Color(0xff1b1513);
+  static const window = Color(0xff1d1715);
+  static const key = Color(0xff4d4039);
+  static const lcd = Color(0xff14100f);
+  static const tape = Color(0xff4a2f22);
+
+  static const stripes = [marigold, orange, red, teal];
+
+  static TextStyle kanit(double size, {Color color = label, int w = 800}) =>
+      TextStyle(
+        fontFamily: 'Kanit',
+        fontStyle: FontStyle.italic,
+        fontWeight: w >= 900 ? FontWeight.w900 : FontWeight.w800,
+        fontSize: size,
+        height: 1.05,
+        color: color,
+      );
+
+  static TextStyle barlow(double size, {Color color = label, int w = 700}) =>
+      TextStyle(
+        fontFamily: 'BarlowSemiCondensed',
+        fontWeight: w >= 700 ? FontWeight.w700 : FontWeight.w600,
+        fontSize: size,
+        color: color,
+      );
+
+  static TextStyle lcdText(double size) =>
+      barlow(size, color: marigold).copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+        letterSpacing: 1.5,
+      );
+
+  @override
+  Look get look => Look.cassette;
+  @override
+  Color get background => deck;
+  @override
+  Color get text => label;
+  @override
+  Color get dim => muted;
+  @override
+  Color get accent => marigold;
+  @override
+  Brightness get brightness => Brightness.dark;
+
+  @override
+  TextStyle get screenTitle => kanit(32);
+  @override
+  TextStyle get title => barlow(24);
+  @override
+  TextStyle get body => barlow(18, color: muted, w: 600);
+  @override
+  TextStyle get statusText => barlow(17);
+  @override
+  Color get statusBackground => const Color(0xff352b27);
+
+  @override
+  Widget backdrop({bool quiet = false}) => const DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xff352b27), Color(0xff251e1b)],
+      ),
+    ),
+    child: Align(alignment: Alignment.topCenter, child: Stripes(height: 16)),
+  );
+
+  @override
+  Widget logo({double height = 80}) => SizedBox(
+    height: height,
+    width: height * 440 / 140,
+    child: FittedBox(
+      child: SizedBox(
+        width: 440,
+        height: 140,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 40,
+              top: 56,
+              child: Transform(
+                transform: Matrix4.skewX(-16 * math.pi / 180),
+                child: const Stripes(width: 380, height: 48),
+              ),
+            ),
+            Positioned(
+              left: 18,
+              top: -10,
+              child: Text(
+                'Helma',
+                style: kanit(112, w: 900).copyWith(
+                  letterSpacing: -2,
+                  foreground: Paint()
+                    ..style = PaintingStyle.stroke
+                    ..strokeWidth = 10
+                    ..strokeJoin = StrokeJoin.round
+                    ..color = deck,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 18,
+              top: -10,
+              child: Text(
+                'Helma',
+                style: kanit(112, w: 900).copyWith(letterSpacing: -2),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget home(List<(HomeTileKind, String)> tiles, int selected) => Stack(
+    children: [
+      Positioned(
+        top: 34,
+        left: 0,
+        right: 0,
+        child: Center(child: logo(height: 100)),
+      ),
+      Positioned(
+        top: 206,
+        left: 0,
+        right: 0,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final (i, (kind, name)) in tiles.indexed) ...[
+              if (i > 0) const SizedBox(width: 20),
+              _Tape(kind: kind, name: name, selected: i == selected),
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
+
+  @override
+  FlowLook get flow => const FlowLook(
+    step: 212,
+    farStep: 100,
+    small: 0.66,
+    farScale: 0.86,
+    dimNear: 0.5,
+    turn: 30 * math.pi / 180,
+  );
+
+  @override
+  Widget flowCover(ShelfEntry entry, double focus, double darken) {
+    final card = _JCard(
+      size: flow.size,
+      focus: focus,
+      child: Cover(
+        coverUrl: entry.coverUrl,
+        color: entry.color,
+        kind: entry.kind,
+        size: flow.size,
+        dim: darken,
+      ),
+    );
+    if (entry is! SeriesEntry) return card;
+    // A stack of cases behind, up and to the right.
+    final off = 12 + 2 * focus;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 2 * off - 2,
+          top: -2 * off,
+          child: _case(Color.lerp(const Color(0xff433832), deck, darken)!),
+        ),
+        Positioned(
+          left: off,
+          top: -off + 2,
+          child: _case(Color.lerp(const Color(0xff5a4c44), deck, darken)!),
+        ),
+        card,
+      ],
+    );
+  }
+
+  Widget _case(Color c) => Container(
+    width: flow.size,
+    height: flow.size,
+    decoration: BoxDecoration(
+      color: c,
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: const Color(0xff7a6a5f), width: 2),
+    ),
+  );
+
+  @override
+  Widget shelf(ShelfView v) => Stack(
+    children: [
+      Positioned(
+        top: 26,
+        left: 32,
+        right: 32,
+        child: oneLine(v.heading, kanit(20)),
+      ),
+      Positioned(top: 40, left: 0, right: 0, height: 270, child: v.carousel),
+      Positioned(
+        top: 318,
+        left: 24,
+        right: 24,
+        child: Text(
+          v.title,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: kanit(30),
+        ),
+      ),
+      Positioned(
+        top: 362,
+        left: 24,
+        right: 24,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (v.loaded) ...[
+              Icon(
+                v.playing ? Icons.volume_up_rounded : Icons.pause_rounded,
+                color: orange,
+                size: 22,
+              ),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: Text(
+                v.subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: barlow(20, color: orange),
+              ),
+            ),
+          ],
+        ),
+      ),
+      Positioned(
+        bottom: 16,
+        right: 28,
+        child: _Lcd(
+          text:
+              '${(v.selected + 1).toString().padLeft(2, '0')} / '
+              '${v.count.toString().padLeft(2, '0')}',
+          size: 18,
+        ),
+      ),
+    ],
+  );
+
+  @override
+  Widget nowPlaying(NowPlayingView v) => Stack(
+    children: [
+      Positioned(
+        top: 30,
+        left: 32,
+        child: _Deck(
+          handwriting: v.item.title,
+          progress: v.progress,
+          turning: v.playing,
+        ),
+      ),
+      Positioned(
+        top: 30,
+        left: 384,
+        right: 16,
+        bottom: 110,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(v.header, style: kanit(18, color: marigold)),
+            const SizedBox(height: 6),
+            Flexible(
+              child: Text(
+                v.item.title,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: kanit(24),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Flexible(
+              child: Text(
+                v.line,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: barlow(22),
+              ),
+            ),
+            if (v.detail != null)
+              Text(v.detail!, style: barlow(19, color: muted, w: 600)),
+          ],
+        ),
+      ),
+      Positioned(
+        left: 32,
+        right: 32,
+        bottom: 26,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const _Key(icon: _KeyIcon.back),
+            const SizedBox(width: 10),
+            _Key(
+              icon: v.playing ? _KeyIcon.pause : _KeyIcon.play,
+              wide: true,
+              down: v.playing,
+              // A cover's page: A plays it.
+              lit: v.preview,
+            ),
+            const SizedBox(width: 10),
+            const _Key(icon: _KeyIcon.forward),
+            const Spacer(),
+            if (v.progress case final progress?)
+              ValueListenableBuilder(
+                valueListenable: progress,
+                builder: (_, p, _) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    _Lcd(text: _clock(p.position), size: 30),
+                    const SizedBox(height: 2),
+                    Text(
+                      'of ${formatDuration(p.length)}',
+                      style: barlow(18, color: muted, w: 600),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  /// mm:ss, like a tape counter.
+  static String _clock(Duration d) =>
+      '${d.inMinutes.toString().padLeft(2, '0')}:'
+      '${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  @override
+  Widget listRow({
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required RowValue value,
+  }) {
+    final fg = selected ? deck : CassetteStyle.label;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      height: 52,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: selected ? CassetteStyle.label : deckLight,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: const [BoxShadow(color: shadow, offset: Offset(0, 4))],
+      ),
+      child: Row(
+        children: [
+          if (selected)
+            const RotatedBox(
+              quarterTurns: 1,
+              child: Stripes(width: 52, height: 12),
+            )
+          else
+            const SizedBox(width: 12),
+          const SizedBox(width: 14),
+          Icon(icon, size: 26, color: selected ? red : muted),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(label, style: kanit(22, color: fg)),
+          ),
+          rowValue(
+            value,
+            selected ? deck : muted,
+            barlow(
+              value is RowChoice ? 22 : 18,
+              w: value is RowChoice ? 700 : 600,
+            ),
+          ),
+          const SizedBox(width: 16),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget buttonBadge(String button) => Container(
+    padding: const EdgeInsets.fromLTRB(8, 1, 8, 2),
+    decoration: BoxDecoration(
+      color: key,
+      borderRadius: BorderRadius.circular(5),
+      boxShadow: const [BoxShadow(color: shadow, offset: Offset(0, 3))],
+    ),
+    child: Text(button, style: barlow(17)),
+  );
+
+  @override
+  Widget coverPlaceholder(Color color, ItemKind kind, double size) =>
+      ColoredBox(
+        color: color,
+        child: Center(
+          child: MotifIcon(
+            kind == ItemKind.audiobook ? Motif.book : Motif.note,
+            color: HelmaStyle.onCover(color, light: label, dark: deck),
+            size: size * 0.48,
+          ),
+        ),
+      );
+}
+
+/// The four rainbow stripes, stacked.
+class Stripes extends StatelessWidget {
+  const Stripes({super.key, this.width, required this.height});
+  final double? width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: height,
+    child: Column(
+      children: [
+        for (final c in CassetteStyle.stripes)
+          Expanded(
+            child: ColoredBox(color: c, child: const SizedBox.expand()),
+          ),
+      ],
+    ),
+  );
+}
+
+/// A cassette as a home tile, with [name] on its label.
+class _Tape extends StatelessWidget {
+  const _Tape({required this.kind, required this.name, required this.selected});
+  final HomeTileKind kind;
+  final String name;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final tape = Container(
+      width: 184,
+      height: 124,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: CassetteStyle.shell,
+        borderRadius: BorderRadius.circular(10),
+        border: selected
+            ? Border.all(
+                color: CassetteStyle.marigold,
+                width: 4,
+                strokeAlign: BorderSide.strokeAlignOutside,
+              )
+            : null,
+        boxShadow: [
+          BoxShadow(
+            color: CassetteStyle.shadow,
+            offset: Offset(0, selected ? 14 : 6),
+            spreadRadius: selected ? -6 : 0,
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Container(
+            height: 76,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: CassetteStyle.label,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 10,
+                  top: 4,
+                  child: Text(
+                    name,
+                    style: CassetteStyle.kanit(
+                      name.length > 7 ? 19 : 22,
+                      color: CassetteStyle.deck,
+                    ),
+                  ),
+                ),
+                // A picture too, for children who can't read yet.
+                Positioned(
+                  right: 2,
+                  top: 0,
+                  child: MotifIcon(
+                    switch (kind) {
+                      HomeTileKind.stories => Motif.book,
+                      HomeTileKind.music => Motif.note,
+                      HomeTileKind.settings => Motif.gear,
+                    },
+                    color: CassetteStyle.red,
+                    size: 52,
+                    hole: CassetteStyle.label,
+                  ),
+                ),
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Stripes(height: 22),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 36,
+            right: 36,
+            bottom: 2,
+            child: Container(
+              height: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: CassetteStyle.window,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [for (var i = 0; i < 2; i++) const _Ring()],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (selected) {
+      return Transform.translate(
+        offset: const Offset(0, -14),
+        child: Transform.scale(scale: 1.06, child: tape),
+      );
+    }
+    // Dimmed without an offscreen layer: a veil of the deck colour on top.
+    return Container(
+      foregroundDecoration: BoxDecoration(
+        color: CassetteStyle.deck.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: tape,
+    );
+  }
+}
+
+class _Ring extends StatelessWidget {
+  const _Ring();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 14,
+    height: 14,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: CassetteStyle.chrome, width: 3),
+    ),
+  );
+}
+
+/// A cover in its J-card case: a stripe band down the left edge, a glint,
+/// and a frame that turns marigold in the middle ([focus]).
+class _JCard extends StatelessWidget {
+  const _JCard({required this.size, required this.focus, required this.child});
+  final double size, focus;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    foregroundDecoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(
+        color: Color.lerp(CassetteStyle.key, CassetteStyle.marigold, focus)!,
+        width: 3 + 2 * focus,
+        strokeAlign: BorderSide.strokeAlignOutside,
+      ),
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: Stack(
+        children: [
+          child,
+          const Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            child: RotatedBox(
+              quarterTurns: 1,
+              child: Stripes(width: 240, height: 18),
+            ),
+          ),
+          const Positioned.fill(child: CustomPaint(painter: _Glint())),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Glint extends CustomPainter {
+  const _Glint();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas
+      ..drawPath(
+        Path()
+          ..moveTo(0, 0)
+          ..lineTo(w * 0.3, 0)
+          ..lineTo(0, h * 0.42)
+          ..close(),
+        Paint()..color = const Color(0x40ffffff),
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(w * 0.95, 0)
+          ..lineTo(w, 0)
+          ..lineTo(w, h * 0.1)
+          ..lineTo(w * 0.2, h)
+          ..lineTo(w * 0.13, h)
+          ..close(),
+        Paint()..color = const Color(0x14ffffff),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_Glint old) => false;
+}
+
+/// The tape in the deck: a handwritten label, side A, and the window with
+/// both reels. Tape winds from the left reel to the right as [progress]
+/// grows; the hubs turn while [turning].
+class _Deck extends StatelessWidget {
+  const _Deck({
+    required this.handwriting,
+    required this.progress,
+    required this.turning,
+  });
+  final String handwriting;
+
+  /// Null: the tape sits at the start.
+  final ValueListenable<Progress>? progress;
+  final bool turning;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 330,
+      height: 210,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: CassetteStyle.shell,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: const [
+          BoxShadow(color: CassetteStyle.shadow, offset: Offset(0, 8)),
+        ],
+      ),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: CassetteStyle.label,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              left: 14,
+              right: 44,
+              top: 2,
+              child: Text(
+                handwriting,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Caveat',
+                  fontSize: 30,
+                  height: 1.1,
+                  fontWeight: FontWeight.w700,
+                  fontVariations: [FontVariation('wght', 700)],
+                  color: CassetteStyle.deck,
+                ),
+              ),
+            ),
+            Positioned(
+              right: 12,
+              top: 4,
+              child: Text(
+                'A',
+                style: CassetteStyle.kanit(26, color: CassetteStyle.red),
+              ),
+            ),
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Stripes(height: 42),
+            ),
+            Positioned(
+              left: 52,
+              right: 52,
+              top: 52,
+              height: 84,
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: CassetteStyle.window,
+                  borderRadius: BorderRadius.circular(42),
+                  border: Border.all(color: const Color(0xff0e0b0a), width: 3),
+                ),
+                child: switch (progress) {
+                  null => const CustomPaint(
+                    painter: _Reels(fraction: 0, turn: 0),
+                  ),
+                  final progress => ValueListenableBuilder(
+                    valueListenable: progress,
+                    builder: (_, p, _) => Pulse(
+                      every: const Duration(milliseconds: 90),
+                      running: turning,
+                      builder: (_, frame) => CustomPaint(
+                        painter: _Reels(
+                          fraction: p.fraction,
+                          turn: frame * math.pi / 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Reels extends CustomPainter {
+  const _Reels({required this.fraction, required this.turn});
+  final double fraction, turn;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cy = size.height / 2;
+    final tapePaint = Paint()..color = CassetteStyle.tape;
+    for (final (x, r) in [
+      (55.0, 20 + 38 * (1 - fraction)),
+      (size.width - 55, 20 + 38 * fraction),
+    ]) {
+      final c = Offset(x, cy);
+      canvas.drawCircle(c, r, tapePaint);
+      // Hub: a cream ring with six teeth, turning.
+      canvas.drawCircle(c, 15, Paint()..color = CassetteStyle.label);
+      final tooth = Paint()..color = CassetteStyle.window;
+      for (var k = 0; k < 6; k++) {
+        final a = turn + k * math.pi / 3;
+        canvas.drawCircle(c + Offset(math.cos(a), math.sin(a)) * 9, 2.6, tooth);
+      }
+      canvas.drawCircle(c, 5, tooth);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Reels old) =>
+      old.fraction != fraction || old.turn != turn;
+}
+
+enum _KeyIcon { back, play, pause, forward }
+
+/// A chunky deck key; [down] when it is the one pressed.
+class _Key extends StatelessWidget {
+  const _Key({
+    required this.icon,
+    this.wide = false,
+    this.down = false,
+    this.lit = false,
+  });
+  final _KeyIcon icon;
+
+  /// [down]: pressed in; [lit]: orange but up, the key A presses.
+  final bool wide, down, lit;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = down || lit ? CassetteStyle.deck : CassetteStyle.label;
+    return Transform.translate(
+      offset: Offset(0, down ? 4 : 0),
+      child: Container(
+        width: wide ? 110 : 76,
+        height: 64,
+        decoration: BoxDecoration(
+          color: down || lit ? CassetteStyle.orange : CassetteStyle.key,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: [
+            BoxShadow(
+              color: CassetteStyle.shadow,
+              offset: Offset(0, down ? 2 : 6),
+            ),
+          ],
+        ),
+        child: Icon(
+          switch (icon) {
+            _KeyIcon.back => Icons.fast_rewind_rounded,
+            _KeyIcon.play => Icons.play_arrow_rounded,
+            _KeyIcon.pause => Icons.pause_rounded,
+            _KeyIcon.forward => Icons.fast_forward_rounded,
+          },
+          size: 38,
+          color: fg,
+        ),
+      ),
+    );
+  }
+}
+
+/// Amber digits in a dark window.
+class _Lcd extends StatelessWidget {
+  const _Lcd({required this.text, required this.size});
+  final String text;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(horizontal: size * 0.4, vertical: 2),
+    decoration: BoxDecoration(
+      color: CassetteStyle.lcd,
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: CassetteStyle.key, width: 2),
+    ),
+    child: Text(text, style: CassetteStyle.lcdText(size)),
+  );
+}

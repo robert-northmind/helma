@@ -47,6 +47,11 @@ abstract class PlayerBackend {
   /// around it (the service keeps it open a while after it closes).
   Future<void> setUploadOpen(bool open);
 
+  /// The stored look's id (`Look.id`: "pocket", "book", "cassette"), or
+  /// null when none is stored. The service keeps it across restarts.
+  Future<String?> theme();
+
+  Future<void> setTheme(String name);
 
   void dispose();
 }

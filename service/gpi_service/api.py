@@ -15,6 +15,8 @@ HTTP
                             screen; POST /api/upload/reset: new link and
                             code; POST /api/upload/open {"open": bool}: the
                             screen opened/closed (see upload.py)
+    GET /api/theme          {theme}: the UI's look, one of THEMES;
+                            POST /api/theme {"theme": name} sets it
 WebSocket /api/ws (JSON messages)
     service -> UI  {"type": "state", itemId, trackIndex, trackCount,
                     trackTitle, position, duration, playing}   on change
@@ -88,6 +90,8 @@ def make_app(
     app[COVERS] = cover_dir
     app[SOCKETS] = set()
     app.router.add_get("/api/library", _library)
+    app.router.add_get("/api/theme", _theme)
+    app.router.add_post("/api/theme", _set_theme)
     app.router.add_get("/api/series", _series)
     app.router.add_get("/covers/series/{id}.jpg", _series_cover)
     app.router.add_get("/covers/{id}.jpg", _cover)
@@ -161,6 +165,23 @@ async def _series_cover(request: web.Request) -> web.StreamResponse:
     if not _SAFE_ID.match(name) or not path.is_file():
         raise web.HTTPNotFound()
     return web.FileResponse(path, headers={"Cache-Control": "no-cache"})
+
+
+THEMES = ("pocket", "book", "cassette")
+
+
+async def _theme(request: web.Request) -> web.Response:
+    theme = request.app[STORE].setting("theme")
+    return web.json_response({"theme": theme if theme in THEMES else THEMES[0]})
+
+
+async def _set_theme(request: web.Request) -> web.Response:
+    body = await request.json()
+    theme = body.get("theme") if isinstance(body, dict) else None
+    if theme not in THEMES:
+        raise web.HTTPBadRequest(text=f"theme must be one of {', '.join(THEMES)}")
+    request.app[STORE].set_setting("theme", theme)
+    return web.json_response({"theme": theme})
 
 
 async def _upload_info(request: web.Request) -> web.Response:

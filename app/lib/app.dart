@@ -13,9 +13,11 @@ class GpiApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
-    title: 'GPi Player',
+    title: 'Helma',
     debugShowCheckedModeBanner: false,
-    theme: buildTheme(),
+    theme: ref.watch(materialThemeProvider),
+    // Looks switch at once: nothing to blend between them.
+    themeAnimationStyle: AnimationStyle.noAnimation,
     // Lay out at the panel's 640×480 and scale to the window, so the Mac
     // window and any flutter-pi pixel ratio show the same picture.
     builder: (context, child) => ColoredBox(

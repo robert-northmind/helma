@@ -27,7 +27,8 @@ lib/
     backend/                 PlayerBackend, models, fake + service backends, providers
     input/                   PadAction, PadListener (keyboard + service buttons)
     router/                  GoRouter paths and transitions, X → now playing, Home → a shelf
-    theme/, widgets/         palette, theme, Cover
+    theme/                   Look and HelmaStyle (what every look draws), looks/, art/
+    widgets/                 ThemedPage, Cover, StatusBar, ButtonHint
   features/<name>/
     domain/                  providers and logic without widgets
     presentation/            <name>_screen.dart, <name>_view_model.dart, widgets/
@@ -36,6 +37,18 @@ lib/
 Navigation is declarative with GoRouter: the path is the back stack (`/home/stories/series/<name>/item/<id>`, `/home/music/item/<id>`, `/home/settings/manage-library`), B pops to the parent, X pushes `/now-playing` over the current screen. Home goes to the shelf of the item loaded in the player (`/home/stories` or `/home/music`), and to `/home/stories` when nothing is loaded. Screens slide in from the right in 200 ms; now playing slides up from the bottom as a modal.
 
 Riverpod is used for both state and dependency injection; tests swap the backend with `playerBackendProvider.overrideWithValue(...)`. Each screen has a view model (`Notifier`) with an immutable `UiState` and an `Actions` interface; screens map pad actions to those actions and handle navigation.
+
+## Looks
+
+The player is called Helma and comes in three looks, picked under Settings → Theme (left/right, or A, switches at once):
+
+- **Pocket**: an 8-bit handheld in grape and bubblegum. Pixel letters, scanlines, a bouncing cursor, progress in blocks.
+- **Picture book**: cut paper on a fjord-blue sky. Covers pinned with tape; a bird hops along a path as a story plays.
+- **Cassette**: an 80s tape deck. Home tiles are tapes, covers sit in striped J-cards, and now playing turns the reels as the tape winds across.
+
+In code, a `Look` (`lib/core/theme/look.dart`) names one and gives its `HelmaStyle` (`lib/core/theme/looks/`). Screens keep state, wording and navigation and hand the style plain data (`ShelfView`, `NowPlayingView` with a `Progress` listenable, `RowValue`); the style lays out and draws the 640×452 below the status bar. `lookProvider` loads the choice from the device service (`GET`/`POST /api/theme`, a missing or unknown one gives Pocket) while the splash shows, and saves changes one write at a time. Fonts are bundled in `assets/fonts/` (SIL Open Font License), so nothing loads from the network. Pocket's book, note and cog come from HackerNoon's Pixel Icon Library (CC BY 4.0, credited in `assets/icons/CREDITS.md`). Small animations (cursor, blinking label, reels) step a few times a second rather than every frame, and stop while the screen sleeps.
+
+`flutter test test/tools/theme_screens_test.dart` walks the main screens in every look, also with very long names, fails on any overflow, and writes `build/screens/themes/<look>-<screen>.png`.
 
 ## Controls
 
@@ -66,7 +79,7 @@ flutter run -d macos
 
 ## Splash picture
 
-`assets/splash.png` is shown by the splash screen and, on the device, drawn from the initramfs during boot (see `system/initramfs/`). After changing `SplashArt`, regenerate it with `GPI_WRITE_SPLASH=1 flutter test test/tools/render_splash_test.dart` and re-run `scripts/setup_device.sh` on the Pi (inside `sudo gpi-maint`, see the script's header).
+`assets/splash.png` (the Helma logo in pixel letters, the same for every look, since the look is only known once the service answers) is shown by the splash screen and, on the device, drawn from the initramfs during boot (see `system/initramfs/`). After changing `SplashArt`, regenerate it with `GPI_WRITE_SPLASH=1 flutter test test/tools/render_splash_test.dart` and re-run `scripts/setup_device.sh` on the Pi (inside `sudo gpi-maint`, see the script's header).
 
 ## Test
 

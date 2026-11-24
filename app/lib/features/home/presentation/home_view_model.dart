@@ -1,17 +1,19 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../core/theme/helma_style.dart';
 
 class HomeTile extends Equatable {
-  const HomeTile(this.label, this.icon, this.route);
+  const HomeTile(this.label, this.kind, this.route);
   final String label;
-  final IconData icon;
+
+  /// Which icon the look draws.
+  final HomeTileKind kind;
   final String route;
 
   @override
-  List<Object?> get props => [label, icon, route];
+  List<Object?> get props => [label, kind, route];
 }
 
 class HomeUiState extends Equatable {
@@ -37,8 +39,9 @@ class HomeViewModel extends Notifier<HomeUiState> implements HomeActions {
   @override
   HomeUiState build() => const HomeUiState(
     tiles: [
-      HomeTile('Music', Icons.library_music_rounded, Routes.library),
-      HomeTile('Settings', Icons.settings_rounded, Routes.settings),
+      HomeTile('Stories', HomeTileKind.stories, Routes.stories),
+      HomeTile('Music', HomeTileKind.music, Routes.music),
+      HomeTile('Settings', HomeTileKind.settings, Routes.settings),
     ],
     selected: 0,
   );

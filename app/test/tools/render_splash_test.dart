@@ -37,7 +37,10 @@ void main() {
     await tester.pumpWidget(
       RepaintBoundary(
         key: key,
-        child: MaterialApp(theme: buildTheme(), home: const SplashArt()),
+        child: MaterialApp(
+          theme: Look.pocket.style.materialTheme(),
+          home: const SplashArt(),
+        ),
       ),
     );
     final boundary =

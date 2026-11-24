@@ -1,26 +1,29 @@
 import 'dart:math' as math;
 
 import 'package:flutter/physics.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
-import '../../../../core/backend/models.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/cover.dart';
+import '../../domain/shelf.dart';
 
-const _big = 240.0;
-const _small = 170.0;
-
-/// Wrapping cover flow: the selected cover big and flat in the middle, its
-/// neighbours smaller, dimmer and turned towards it.
+/// Wrapping cover flow: the selected cover big in the middle, its
+/// neighbours smaller and dimmer. The look ([HelmaStyle.flow]) decides how
+/// far they sit, whether they turn or tilt, and draws each cover
+/// ([HelmaStyle.flowCover]); a series shows as a pile.
 ///
 /// A change of [selected] moves the strip the shortest way round on a
 /// critically damped spring. A change mid-move starts from where the strip
 /// is, keeping its speed, so fast presses never queue up. The controller
-/// stops when the strip settles: no frames at rest.
+/// stops when the strip settles: no frames at rest. When the covers
+/// themselves change (another order, one added), the strip jumps.
 class CoverCarousel extends StatefulWidget {
-  const CoverCarousel({super.key, required this.items, required this.selected});
+  const CoverCarousel({
+    super.key,
+    required this.entries,
+    required this.selected,
+  });
 
-  final List<LibraryItem> items;
+  final List<ShelfEntry> entries;
   final int selected;
 
   @override
@@ -39,7 +42,7 @@ class _CoverCarouselState extends State<CoverCarousel>
   late final AnimationController _pos;
   late int _target;
 
-  int get _n => widget.items.length;
+  int get _n => widget.entries.length;
 
   @override
   void initState() {
@@ -54,7 +57,7 @@ class _CoverCarouselState extends State<CoverCarousel>
   @override
   void didUpdateWidget(CoverCarousel old) {
     super.didUpdateWidget(old);
-    if (old.items.length != _n) {
+    if (!_sameCovers(old.entries, widget.entries)) {
       _target = widget.selected;
       _pos.value = _target.toDouble();
       return;
@@ -74,6 +77,14 @@ class _CoverCarouselState extends State<CoverCarousel>
     );
   }
 
+  static bool _sameCovers(List<ShelfEntry> a, List<ShelfEntry> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].key != b[i].key) return false;
+    }
+    return true;
+  }
+
   @override
   void dispose() {
     _pos.dispose();
@@ -81,102 +92,61 @@ class _CoverCarouselState extends State<CoverCarousel>
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _pos,
-    builder: (context, _) {
-      final pos = _pos.value;
-      // Up to three per side, fewer in a short list so no cover shows twice.
-      final reach = math.min(3.0, (_n - 1) / 2 + 1);
-      final slots = <(double, int)>[
-        for (var k = (pos - reach).ceil(); k <= pos + reach; k++)
-          if ((k - pos).abs() < reach) (k - pos, k),
-      ];
-      // Farthest first, so the middle one is drawn on top.
-      slots.sort((a, b) => b.$1.abs().compareTo(a.$1.abs()));
-      return Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          for (final (d, k) in slots)
-            KeyedSubtree(
-              key: ValueKey(k),
-              child: _slot(d, widget.items[k % _n]),
-            ),
-        ],
-      );
-    },
-  );
+  Widget build(BuildContext context) {
+    final style = HelmaStyle.of(context);
+    return AnimatedBuilder(
+      animation: _pos,
+      builder: (context, _) {
+        final pos = _pos.value;
+        // Up to three per side, fewer in a short list so no cover shows twice.
+        final reach = math.min(3.0, (_n - 1) / 2 + 1);
+        final slots = <(double, int)>[
+          for (var k = (pos - reach).ceil(); k <= pos + reach; k++)
+            if ((k - pos).abs() < reach) (k - pos, k),
+        ];
+        // Farthest first, so the middle one is drawn on top.
+        slots.sort((a, b) => b.$1.abs().compareTo(a.$1.abs()));
+        return Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            for (final (d, k) in slots)
+              KeyedSubtree(
+                key: ValueKey(k),
+                child: _slot(style, d, widget.entries[k % _n]),
+              ),
+          ],
+        );
+      },
+    );
+  }
 
   /// Cover at distance [d] from the middle (in items, signed).
-  Widget _slot(double d, LibraryItem item) {
+  Widget _slot(HelmaStyle style, double d, ShelfEntry entry) {
+    final look = style.flow;
     final a = d.abs();
     final t = math.min(a, 1.0);
-    final x = d.sign * (t * 230 + math.max(a - 1, 0) * 95);
-    final scale = (_big + (_small - _big) * t) / _big;
+    final x = d.sign * (t * look.step + math.max(a - 1, 0) * look.farStep);
+    final scale =
+        (1 + (look.small - 1) * t) *
+        (a > 1 ? 1 + (look.farScale - 1) * math.min(a - 1, 1) : 1);
     final m = Matrix4.identity()
       ..setEntry(3, 2, 0.0012) // perspective
-      ..translateByDouble(x, 0, -60 * t, 1)
-      ..rotateY(-d.clamp(-1.0, 1.0) * 0.85)
+      ..translateByDouble(x, FlowLook.at(look.drop, d), -60 * t, 1)
+      ..rotateY(-d.clamp(-1.0, 1.0) * look.turn)
+      ..rotateZ(FlowLook.at(look.tilt, d))
       ..scaleByDouble(scale, scale, 1, 1);
     return Transform(
       transform: m,
       alignment: Alignment.center,
-      child: _Framed(
-        item: item,
-        frame: 1 - t,
-        dim: math.min(0.35 * t + 0.25 * math.max(a - 1, 0), 0.85),
+      child: SizedBox.square(
+        dimension: look.size,
+        child: style.flowCover(
+          entry,
+          1 - t,
+          math.min(look.dimNear * t + 0.2 * math.max(a - 1, 0), 0.85),
+        ),
       ),
     );
   }
-}
-
-/// Cover at the big size (decoded once, scaled by the transform), with the
-/// accent frame faded by [frame] and darkened by [dim]. Neither uses an
-/// offscreen layer.
-class _Framed extends StatelessWidget {
-  const _Framed({required this.item, required this.frame, required this.dim});
-  final LibraryItem item;
-  final double frame;
-  final double dim;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(26),
-      border: Border.all(
-        color: Palette.accent.withValues(alpha: frame),
-        width: 6,
-      ),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(4),
-      child: Cover(item: item, size: _big, dim: dim),
-    ),
-  );
-}
-
-/// Page dots; the wide one slides along with the selection.
-class CarouselDots extends StatelessWidget {
-  const CarouselDots({super.key, required this.count, required this.selected});
-  final int count;
-  final int selected;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      for (var i = 0; i < count; i++)
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: i == selected ? 22 : 10,
-          height: 10,
-          decoration: BoxDecoration(
-            color: i == selected ? Palette.accent : Palette.surface,
-            borderRadius: BorderRadius.circular(5),
-          ),
-        ),
-    ],
-  );
 }

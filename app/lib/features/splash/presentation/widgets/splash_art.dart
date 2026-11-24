@@ -1,28 +1,25 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/art/pixel.dart';
+import '../../../../core/theme/looks/pocket.dart';
 
-/// The splash picture. Rendered once into assets/splash.png by
-/// test/tools/render_splash_test.dart; the boot splash (initramfs) and the
-/// splash screen both show that PNG, so the handover is invisible.
+/// The splash picture: the Helma logo in pixel letters. Rendered once into
+/// assets/splash.png by test/tools/render_splash_test.dart; the boot splash
+/// (initramfs) and the splash screen both show that PNG, so the handover is
+/// invisible. It is one picture for every look: the theme is only known
+/// once the service answers.
 class SplashArt extends StatelessWidget {
   const SplashArt({super.key});
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Palette.background,
+  Widget build(BuildContext context) => const ColoredBox(
+    color: PocketStyle.ink,
     child: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.headphones_rounded,
-            size: 120,
-            color: Palette.accent,
-          ),
-          const SizedBox(height: 16),
-          Text('GPi Player', style: Theme.of(context).textTheme.headlineMedium),
-        ],
+      child: PixelWord(
+        'HELMA',
+        color: PocketStyle.butter,
+        shadow: PocketStyle.grape,
+        cell: 12,
       ),
     ),
   );

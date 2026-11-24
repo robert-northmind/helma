@@ -19,16 +19,23 @@ class StatusBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(deviceStatusProvider);
+    final style = HelmaStyle.of(context);
     return Container(
       height: statusBarHeight,
-      color: Palette.background,
+      color: style.statusBackground,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           // The Pi has no clock battery: hidden until the clock is synced.
           if (status.clockSet) const _Clock(),
           const Spacer(),
-          Icon(_wifiIcon(status), size: 20, color: _wifiColor(status)),
+          Icon(
+            _wifiIcon(status),
+            size: 20,
+            color: status.wifi == WifiState.connected
+                ? style.statusText.color
+                : style.dim,
+          ),
         ],
       ),
     );
@@ -44,9 +51,6 @@ class StatusBar extends ConsumerWidget {
     WifiState.searching => Icons.wifi_find,
     WifiState.disconnected || WifiState.off => Icons.wifi_off,
   };
-
-  static Color _wifiColor(DeviceStatus s) =>
-      s.wifi == WifiState.connected ? Palette.text : Palette.dim;
 }
 
 class _Clock extends StatefulWidget {
@@ -97,10 +101,9 @@ class _ClockState extends State<_Clock> {
     String two(int v) => v.toString().padLeft(2, '0');
     return Text(
       '${two(now.hour)}:${two(now.minute)}',
-      // Outside any Material: take the theme's style, not the default.
-      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-        fontWeight: FontWeight.w700,
-        color: Palette.text,
+      // Outside any Material: no fallback underline.
+      style: HelmaStyle.of(context).statusText.copyWith(
+        decoration: TextDecoration.none,
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );

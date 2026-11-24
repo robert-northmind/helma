@@ -37,6 +37,10 @@
 !app/test/**/*.dart
 !app/assets/
 !app/assets/*.png
+# The looks' fonts and icon credits, with their licences.
+!app/assets/fonts/*.ttf
+!app/assets/fonts/OFL-*.txt
+!app/assets/icons/*.md
 # Generated locally by `flutter create`; see app/README.md.
 app/macos/
 !service/
