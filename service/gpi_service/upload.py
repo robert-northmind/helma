@@ -773,12 +773,24 @@ async def _ungroup_series(request: web.Request) -> web.Response:
     return web.Response(status=204)
 
 
+IMAGE_MAX = 30 * 1024**2
+
+
+async def _read_image(request: web.Request) -> bytes:
+    """The whole body. `content.read(n)` alone returns what has arrived so
+    far, which over Wi-Fi is often only the start of the picture."""
+    data = bytearray()
+    while chunk := await request.content.read(64 * 1024):
+        data += chunk
+        if len(data) > IMAGE_MAX:
+            raise _error(web.HTTPRequestEntityTooLarge, "image too big (30 MB max)", max_size=IMAGE_MAX, actual_size=len(data))
+    return bytes(data)
+
+
 async def _put_cover(request: web.Request) -> web.Response:
     uploads = request.app[UPLOADS]
     folder = uploads.folder(request.match_info["id"])
-    data = await request.content.read(30 * 1024**2 + 1)
-    if len(data) > 30 * 1024**2:
-        raise _error(web.HTTPRequestEntityTooLarge, "image too big (30 MB max)", max_size=30 * 1024**2, actual_size=len(data))
+    data = await _read_image(request)
     uploads.save_cover(folder, data)
     uploads.changed()
     return web.Response(status=204)
@@ -848,9 +860,7 @@ async def _rename_series(request: web.Request) -> web.Response:
 async def _put_series_cover(request: web.Request) -> web.Response:
     uploads = request.app[UPLOADS]
     out = uploads.series_cover_file(request.match_info["name"])
-    data = await request.content.read(30 * 1024**2 + 1)
-    if len(data) > 30 * 1024**2:
-        raise _error(web.HTTPRequestEntityTooLarge, "image too big (30 MB max)", max_size=30 * 1024**2, actual_size=len(data))
+    data = await _read_image(request)
     uploads.save_image(data, out.with_suffix(".tmp")).replace(out)
     uploads.changed()
     return web.Response(status=204)

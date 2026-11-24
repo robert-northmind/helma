@@ -1,3 +1,4 @@
+import asyncio
 import io
 import json
 
@@ -190,6 +191,15 @@ async def test_cover_upload_and_search(env):
     with Image.open(lib / item_id / "cover.jpg") as img:
         assert max(img.size) == 1000
     assert (await client.put(f"/api/items/{item_id}/cover", data=b"not an image")).status == 415
+
+    async def slowly(data: bytes):  # as over Wi-Fi: the picture in pieces
+        for i in range(0, len(data), 4096):
+            yield data[i : i + 4096]
+            await asyncio.sleep(0.001)
+
+    assert (await client.put(f"/api/items/{item_id}/cover", data=slowly(_image(color="red")))).status == 204
+    with Image.open(lib / item_id / "cover.jpg") as img:
+        assert img.getpixel((500, 400))[0] > 200, "the whole picture, not its first piece"
 
     found = await (await client.get("/api/cover-search", params={"q": "Conni"})).json()
     assert [(c["url"], c["source"]) for c in found] == [
