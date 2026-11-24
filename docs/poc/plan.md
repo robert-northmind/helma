@@ -109,7 +109,7 @@ Turn off turbo/button-swap. Raw evdev codes are in [stage1-results.md](stage1-re
 
 ## Spotify
 
-Optional and conditional. Account playback, the Web API and Spotify's developer policy on child-targeted products each need to be resolved first. Local audio is the core and doesn't depend on it.
+Parked: Spotify refuses audio to unofficial receivers since 2026, and its official clients don't fit the Pi Zero 2 W. Findings: [spotify.md](spotify.md).
 
 ## Stages
 
@@ -121,7 +121,7 @@ Optional and conditional. Account playback, the Web API and Spotify's developer 
 | 4 | Settings | Wi-Fi scan/connect and Bluetooth pairing from the D-pad; parent PIN; screen sleep time |
 | 5 | Updates | Signed GitHub release installs from Settings; rollback works |
 | 6 | Portable acceptance | Runtime (screen on vs sleeping), charge time, off drain, temperature, low-battery behaviour measured |
-| 7 | Spotify (conditional) | See above |
+| 7 | Spotify | Parked ([findings](spotify.md)) |
 
 Desktop UI work (stage 2's screens with a fake backend) can start before stage 1 finishes.
 

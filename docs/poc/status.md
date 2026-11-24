@@ -32,8 +32,12 @@ Stage 3 (boot, robustness, battery) in progress ([results](stage3-results.md)):
 - [x] Screen sleep after 2 min (black screen, first press only wakes)
 - [x] Auto power-off checked and dropped for now: the case keeps power after a software poweroff while its switch is on
 - [x] Read-only root (overlayroot) + data partition, from a re-flash with the setup script
-- [ ] 20 switch-offs mid-playback without damage
+- [ ] 20 switch-offs mid-playback without damage (postponed)
 - [x] Battery readable? No: no level, charging state or low-battery signal reaches the Pi, not even at the end of a drain; power log on `/data` ([results](battery-results.md))
 
 
 Open for stage 4 (Wi-Fi settings): the status bar's Wi-Fi states other than connected (searching, not connected, off) and the hidden clock after a boot without Wi-Fi are only covered by tests; check them on the device.
+
+Stage 7 (Spotify): parked, Spotify refuses audio to the open-source receiver ([findings](spotify.md)).
+
+Managing the library from a phone or Mac (web page, QR code on the GPi; Stories/Music, series): on the GPi. Still to try: uploading from an iPhone.
