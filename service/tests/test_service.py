@@ -143,7 +143,9 @@ async def test_tracks_and_playing_a_picked_one(env):
     state = await _next_state(ws, lambda s: s["playing"])
     assert (state["itemId"], state["trackIndex"]) == ("Fox", 2)
     mpd.advance(30)
-    # Loaded already: jumps to the picked one, from its start.
+    # Loaded already, even paused: plays the picked one from its start.
+    await ws.send_json({"type": "toggle"})
+    await _until(lambda: mpd.state == "pause")
     await ws.send_json({"type": "play", "itemId": "Fox", "track": 0})
     await _until(lambda: (mpd.song, mpd.elapsed, mpd.state) == (0, 0, "play"))
     await ws.send_json({"type": "play", "itemId": "Fox", "track": 9})  # ignored

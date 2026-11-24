@@ -78,7 +78,9 @@ class FakeMPD:
         self.queue.append(file)
 
     async def seek(self, song, position):
-        self.song, self.elapsed, self.state = int(song), float(position), "play"
+        # Like MPD: starts a stopped player, but a paused one stays paused.
+        self.song, self.elapsed = int(song), float(position)
+        self.state = "pause" if self.state == "pause" else "play"
         self._changed("player")
 
     async def seekcur(self, position):

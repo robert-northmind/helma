@@ -80,7 +80,8 @@ class Player:
             return
         if item_id == self.item_id and self._cued is None:
             if track is not None:
-                await self.mpd.seek(track, "0")  # also starts playback
+                # Not seek: that keeps a paused player paused.
+                await self.mpd.play(track)
                 await self._refresh()
             elif self._status.get("state") != "play":
                 await self.toggle()
