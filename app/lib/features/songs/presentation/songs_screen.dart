@@ -6,6 +6,7 @@ import '../../../core/input/hold_repeat.dart';
 import '../../../core/input/pad_listener.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/cut_text.dart';
 import '../../../core/widgets/themed_page.dart';
 import 'songs_view_model.dart';
 
@@ -106,12 +107,7 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                state.item?.title ?? '',
-                style: style.screenTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              CutText(state.item?.title ?? '', style: style.screenTitle),
               const SizedBox(height: 12),
               Expanded(child: _list(state, style)),
             ],

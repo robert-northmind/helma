@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
 import '../../widgets/cover.dart';
+import '../../widgets/cut_text.dart';
 import '../art/common.dart';
 import '../art/pulse.dart';
 import '../art/shapes.dart';
@@ -238,13 +239,7 @@ class CassetteStyle extends HelmaStyle {
         top: 318,
         left: 24,
         right: 24,
-        child: Text(
-          v.title,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: kanit(30),
-        ),
+        child: CutText(v.title, textAlign: TextAlign.center, style: kanit(30)),
       ),
       Positioned(
         top: 362,
@@ -262,12 +257,7 @@ class CassetteStyle extends HelmaStyle {
               const SizedBox(width: 6),
             ],
             Flexible(
-              child: Text(
-                v.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: barlow(20, color: orange),
-              ),
+              child: CutText(v.subtitle, style: barlow(20, color: orange)),
             ),
           ],
         ),
@@ -308,22 +298,10 @@ class CassetteStyle extends HelmaStyle {
             Text(v.header, style: kanit(18, color: marigold)),
             const SizedBox(height: 6),
             Flexible(
-              child: Text(
-                v.item.title,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: kanit(24),
-              ),
+              child: CutText(v.item.title, maxLines: 3, style: kanit(24)),
             ),
             const SizedBox(height: 10),
-            Flexible(
-              child: Text(
-                v.line,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: barlow(22),
-              ),
-            ),
+            Flexible(child: CutText(v.line, maxLines: 2, style: barlow(22))),
             if (v.detail != null)
               Text(v.detail!, style: barlow(19, color: muted, w: 600)),
           ],
@@ -404,12 +382,7 @@ class CassetteStyle extends HelmaStyle {
           Icon(icon, size: 26, color: selected ? red : muted),
           const SizedBox(width: 14),
           Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: kanit(22, color: fg),
-            ),
+            child: CutText(label, style: kanit(22, color: fg)),
           ),
           const SizedBox(width: 10),
           rowValue(
@@ -711,10 +684,8 @@ class _Deck extends StatelessWidget {
               left: 14,
               right: 44,
               top: 2,
-              child: Text(
+              child: CutText(
                 handwriting,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontFamily: 'Caveat',
                   fontSize: 30,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
 import '../../widgets/cover.dart';
+import '../../widgets/cut_text.dart';
 import '../art/common.dart';
 import '../art/pixel.dart';
 import '../art/pulse.dart';
@@ -181,11 +182,9 @@ class PocketStyle extends HelmaStyle {
         top: 300,
         left: 24,
         right: 24,
-        child: Text(
+        child: CutText(
           v.title,
           textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontFamily: _jersey,
             fontSize: 44,
@@ -210,10 +209,8 @@ class PocketStyle extends HelmaStyle {
               const SizedBox(width: 10),
             ],
             Flexible(
-              child: Text(
+              child: CutText(
                 v.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontFamily: _jersey,
                   fontSize: 26,
@@ -283,10 +280,9 @@ class PocketStyle extends HelmaStyle {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Flexible(
-                child: Text(
+                child: CutText(
                   v.item.title,
                   maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontFamily: _jersey,
                     fontSize: 42,
@@ -297,10 +293,9 @@ class PocketStyle extends HelmaStyle {
               ),
               const SizedBox(height: 14),
               Flexible(
-                child: Text(
+                child: CutText(
                   v.line,
                   maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontFamily: _jersey,
                     fontSize: 32,
@@ -378,10 +373,8 @@ class PocketStyle extends HelmaStyle {
             Icon(icon, size: 28, color: selected ? ink : lilac),
             const SizedBox(width: 16),
             Expanded(
-              child: Text(
+              child: CutText(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: title.copyWith(
                   fontSize: 28,
                   height: 1.25,

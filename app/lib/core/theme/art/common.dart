@@ -1,13 +1,10 @@
 import 'package:flutter/widgets.dart';
 
+import '../../widgets/cut_text.dart';
+
 /// [text] on one line, cut with an ellipsis.
-Widget oneLine(String text, TextStyle style, {TextAlign? align}) => Text(
-  text,
-  style: style,
-  textAlign: align,
-  maxLines: 1,
-  overflow: TextOverflow.ellipsis,
-);
+Widget oneLine(String text, TextStyle style, {TextAlign? align}) =>
+    CutText(text, style: style, textAlign: align);
 
 /// Where the selection is among [count] covers: a row of [dot]s, or
 /// "3 of 40" in [overflowStyle] when more than [most] would not fit.

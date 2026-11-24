@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
 import '../../widgets/cover.dart';
+import '../../widgets/cut_text.dart';
 import '../art/common.dart';
 import '../art/shapes.dart';
 import '../helma_style.dart';
@@ -207,11 +208,9 @@ class PictureBookStyle extends HelmaStyle {
         top: 297,
         left: 24,
         right: 24,
-        child: Text(
+        child: CutText(
           v.title,
           textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: g(32, 800, ink, height: 1.2),
         ),
       ),
@@ -237,14 +236,7 @@ class PictureBookStyle extends HelmaStyle {
                   ),
                   const SizedBox(width: 6),
                 ],
-                Flexible(
-                  child: Text(
-                    v.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: g(19, 700, paper),
-                  ),
-                ),
+                Flexible(child: CutText(v.subtitle, style: g(19, 700, paper))),
               ],
             ),
           ),
@@ -303,19 +295,17 @@ class PictureBookStyle extends HelmaStyle {
               Text(v.header, style: g(18, 700, lingonberry)),
               const SizedBox(height: 4),
               Flexible(
-                child: Text(
+                child: CutText(
                   v.item.title,
                   maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: g(31, 800, ink, height: 1.05),
                 ),
               ),
               const SizedBox(height: 12),
               Flexible(
-                child: Text(
+                child: CutText(
                   v.line,
                   maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: g(22, 700, spruce, height: 1.15),
                 ),
               ),
@@ -390,14 +380,7 @@ class PictureBookStyle extends HelmaStyle {
         children: [
           Icon(icon, size: 28, color: selected ? paper : spruce),
           const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: g(22, 800, fg),
-            ),
-          ),
+          Expanded(child: CutText(label, style: g(22, 800, fg))),
           const SizedBox(width: 10),
           rowValue(
             value,
