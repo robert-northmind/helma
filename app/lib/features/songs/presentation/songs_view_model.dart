@@ -46,8 +46,6 @@ abstract interface class SongsActions {
   /// player only resumes. Completes when the player reports it (or after a
   /// while), so its page opens already playing.
   Future<void> playSelected();
-
-  void togglePause();
 }
 
 final songsViewModelProvider = NotifierProvider.autoDispose
@@ -124,7 +122,4 @@ class SongsViewModel extends Notifier<SongsUiState> implements SongsActions {
       backend.state.removeListener(check);
     }
   }
-
-  @override
-  void togglePause() => ref.read(playerBackendProvider).togglePause();
 }

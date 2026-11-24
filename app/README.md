@@ -64,7 +64,7 @@ While the service reports the screen asleep (`PlayerBackend.screenOn`), the app 
 | X | X | Now playing, from any screen |
 | Y | Y | On Manage library, a new link and code |
 | Home | Flag | The shelf of what is loaded in the player, else Stories |
-| Space | Start / star | Play/pause |
+| Space | Start / star | The home screen (Stories, Music, Settings), from any screen |
 
 ## Run on the Mac
 

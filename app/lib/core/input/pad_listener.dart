@@ -25,7 +25,8 @@ final _keys = {
 };
 
 /// Delivers [PadAction]s from the keyboard and the device service to the
-/// screen on top. X opens now playing unless the screen uses it.
+/// screen on top. Start (and star) always goes to the home screen; X opens
+/// now playing unless the screen uses it.
 class PadListener extends ConsumerStatefulWidget {
   const PadListener({
     super.key,
@@ -49,6 +50,10 @@ class _PadListenerState extends ConsumerState<PadListener> {
   StreamSubscription<PadEvent>? _buttons;
 
   bool _press(PadAction action) {
+    if (action == PadAction.start) {
+      goHome(context);
+      return true;
+    }
     if (widget.onAction(action)) return true;
     if (action == PadAction.x) {
       openNowPlaying(context);

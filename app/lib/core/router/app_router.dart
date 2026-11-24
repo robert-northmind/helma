@@ -194,6 +194,9 @@ void openNowPlaying(BuildContext context) {
   context.push(Routes.nowPlaying);
 }
 
+/// Start: the home screen (Stories, Music, Settings), from anywhere.
+void goHome(BuildContext context) => context.go(Routes.home);
+
 /// Home (flag): the shelf of what is loaded in the player, else stories,
 /// with home under it.
 void goToLibrary(BuildContext context) {

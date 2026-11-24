@@ -85,8 +85,6 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
           );
         case PadAction.a:
           _play(actions);
-        case PadAction.start:
-          actions.togglePause();
         case PadAction.b:
           goBack(context);
         case PadAction.home:

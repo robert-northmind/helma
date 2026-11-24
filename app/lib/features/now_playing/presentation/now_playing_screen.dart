@@ -24,7 +24,7 @@ class NowPlayingScreen extends ConsumerWidget {
     final NowPlayingActions actions = ref.read(provider.notifier);
     bool onAction(PadAction a) {
       switch (a) {
-        case PadAction.a || PadAction.start:
+        case PadAction.a:
           actions.playOrToggle();
         case PadAction.left:
           actions.skipPressed(-1);

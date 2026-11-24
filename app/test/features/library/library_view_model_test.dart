@@ -72,9 +72,6 @@ void main() {
     await pumpEventQueue();
     expect(sub.read().selectedIsLoaded, isTrue);
     expect(sub.read().player.playing, isTrue);
-    vm.togglePause();
-    await pumpEventQueue();
-    expect(sub.read().player.playing, isFalse);
   });
 
   test(

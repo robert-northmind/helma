@@ -366,7 +366,12 @@ void main() {
     await _press(tester, LogicalKeyboardKey.enter);
     expect(backend.state.value.itemId, 'fox');
     expect(backend.state.value.trackIndex, 1);
-    await _press(tester, LogicalKeyboardKey.space); // pause: no timers left
+    await _press(tester, LogicalKeyboardKey.enter); // pause: no timers left
+    expect(backend.state.value.playing, isFalse);
+    // Start: the home screen, from anywhere, playback unchanged.
+    await _press(tester, LogicalKeyboardKey.space);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(backend.state.value.itemId, 'fox');
     expect(backend.state.value.playing, isFalse);
     expect(tester.takeException(), isNull);
     // Only the status bar's once-a-minute clock is left; unmount ends it.

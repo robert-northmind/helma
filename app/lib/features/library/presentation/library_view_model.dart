@@ -38,8 +38,6 @@ class LibraryUiState extends Equatable {
 
 abstract interface class LibraryActions {
   void moveSelection(int delta);
-
-  void togglePause();
 }
 
 /// The selected cover of a shelf, by [ShelfEntry.key] so it stays on its
@@ -111,7 +109,4 @@ class LibraryViewModel extends Notifier<LibraryUiState>
     final next = state.entries[(state.selected + delta) % n];
     ref.read(_selectionProvider(shelf).notifier).set(next.key);
   }
-
-  @override
-  void togglePause() => ref.read(playerBackendProvider).togglePause();
 }

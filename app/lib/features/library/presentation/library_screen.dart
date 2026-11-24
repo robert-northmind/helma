@@ -64,17 +64,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(libraryViewModelProvider(_shelf));
-    final LibraryActions actions = ref.read(
-      libraryViewModelProvider(_shelf).notifier,
-    );
     bool onAction(PadAction a) {
       switch (a) {
         case PadAction.left || PadAction.right:
           _step(a);
         case PadAction.a when state.selectedEntry != null:
           _open(state.selectedEntry!);
-        case PadAction.start:
-          actions.togglePause();
         case PadAction.b:
           goBack(context);
         case PadAction.home:
