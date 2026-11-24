@@ -55,6 +55,12 @@ class _OddNames extends FakeBackend {
       ),
     ],
   );
+
+  @override
+  Future<List<Track>> tracks(String itemId) async => [
+    if (itemId == '100% hits')
+      const Track(title: 'Highway Song', duration: Duration(minutes: 3)),
+  ];
 }
 
 class _Empty extends FakeBackend {
@@ -101,8 +107,11 @@ void main() {
     expect(find.text('Back in Black'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowRight);
     await _press(tester, LogicalKeyboardKey.enter);
+    // An album opens to its songs.
+    await tester.pump(); // the fake's answer
     expect(find.text('Highway'), findsOneWidget);
-    expect(find.text('Start from the beginning'), findsOneWidget);
+    expect(find.text('Highway Song'), findsOneWidget);
+    expect(find.text('3:00'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.escape);
     expect(find.text('AC/DC & Friends #1?'), findsOneWidget);
     expect(find.text('9 songs'), findsOneWidget);
@@ -182,7 +191,7 @@ void main() {
     await _press(tester, LogicalKeyboardKey.enter);
     expect(find.text('Stories'), findsOneWidget);
     expect(find.text('Conni'), findsOneWidget);
-    expect(find.text('4 episodes'), findsOneWidget);
+    expect(find.text('4 stories'), findsOneWidget);
     await _shot(tester, key, '03-stories');
     await _press(tester, LogicalKeyboardKey.arrowRight);
     expect(find.text('A Trip to the Moon'), findsOneWidget);
@@ -211,13 +220,13 @@ void main() {
     // B leaves the series; opened again it is back on the latest episode.
     await _press(tester, LogicalKeyboardKey.escape);
     expect(find.text('Stories'), findsOneWidget);
-    expect(find.text('4 episodes'), findsOneWidget);
+    expect(find.text('4 stories'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.enter);
     expect(find.text('Folge 2: Conni lernt reiten'), findsOneWidget);
     // Home with nothing loaded: the stories.
     await _press(tester, LogicalKeyboardKey.home);
     expect(find.text('Stories'), findsOneWidget);
-    expect(find.text('4 episodes'), findsOneWidget);
+    expect(find.text('4 stories'), findsOneWidget);
 
     // A story on its own, the last of the never played.
     await _press(tester, LogicalKeyboardKey.arrowLeft);
@@ -242,7 +251,7 @@ void main() {
     expect(find.text('The Brave Little Fox'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowLeft);
     expect(find.text('Peppa Pig'), findsOneWidget, reason: 'wrapped: the last');
-    expect(find.text('3 episodes'), findsOneWidget);
+    expect(find.text('3 stories'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowRight);
     expect(find.text('The Brave Little Fox'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.enter);
@@ -321,12 +330,26 @@ void main() {
     // Opening another cover doesn't touch playback; A switches to it.
     await _press(tester, LogicalKeyboardKey.arrowLeft);
     expect(find.text('Morning Songs'), findsOneWidget);
+    // Its songs; picking one plays it and opens its page.
     await _press(tester, LogicalKeyboardKey.enter);
-    expect(find.text('Start from the beginning'), findsOneWidget);
-    expect(backend.state.value.itemId, 'fox', reason: 'still loaded, paused');
-    await _press(tester, LogicalKeyboardKey.enter);
-    expect(backend.state.value.itemId, 'songs');
+    await tester.pump(const Duration(milliseconds: 50)); // the fake's answer
     expect(find.text('Song 1'), findsOneWidget);
+    expect(find.text('Song 8'), findsOneWidget);
+    expect(backend.state.value.itemId, 'fox', reason: 'still loaded, paused');
+    await _shot(tester, key, '11-songs');
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    await _press(tester, LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(milliseconds: 50)); // the player's answer
+    expect(backend.state.value.itemId, 'songs');
+    expect(backend.state.value.trackIndex, 2);
+    expect(backend.state.value.playing, isTrue);
+    expect(find.text('Song 3'), findsOneWidget);
+    expect(find.text('Start from the beginning'), findsNothing);
+    // B: back to the songs, the playing one marked.
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(find.text('Song 8'), findsOneWidget);
+    expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
     // Home: now the music.
     await _press(tester, LogicalKeyboardKey.home);
     expect(find.text('Music'), findsOneWidget);

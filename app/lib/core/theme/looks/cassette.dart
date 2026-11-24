@@ -404,8 +404,14 @@ class CassetteStyle extends HelmaStyle {
           Icon(icon, size: 26, color: selected ? red : muted),
           const SizedBox(width: 14),
           Expanded(
-            child: Text(label, style: kanit(22, color: fg)),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: kanit(22, color: fg),
+            ),
           ),
+          const SizedBox(width: 10),
           rowValue(
             value,
             selected ? deck : muted,

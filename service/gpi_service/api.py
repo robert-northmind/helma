@@ -7,6 +7,8 @@ HTTP
                             kind: "album" (music) | "audiobook" (stories);
                             series: name | null; lastPlayed: Unix time of
                             the last play/pause/position save | null
+    GET /api/items/<id>/tracks   [{title, duration}] in play order; 404
+                            for an unknown item
     GET /api/series         [{name, kind, cover}]   cover: the series' own,
                             else its first episode's (title order), else null
     GET /covers/<id>.jpg    pre-sized cover (240x240 JPEG)
@@ -30,7 +32,9 @@ WebSocket /api/ws (JSON messages)
                     "disconnected"|"off", "bars": 0-4, "clock": bool}
                     on connect and on change; clock: the time is right
                     (synced this boot)
-    UI -> service  {"type": "play", "itemId": "..."} | {"type": "toggle"} |
+    UI -> service  {"type": "play", "itemId": "..."} (at its resume point;
+                    with "track": index, from that track's start) |
+                   {"type": "toggle"} |
                    {"type": "next"} | {"type": "prev"} |
                    {"type": "seek", "by": seconds}      (negative: back)
 """
@@ -92,6 +96,7 @@ def make_app(
     app.router.add_get("/api/library", _library)
     app.router.add_get("/api/theme", _theme)
     app.router.add_post("/api/theme", _set_theme)
+    app.router.add_get("/api/items/{id}/tracks", _tracks)
     app.router.add_get("/api/series", _series)
     app.router.add_get("/covers/series/{id}.jpg", _series_cover)
     app.router.add_get("/covers/{id}.jpg", _cover)
@@ -150,6 +155,13 @@ async def _library(request: web.Request) -> web.Response:
             }
         )
     return web.json_response(out)
+
+
+async def _tracks(request: web.Request) -> web.Response:
+    tracks = request.app[STORE].tracks(request.match_info["id"])
+    if not tracks:
+        raise web.HTTPNotFound()
+    return web.json_response([{"title": t.title, "duration": t.duration} for t in tracks])
 
 
 async def _series(request: web.Request) -> web.Response:
@@ -235,7 +247,8 @@ async def _ws(request: web.Request) -> web.WebSocketResponse:
 async def _command(player: Player, cmd: dict):
     match cmd["type"]:
         case "play":
-            await player.play(str(cmd["itemId"]))
+            track = cmd.get("track")
+            await player.play(str(cmd["itemId"]), None if track is None else int(track))
         case "toggle":
             await player.toggle()
         case "next":

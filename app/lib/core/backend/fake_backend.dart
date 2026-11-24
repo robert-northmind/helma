@@ -226,9 +226,24 @@ class FakeBackend implements PlayerBackend {
   }
 
   @override
-  Future<void> play(String itemId) async {
+  Future<List<Track>> tracks(String itemId) async {
+    await Future<void>.delayed(latency);
+    final item = _items.firstWhere((i) => i.item.id == itemId);
+    return [
+      for (final (n, (title, duration)) in item.tracks.indexed)
+        Track(title: trackTitle(itemId, n, title), duration: duration),
+    ];
+  }
+
+  @override
+  Future<void> play(String itemId, {int? track}) async {
     await Future<void>.delayed(latency);
     final s = _state.value;
+    if (track != null) {
+      if (s.itemId != itemId) _saveResume();
+      _load(itemId, track, Duration.zero, playing: true);
+      return;
+    }
     if (s.itemId == itemId) {
       if (!s.playing) _emit(playing: true);
       return;

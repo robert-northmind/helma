@@ -7,6 +7,7 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/library/presentation/library_screen.dart';
 import '../../features/now_playing/presentation/now_playing_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/songs/presentation/songs_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../backend/backend_providers.dart';
 import '../backend/models.dart';
@@ -33,13 +34,28 @@ abstract final class Routes {
       '${library(kind)}/series/${Uri.encodeComponent(name)}';
 
   /// A cover's page, over the shelf it was opened from: its series', or
-  /// the top of its kind's.
-  static String item(LibraryItem item, {bool inSeries = false}) {
+  /// the top of its kind's. [fromSongs]: over the album's song list.
+  static String item(
+    LibraryItem item, {
+    bool inSeries = false,
+    bool fromSongs = false,
+  }) {
+    final under = fromSongs
+        ? songs(item, inSeries: inSeries)
+        : _shelfOf(item, inSeries: inSeries);
+    return '$under/item/${Uri.encodeComponent(item.id)}';
+  }
+
+  /// An album's song list, over the shelf it was opened from.
+  static String songs(LibraryItem item, {bool inSeries = false}) =>
+      '${_shelfOf(item, inSeries: inSeries)}/songs/'
+      '${Uri.encodeComponent(item.id)}';
+
+  static String _shelfOf(LibraryItem item, {required bool inSeries}) {
     final series = inSeries ? item.series : null;
-    final shelf = series == null
+    return series == null
         ? library(item.kind)
         : Routes.series(item.kind, series);
-    return '$shelf/item/${Uri.encodeComponent(item.id)}';
   }
 
   /// Where the Home button goes: the shelf of what is loaded in the player
@@ -84,18 +100,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     pageBuilder: slide((s) => NowPlayingScreen(itemId: s.pathParameters['id'])),
   );
 
+  /// An album's song list; a picked song plays on its page above it. (Not
+  /// `:id`, which [openNowPlaying] reads as a page of the loaded item.)
+  GoRoute songs() => GoRoute(
+    path: 'songs/:album',
+    pageBuilder: slide((s) => SongsScreen(itemId: s.pathParameters['album']!)),
+    routes: [item()],
+  );
+
   /// A kind's shelf: its top, and under it each series.
   GoRoute shelf(String path, ItemKind kind) => GoRoute(
     path: path,
     pageBuilder: slide((_) => LibraryScreen(kind: kind)),
     routes: [
       item(),
+      songs(),
       GoRoute(
         path: 'series/:series',
         pageBuilder: slide(
           (s) => LibraryScreen(kind: kind, series: s.pathParameters['series']),
         ),
-        routes: [item()],
+        routes: [item(), songs()],
       ),
     ],
   );

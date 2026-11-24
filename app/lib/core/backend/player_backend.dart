@@ -24,9 +24,13 @@ abstract class PlayerBackend {
   /// The covers and their series, read together.
   Future<Library> library();
 
+  /// [itemId]'s tracks in play order, for an album's song list.
+  Future<List<Track>> tracks(String itemId);
+
   /// Loads [itemId] at its saved resume position and starts playing.
-  /// If it is already loaded, only resumes.
-  Future<void> play(String itemId);
+  /// If it is already loaded, only resumes. With [track], starts that
+  /// track from its beginning instead (loading the item if needed).
+  Future<void> play(String itemId, {int? track});
 
   Future<void> togglePause();
   Future<void> nextTrack();

@@ -1,13 +1,13 @@
 # GPi player UI
 
-Flutter UI for the player, run on the device with flutter-pi. Screens: splash → home (Stories, Music, Settings) → a shelf (a cover flow) → a cover's page → now playing. A cover's page shows where it would continue; only A there changes what plays. Layout is fixed at the panel's 640×480 and scaled to the window. Nothing plays until a cover is chosen.
+Flutter UI for the player, run on the device with flutter-pi. Screens: splash → home (Stories, Music, Settings) → a shelf (a cover flow) → a story's page, or an album's song list → now playing. A story's page shows where it would continue; only A there changes what plays. An album's song list opens on the song in the player (else where the album would continue); up/down (held: keeps going) picks one, A plays it from its start and opens its page, and the album plays on from there. Layout is fixed at the panel's 640×480 and scaled to the window. Nothing plays until a cover is chosen.
 
 ## Library
 
 There are two shelves: Stories (audiobooks, radio plays; kind `audiobook`) and Music (songs, albums, mixes; kind `album`). An item can belong to a series: "Conni" or "Peppa Pig" for stories, an artist or a collection for music.
 
 - The top of a shelf mixes its series, each as one cover, with the items that have no series. The most recently played comes first (a series counts as its latest episode, and whatever is loaded in the player is the most recent of all), then the never played by title.
-- A series shows as a pile of covers with its name and "4 episodes" (stories) or "4 albums" (music). A opens it: its episodes in title order, numbers counted as numbers ("Folge 2" before "Folge 10"). It opens on the episode played last, else the first.
+- A series shows as a pile of covers with its name and "4 stories" or "4 albums" (music). A opens it: its episodes in title order, numbers counted as numbers ("Folge 2" before "Folge 10"). It opens on the episode played last, else the first.
 - The top of a shelf remembers its selected cover while the app runs. A series remembers it until B leaves the series.
 - A series' cover is its own if the parent set one, else its first episode's.
 - An empty shelf says "No stories yet" or "No music yet" and points to Settings → Manage library.
@@ -59,7 +59,7 @@ While the service reports the screen asleep (`PlayerBackend.screenOn`), the app 
 | Key | Pad | Action |
 |---|---|---|
 | Arrows | D-pad | Move; on a shelf, hold left/right to keep stepping; in now playing, tap left/right to skip tracks, hold to seek |
-| Enter | A | Open (a series, a cover's page); on a cover's page, play it; on now playing, play/pause |
+| Enter | A | Open (a series, a story's page, an album's songs); on a story's page, play it; on a song, play it; on now playing, play/pause |
 | Escape | B | Back (playback keeps going) |
 | X | X | Now playing, from any screen |
 | Y | Y | On Manage library, a new link and code |

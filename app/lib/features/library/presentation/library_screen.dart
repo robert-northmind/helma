@@ -1,11 +1,10 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:go_router/go_router.dart';
 
 import '../../../core/backend/models.dart';
+import '../../../core/input/hold_repeat.dart';
 import '../../../core/input/pad_listener.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
@@ -29,12 +28,10 @@ class LibraryScreen extends ConsumerStatefulWidget {
 }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
-  /// Held left/right repeats after [_holdAfter], every [_repeatEvery].
-  static const _holdAfter = Duration(milliseconds: 350);
-  static const _repeatEvery = Duration(milliseconds: 150);
-
-  Timer? _repeat;
-  PadAction? _held;
+  /// Holding left/right keeps stepping.
+  late final _hold = HoldRepeat(
+    stillMine: () => ModalRoute.of(context)?.isCurrent ?? true,
+  );
 
   Shelf get _shelf => (kind: widget.kind, series: widget.series);
 
@@ -42,36 +39,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final LibraryActions actions = ref.read(
       libraryViewModelProvider(_shelf).notifier,
     );
-    final delta = a == PadAction.left ? -1 : 1;
-    actions.moveSelection(delta);
-    _repeat?.cancel();
-    _held = a;
-    _repeat = Timer(_holdAfter, () {
-      _repeat = Timer.periodic(_repeatEvery, (t) {
-        // The release goes to another screen if one opened meanwhile.
-        if (ModalRoute.of(context)?.isCurrent ?? true) {
-          actions.moveSelection(delta);
-        } else {
-          t.cancel();
-        }
-      });
-    });
-  }
-
-  void _release(PadAction a) {
-    if (a != _held) return;
-    _repeat?.cancel();
-    _held = null;
+    _hold.press(a, () => actions.moveSelection(a == PadAction.left ? -1 : 1));
   }
 
   @override
   void dispose() {
-    _repeat?.cancel();
+    _hold.cancel();
     super.dispose();
   }
 
   void _open(ShelfEntry entry) => context.go(switch (entry) {
     SeriesEntry(:final kind, :final name) => Routes.series(kind, name),
+    // An album opens to its songs; a story to its page.
+    ItemEntry(:final item) when item.kind == ItemKind.album => Routes.songs(
+      item,
+      inSeries: widget.series != null,
+    ),
     ItemEntry(:final item) => Routes.item(
       item,
       inSeries: widget.series != null,
@@ -105,7 +88,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return ThemedPage(
       child: PadListener(
         onAction: onAction,
-        onRelease: _release,
+        onRelease: _hold.release,
         child: _body(state, HelmaStyle.of(context)),
       ),
     );

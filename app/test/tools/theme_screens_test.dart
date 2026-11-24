@@ -48,6 +48,12 @@ class _LongNames extends FakeBackend {
         trackCount: 1,
         series: 'A Series Whose Name Goes On and On and On Without End',
       ),
+      LibraryItem(
+        id: 'songs',
+        title: 'Songs for Rainy Afternoons and Very Long Car Journeys',
+        kind: ItemKind.album,
+        trackCount: 8,
+      ),
     ],
   );
 }
@@ -139,6 +145,12 @@ void main() {
       await _press(tester, LogicalKeyboardKey.arrowRight); // Music
       await _press(tester, LogicalKeyboardKey.enter);
       await shot('6-music');
+      await _press(tester, LogicalKeyboardKey.enter); // an album's songs
+      for (var i = 0; i < 6; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown); // scrolls
+      }
+      await shot('6b-songs');
+      await _press(tester, LogicalKeyboardKey.escape);
       await _press(tester, LogicalKeyboardKey.escape);
       await _press(tester, LogicalKeyboardKey.arrowRight); // Settings
       await shot('7-home-settings');
@@ -168,6 +180,13 @@ void main() {
       await _press(tester, LogicalKeyboardKey.enter); // play
       await tester.pump(const Duration(seconds: 1));
       await check('now playing');
+      await _press(tester, LogicalKeyboardKey.home); // Stories
+      await _press(tester, LogicalKeyboardKey.escape);
+      await _press(tester, LogicalKeyboardKey.arrowRight); // Music
+      await _press(tester, LogicalKeyboardKey.enter);
+      await _press(tester, LogicalKeyboardKey.enter); // the album's songs
+      await check('songs');
+      expect(find.textContaining('Song 1: In Which'), findsOneWidget);
       await _end(tester, backend);
     });
   }

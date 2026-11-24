@@ -80,6 +80,17 @@ class LibraryItem extends Equatable {
   ];
 }
 
+/// One track of an item: a song of an album, a chapter of a story.
+class Track extends Equatable {
+  const Track({required this.title, required this.duration});
+
+  final String title;
+  final Duration duration;
+
+  @override
+  List<Object?> get props => [title, duration];
+}
+
 /// A group of items of one kind that share [LibraryItem.series]. It exists
 /// while an item names it.
 class Series extends Equatable {

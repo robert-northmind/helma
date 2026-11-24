@@ -246,8 +246,19 @@ class ServiceBackend implements PlayerBackend {
   }
 
   @override
-  Future<void> play(String itemId) async =>
-      _send({'type': 'play', 'itemId': itemId});
+  Future<List<Track>> tracks(String itemId) async {
+    final list = await _getList(
+      '/api/items/${Uri.encodeComponent(itemId)}/tracks',
+    );
+    return [
+      for (final t in list.cast<Map<String, Object?>>())
+        Track(title: t['title']! as String, duration: _seconds(t['duration'])),
+    ];
+  }
+
+  @override
+  Future<void> play(String itemId, {int? track}) async =>
+      _send({'type': 'play', 'itemId': itemId, 'track': ?track});
 
   @override
   Future<void> togglePause() async => _send({'type': 'toggle'});

@@ -131,6 +131,26 @@ async def test_play_skip_resume(env):
     await _until(lambda: (mpd.song, mpd.elapsed, mpd.state) == (1, 42, "play"))
 
 
+async def test_tracks_and_playing_a_picked_one(env):
+    mpd, _, _, client, _, _ = env
+    tracks = await (await client.get("/api/items/Songs/tracks")).json()
+    assert tracks == [{"title": "Song 1", "duration": 120.0}, {"title": "Song 2", "duration": 120.0}]
+    assert (await client.get("/api/items/Nope/tracks")).status == 404
+
+    ws = await client.ws_connect("/api/ws")
+    await _next_state(ws)
+    await ws.send_json({"type": "play", "itemId": "Fox", "track": 2})
+    state = await _next_state(ws, lambda s: s["playing"])
+    assert (state["itemId"], state["trackIndex"]) == ("Fox", 2)
+    mpd.advance(30)
+    # Loaded already: jumps to the picked one, from its start.
+    await ws.send_json({"type": "play", "itemId": "Fox", "track": 0})
+    await _until(lambda: (mpd.song, mpd.elapsed, mpd.state) == (0, 0, "play"))
+    await ws.send_json({"type": "play", "itemId": "Fox", "track": 9})  # ignored
+    await ws.send_json({"type": "play", "itemId": "Songs", "track": 1})
+    await _until(lambda: mpd.queue[0] == "Songs/01.mp3" and (mpd.song, mpd.elapsed) == (1, 0))
+
+
 async def test_finishing_an_item_rewinds_it(env):
     mpd, store, player, *_ = env
     await player.play("Songs")

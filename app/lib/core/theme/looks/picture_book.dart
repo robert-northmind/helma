@@ -390,7 +390,15 @@ class PictureBookStyle extends HelmaStyle {
         children: [
           Icon(icon, size: 28, color: selected ? paper : spruce),
           const SizedBox(width: 14),
-          Expanded(child: Text(label, style: g(22, 800, fg))),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: g(22, 800, fg),
+            ),
+          ),
+          const SizedBox(width: 10),
           rowValue(
             value,
             selected ? paper : muted,

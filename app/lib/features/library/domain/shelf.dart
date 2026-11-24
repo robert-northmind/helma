@@ -203,8 +203,8 @@ String tracksOf(LibraryItem item) => switch (item.kind) {
   ItemKind.audiobook => countOf(item.trackCount, 'chapter', 'chapters'),
 };
 
-/// What a series holds: albums, or a story series' episodes.
+/// What a series holds: albums, or stories.
 String episodesLabel(SeriesEntry series) => switch (series.kind) {
   ItemKind.album => countOf(series.episodes.length, 'album', 'albums'),
-  ItemKind.audiobook => countOf(series.episodes.length, 'episode', 'episodes'),
+  ItemKind.audiobook => countOf(series.episodes.length, 'story', 'stories'),
 };

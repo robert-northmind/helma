@@ -75,6 +75,10 @@ abstract class HelmaStyle extends ThemeExtension<HelmaStyle> {
       switch (value) {
         RowOpens() => Icon(Icons.chevron_right_rounded, size: 32, color: color),
         RowLater() => Text('Later', style: textStyle.copyWith(color: color)),
+        RowDetail(:final text) => Text(
+          text,
+          style: textStyle.copyWith(color: color),
+        ),
         RowChoice(:final label) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -267,6 +271,12 @@ class RowOpens extends RowValue {
 /// Not there yet.
 class RowLater extends RowValue {
   const RowLater();
+}
+
+/// A short fact, e.g. a song's length.
+class RowDetail extends RowValue {
+  const RowDetail(this.text);
+  final String text;
 }
 
 /// One of several, switched with left/right: ‹ [label] ›.

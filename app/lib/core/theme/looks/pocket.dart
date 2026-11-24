@@ -380,6 +380,8 @@ class PocketStyle extends HelmaStyle {
             Expanded(
               child: Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: title.copyWith(
                   fontSize: 28,
                   height: 1.25,

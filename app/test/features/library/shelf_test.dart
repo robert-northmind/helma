@@ -95,12 +95,12 @@ void main() {
       'Conni 10',
     ]);
     expect(conni.coverUrl, 'http://gpi/covers/series/conni.jpg');
-    expect(episodesLabel(conni), '3 episodes');
+    expect(episodesLabel(conni), '3 stories');
 
     // A series the service said nothing about: its first episode's cover.
     final peppa = stories[4] as SeriesEntry;
     expect(peppa.coverUrl, 'http://gpi/covers/p1.jpg');
-    expect(episodesLabel(peppa), '1 episode');
+    expect(episodesLabel(peppa), '1 story');
   });
 
   test('series are per kind', () {

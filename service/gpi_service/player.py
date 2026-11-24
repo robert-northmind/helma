@@ -69,22 +69,34 @@ class Player:
 
     # Commands
 
-    async def play(self, item_id: str):
+    async def play(self, item_id: str, track: int | None = None):
+        """Loads [item_id] at its resume point, or at the start of [track]
+        (a song picked from its list), and plays. Already loaded: only
+        resumes, or jumps to [track]."""
         await self.ready.wait()
+        tracks = self.store.tracks(item_id)
+        if track is not None and not 0 <= track < len(tracks):
+            log.warning("play: no track %r in %r", track, item_id)
+            return
         if item_id == self.item_id and self._cued is None:
-            if self._status.get("state") != "play":
+            if track is not None:
+                await self.mpd.seek(track, "0")  # also starts playback
+                await self._refresh()
+            elif self._status.get("state") != "play":
                 await self.toggle()
             return
-        tracks = self.store.tracks(item_id)
         if not tracks:
             log.warning("play: unknown or empty item %r", item_id)
             return
         if self._cued is None:
             await self.save_resume()
         self._cued = None
-        track, position = self.store.resume(item_id)
-        if track >= len(tracks):
-            track, position = 0, 0.0
+        if track is not None:
+            position = 0.0
+        else:
+            track, position = self.store.resume(item_id)
+            if track >= len(tracks):
+                track, position = 0, 0.0
         self.item_id = None  # the stop below isn't the old item finishing
         await self.mpd.stop()
         await self.mpd.clear()
