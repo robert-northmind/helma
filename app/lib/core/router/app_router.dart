@@ -2,23 +2,50 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/manage_library/presentation/manage_library_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/library/presentation/library_screen.dart';
 import '../../features/now_playing/presentation/now_playing_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../backend/backend_providers.dart';
+import '../backend/models.dart';
 import '../widgets/status_bar.dart';
 
 /// Screen paths. The path is the back stack: B pops to its parent.
 abstract final class Routes {
   static const splash = '/';
   static const home = '/home';
-  static const library = '/home/library';
+  static const stories = '/home/stories';
+  static const music = '/home/music';
   static const settings = '/home/settings';
+  static const manageLibrary = '/home/settings/manage-library';
   static const nowPlaying = '/now-playing';
-  static String item(String id) =>
-      '/home/library/item/${Uri.encodeComponent(id)}';
+
+  /// The top of a kind's shelf.
+  static String library(ItemKind kind) => switch (kind) {
+    ItemKind.audiobook => stories,
+    ItemKind.album => music,
+  };
+
+  /// The episodes of a series.
+  static String series(ItemKind kind, String name) =>
+      '${library(kind)}/series/${Uri.encodeComponent(name)}';
+
+  /// A cover's page, over the shelf it was opened from: its series', or
+  /// the top of its kind's.
+  static String item(LibraryItem item, {bool inSeries = false}) {
+    final series = inSeries ? item.series : null;
+    final shelf = series == null
+        ? library(item.kind)
+        : Routes.series(item.kind, series);
+    return '$shelf/item/${Uri.encodeComponent(item.id)}';
+  }
+
+  /// Where the Home button goes: the shelf of what is loaded in the player
+  /// ([loaded]), stories when nothing is.
+  static String homeButton(LibraryItem? loaded) =>
+      library(loaded?.kind ?? ItemKind.audiobook);
 }
 
 /// Length of a screen change; tests set it to zero.
@@ -51,6 +78,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       );
 
+  /// A cover's page, under the shelf it was opened from.
+  GoRoute item() => GoRoute(
+    path: 'item/:id',
+    pageBuilder: slide((s) => NowPlayingScreen(itemId: s.pathParameters['id'])),
+  );
+
+  /// A kind's shelf: its top, and under it each series.
+  GoRoute shelf(String path, ItemKind kind) => GoRoute(
+    path: path,
+    pageBuilder: slide((_) => LibraryScreen(kind: kind)),
+    routes: [
+      item(),
+      GoRoute(
+        path: 'series/:series',
+        pageBuilder: slide(
+          (s) => LibraryScreen(kind: kind, series: s.pathParameters['series']),
+        ),
+        routes: [item()],
+      ),
+    ],
+  );
+
   final router = GoRouter(
     initialLocation: Routes.splash,
     routes: [
@@ -66,21 +115,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               FadeTransition(opacity: animation, child: child),
         ),
         routes: [
-          GoRoute(
-            path: 'library',
-            pageBuilder: slide((_) => const LibraryScreen()),
-            routes: [
-              GoRoute(
-                path: 'item/:id',
-                pageBuilder: slide(
-                  (s) => NowPlayingScreen(itemId: s.pathParameters['id']),
-                ),
-              ),
-            ],
-          ),
+          shelf('stories', ItemKind.audiobook),
+          shelf('music', ItemKind.album),
           GoRoute(
             path: 'settings',
             pageBuilder: slide((_) => const SettingsScreen()),
+            routes: [
+              GoRoute(
+                path: 'manage-library',
+                pageBuilder: slide((_) => const ManageLibraryScreen()),
+              ),
+            ],
           ),
         ],
       ),
@@ -124,9 +169,9 @@ void openNowPlaying(BuildContext context) {
   context.push(Routes.nowPlaying);
 }
 
-/// A on a cover: open its page. Opening it doesn't change playback.
-void openItem(BuildContext context, String itemId) =>
-    context.go(Routes.item(itemId));
-
-/// Home (flag): the library, with home under it.
-void goToLibrary(BuildContext context) => context.go(Routes.library);
+/// Home (flag): the shelf of what is loaded in the player, else stories,
+/// with home under it.
+void goToLibrary(BuildContext context) {
+  final loaded = ProviderScope.containerOf(context).read(loadedItemProvider);
+  context.go(Routes.homeButton(loaded));
+}

@@ -69,11 +69,11 @@ class DeviceStatusNotifier extends Notifier<DeviceStatus> {
   }
 }
 
-/// The library of covers; loaded while the splash shows. Reloaded when the
+/// The library of covers and series; loaded while the splash shows. Reloaded when the
 /// service reports a change, and when the loaded item changes, so the item
 /// left behind shows its new resume point (the loaded item itself is shown
 /// from the live player state).
-final libraryProvider = FutureProvider<List<LibraryItem>>((ref) {
+final libraryProvider = FutureProvider<Library>((ref) {
   final backend = ref.watch(playerBackendProvider);
   ref.listen(
     playerStateProvider.select((s) => s.itemId),
@@ -87,6 +87,6 @@ final libraryProvider = FutureProvider<List<LibraryItem>>((ref) {
 /// The item currently loaded in the player, if it is in the library.
 final loadedItemProvider = Provider<LibraryItem?>((ref) {
   final id = ref.watch(playerStateProvider.select((s) => s.itemId));
-  final items = ref.watch(libraryProvider).value ?? const [];
+  final items = ref.watch(libraryProvider).value?.items ?? const [];
   return items.where((i) => i.id == id).firstOrNull;
 });

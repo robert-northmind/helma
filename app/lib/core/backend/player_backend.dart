@@ -21,7 +21,8 @@ abstract class PlayerBackend {
   /// Fires when the library changed (e.g. the service's rescan at boot).
   Stream<void> get libraryChanges;
 
-  Future<List<LibraryItem>> library();
+  /// The covers and their series, read together.
+  Future<Library> library();
 
   /// Loads [itemId] at its saved resume position and starts playing.
   /// If it is already loaded, only resumes.
@@ -35,6 +36,17 @@ abstract class PlayerBackend {
 
   /// Restarts the current track, or goes to the previous one near its start.
   Future<void> previousTrack();
+
+  /// Address and code of the upload site, for the Manage library screen.
+  Future<UploadInfo> uploadInfo();
+
+  /// Replaces the upload site's link and code; the old ones stop working.
+  Future<void> resetUploadCode();
+
+  /// The Manage library screen opened or closed. The upload site is only open
+  /// around it (the service keeps it open a while after it closes).
+  Future<void> setUploadOpen(bool open);
+
 
   void dispose();
 }

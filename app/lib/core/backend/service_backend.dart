@@ -104,17 +104,19 @@ class ServiceBackend implements PlayerBackend {
 
   /// Waits for the service while it starts (the splash screen covers this).
   @override
-  Future<List<LibraryItem>> library() async {
+  Future<Library> library() async {
     for (var attempt = 0; ; attempt++) {
       try {
-        final req = await _http.getUrl(base.replace(path: '/api/library'));
-        final resp = await req.close();
-        if (resp.statusCode != 200) throw HttpException('${resp.statusCode}');
-        final body = await resp.transform(utf8.decoder).join();
-        return [
-          for (final i in jsonDecode(body) as List<Object?>)
-            _item(i! as Map<String, Object?>),
-        ];
+        // A service without /api/series still has a library: its series
+        // then show their first episode's cover.
+        final (items, series) = await (
+          _getList('/api/library'),
+          _getList('/api/series', orEmpty: true),
+        ).wait;
+        return Library(
+          items: [for (final i in items) _item(i! as Map<String, Object?>)],
+          series: [for (final s in series) _series(s! as Map<String, Object?>)],
+        );
       } on Object catch (e) {
         if (attempt % 10 == 0) debugPrint('library: $e');
         await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -122,19 +124,80 @@ class ServiceBackend implements PlayerBackend {
     }
   }
 
+  Future<List<Object?>> _getList(String path, {bool orEmpty = false}) async {
+    final req = await _http.getUrl(base.replace(path: path));
+    final resp = await req.close();
+    final body = await resp.transform(utf8.decoder).join();
+    if (resp.statusCode == HttpStatus.notFound && orEmpty) return const [];
+    if (resp.statusCode != 200) {
+      throw HttpException('$path: ${resp.statusCode}');
+    }
+    return jsonDecode(body) as List<Object?>;
+  }
+
+  static ItemKind _kind(Object? kind) =>
+      kind == 'audiobook' ? ItemKind.audiobook : ItemKind.album;
+
+  String? _url(Object? path) =>
+      path == null ? null : base.resolve(path as String).toString();
+
   LibraryItem _item(Map<String, Object?> j) {
-    final cover = j['cover'] as String?;
+    final series = (j['series'] as String?)?.trim() ?? '';
+    final lastPlayed = j['lastPlayed'] as num?;
     return LibraryItem(
       id: j['id']! as String,
       title: j['title']! as String,
-      kind: j['kind'] == 'audiobook' ? ItemKind.audiobook : ItemKind.album,
+      kind: _kind(j['kind']),
       trackCount: j['trackCount']! as int,
-      coverUrl: cover == null ? null : base.resolve(cover).toString(),
+      series: series.isEmpty ? null : series,
+      lastPlayed: lastPlayed == null || lastPlayed <= 0
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch((lastPlayed * 1000).round()),
+      coverUrl: _url(j['cover']),
       color: _colorFor(j['id']! as String),
       resumeTrack: j['resumeTrack'] as int? ?? 0,
       resumeTrackTitle: j['resumeTrackTitle'] as String? ?? '',
       resumePosition: _seconds(j['resumePosition'] ?? 0),
     );
+  }
+
+  Series _series(Map<String, Object?> j) => Series(
+    name: j['name']! as String,
+    kind: _kind(j['kind']),
+    coverUrl: _url(j['cover']),
+    color: _colorFor(j['name']! as String),
+  );
+
+  @override
+  Future<UploadInfo> uploadInfo() async {
+    final req = await _http.getUrl(base.replace(path: '/api/upload'));
+    final resp = await req.close();
+    final body = await resp.transform(utf8.decoder).join();
+    if (resp.statusCode != 200) throw HttpException('${resp.statusCode}');
+    final j = jsonDecode(body) as Map<String, Object?>;
+    return UploadInfo(
+      url: j['url'] as String?,
+      address: j['address']! as String,
+      code: j['code']! as String,
+    );
+  }
+
+  @override
+  Future<void> resetUploadCode() async {
+    final req = await _http.postUrl(base.replace(path: '/api/upload/reset'));
+    final resp = await req.close();
+    await resp.drain<void>();
+    if (resp.statusCode >= 300) throw HttpException('${resp.statusCode}');
+  }
+
+  @override
+  Future<void> setUploadOpen(bool open) async {
+    final req = await _http.postUrl(base.replace(path: '/api/upload/open'));
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode({'open': open}));
+    final resp = await req.close();
+    await resp.drain<void>();
+    if (resp.statusCode >= 300) throw HttpException('${resp.statusCode}');
   }
 
   /// Stable placeholder colour for items without a cover.

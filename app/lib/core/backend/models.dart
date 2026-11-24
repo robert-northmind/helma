@@ -1,14 +1,18 @@
 import 'package:equatable/equatable.dart';
 
+/// The two shelves: music (songs, albums, mixes) and stories (audiobooks,
+/// radio plays).
 enum ItemKind { album, audiobook }
 
-/// One cover in the library: an album or an audiobook.
+/// One cover in the library: an album or a story.
 class LibraryItem extends Equatable {
   const LibraryItem({
     required this.id,
     required this.title,
     required this.kind,
     required this.trackCount,
+    this.series,
+    this.lastPlayed,
     this.coverUrl,
     this.color = 0xff4a6fa5,
     this.resumeTrack = 0,
@@ -20,6 +24,13 @@ class LibraryItem extends Equatable {
   final String title;
   final ItemKind kind;
   final int trackCount;
+
+  /// The series it is an episode of ("Conni"), or for music its artist or
+  /// collection; null when it stands alone.
+  final String? series;
+
+  /// When it last played; null if never. Saved by the service.
+  final DateTime? lastPlayed;
 
   /// Pre-sized cover image served by the device service. Null shows a
   /// generated placeholder in [color].
@@ -34,18 +45,24 @@ class LibraryItem extends Equatable {
   bool get startsFromBeginning =>
       resumeTrack == 0 && resumePosition < const Duration(seconds: 1);
 
-  LibraryItem withResume(int track, String trackTitle, Duration position) =>
-      LibraryItem(
-        id: id,
-        title: title,
-        kind: kind,
-        trackCount: trackCount,
-        coverUrl: coverUrl,
-        color: color,
-        resumeTrack: track,
-        resumeTrackTitle: trackTitle,
-        resumePosition: position,
-      );
+  LibraryItem withResume(
+    int track,
+    String trackTitle,
+    Duration position, {
+    DateTime? lastPlayed,
+  }) => LibraryItem(
+    id: id,
+    title: title,
+    kind: kind,
+    trackCount: trackCount,
+    series: series,
+    lastPlayed: lastPlayed ?? this.lastPlayed,
+    coverUrl: coverUrl,
+    color: color,
+    resumeTrack: track,
+    resumeTrackTitle: trackTitle,
+    resumePosition: position,
+  );
 
   @override
   List<Object?> get props => [
@@ -53,12 +70,48 @@ class LibraryItem extends Equatable {
     title,
     kind,
     trackCount,
+    series,
+    lastPlayed,
     coverUrl,
     color,
     resumeTrack,
     resumeTrackTitle,
     resumePosition,
   ];
+}
+
+/// A group of items of one kind that share [LibraryItem.series]. It exists
+/// while an item names it.
+class Series extends Equatable {
+  const Series({
+    required this.name,
+    required this.kind,
+    this.coverUrl,
+    this.color = 0xff4a6fa5,
+  });
+
+  final String name;
+  final ItemKind kind;
+
+  /// The series' own cover, else its first episode's. Null shows a
+  /// placeholder in [color].
+  final String? coverUrl;
+  final int color;
+
+  @override
+  List<Object?> get props => [name, kind, coverUrl, color];
+}
+
+/// Everything on the device: the covers and what the service knows about
+/// their series.
+class Library extends Equatable {
+  const Library({this.items = const [], this.series = const []});
+
+  final List<LibraryItem> items;
+  final List<Series> series;
+
+  @override
+  List<Object?> get props => [items, series];
 }
 
 /// Snapshot of playback, sent by the backend only when something changes.
@@ -106,6 +159,24 @@ class PlayerState extends Equatable {
     final p = position + now.difference(receivedAt);
     return p > duration ? duration : p;
   }
+}
+
+/// Where a parent adds music from a phone or computer: the upload site the
+/// device service runs on the home network.
+class UploadInfo extends Equatable {
+  const UploadInfo({this.url, required this.address, required this.code});
+
+  /// Opens the site signed in, for the QR code. Null without Wi-Fi.
+  final String? url;
+
+  /// The site's address to type on a computer, e.g. `gpi-music.local:8080`.
+  final String address;
+
+  /// 4 digits the site asks for when opened without [url].
+  final String code;
+
+  @override
+  List<Object?> get props => [url, address, code];
 }
 
 enum WifiState { connected, searching, disconnected, off }

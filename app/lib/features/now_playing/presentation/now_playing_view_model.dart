@@ -55,7 +55,7 @@ class NowPlayingViewModel extends Notifier<NowPlayingUiState>
     if (itemId == null || itemId == player.itemId) {
       return NowPlayingUiState(item: loaded, player: player, isPreview: false);
     }
-    final items = ref.watch(libraryProvider).value ?? const [];
+    final items = ref.watch(libraryProvider).value?.items ?? const [];
     return NowPlayingUiState(
       item: items.where((i) => i.id == itemId).firstOrNull,
       player: player,

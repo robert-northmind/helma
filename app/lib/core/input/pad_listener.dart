@@ -21,6 +21,7 @@ final _keys = {
   LogicalKeyboardKey.home: PadAction.home,
   LogicalKeyboardKey.space: PadAction.start,
   LogicalKeyboardKey.keyX: PadAction.x,
+  LogicalKeyboardKey.keyY: PadAction.y,
 };
 
 /// Delivers [PadAction]s from the keyboard and the device service to the

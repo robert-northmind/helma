@@ -15,9 +15,11 @@ class _FakeItem {
 class _Resume {
   int track = 0;
   Duration position = Duration.zero;
+  DateTime? lastPlayed;
 }
 
-/// In-memory backend for the Mac. Keeps resume positions per item, starts
+/// In-memory backend for the Mac. Keeps resume positions and the time of
+/// the last play per item, starts
 /// paused with nothing loaded (never autoplays), and only uses a timer for
 /// the end of the current track.
 class FakeBackend implements PlayerBackend {
@@ -25,46 +27,107 @@ class FakeBackend implements PlayerBackend {
 
   final Duration latency;
 
+  /// Stories: two series and two on their own. Music: one artist with two
+  /// albums and four on their own. Two were played before, so the shelves
+  /// show their order.
   static final List<_FakeItem> _items = [
-    _album('songs', 'Morning Songs', 0xffe07a5f, 8, 150),
+    _book(
+      'conni-1',
+      'Folge 1: Conni auf dem Bauernhof',
+      0xffd1495b,
+      5,
+      420,
+      'Conni',
+    ),
+    _book(
+      'conni-2',
+      'Folge 2: Conni lernt reiten',
+      0xffe07a5f,
+      5,
+      430,
+      'Conni',
+      DateTime(2026, 3, 14, 18, 30),
+    ),
+    _book('conni-3', 'Folge 3: Conni geht zelten', 0xfff2cc8f, 6, 410, 'Conni'),
+    _book(
+      'conni-10',
+      'Folge 10: Conni backt Pizza',
+      0xff81b29a,
+      4,
+      440,
+      'Conni',
+    ),
+    _book('peppa-1', 'Muddy Puddles', 0xffe56b9f, 3, 300, 'Peppa Pig'),
+    _book('peppa-2', 'The Tree House', 0xff7fb069, 3, 310, 'Peppa Pig'),
+    _book('peppa-3', "Daddy Pig's Birthday", 0xff4a6fa5, 3, 320, 'Peppa Pig'),
     _book('fox', 'The Brave Little Fox', 0xff3d7a5c, 12, 540),
-    _album('animals', 'Animal Sounds', 0xfff2cc8f, 10, 95),
     _book('moon', 'A Trip to the Moon', 0xff3d405b, 6, 900),
-    _album('lullabies', 'Lullabies', 0xff81b29a, 9, 180),
+    _album('songs', 'Morning Songs', 0xffe07a5f, 8, 150),
+    _album('animals', 'Animal Sounds', 0xfff2cc8f, 10, 95),
+    _album(
+      'lullabies',
+      'Lullabies',
+      0xff81b29a,
+      9,
+      180,
+      null,
+      DateTime(2026, 3, 13, 19, 45),
+    ),
     _album('dance', 'Dance Party', 0xffd1495b, 11, 165),
+    _album('beans-1', 'Jump Around', 0xff4a6fa5, 9, 140, 'The Jelly Beans'),
+    _album('beans-2', 'Sleepy Time', 0xff3d405b, 7, 170, 'The Jelly Beans'),
   ];
+
+  static const _seriesColors = {
+    'Conni': 0xffd1495b,
+    'Peppa Pig': 0xffe56b9f,
+    'The Jelly Beans': 0xff4a6fa5,
+  };
 
   static _FakeItem _album(
     String id,
     String t,
     int c,
     int n,
-    int secs,
-  ) => _FakeItem(
+    int secs, [
+    String? series,
+    DateTime? lastPlayed,
+  ]) => _FakeItem(
     LibraryItem(
       id: id,
       title: t,
       kind: ItemKind.album,
       trackCount: n,
+      series: series,
+      lastPlayed: lastPlayed,
       color: c,
     ),
     [for (var i = 1; i <= n; i++) ('Song $i', Duration(seconds: secs + i * 7))],
   );
 
-  static _FakeItem _book(String id, String t, int c, int n, int secs) =>
-      _FakeItem(
-        LibraryItem(
-          id: id,
-          title: t,
-          kind: ItemKind.audiobook,
-          trackCount: n,
-          color: c,
-        ),
-        [
-          for (var i = 1; i <= n; i++)
-            ('Chapter $i', Duration(seconds: secs + i * 13)),
-        ],
-      );
+  static _FakeItem _book(
+    String id,
+    String t,
+    int c,
+    int n,
+    int secs, [
+    String? series,
+    DateTime? lastPlayed,
+  ]) => _FakeItem(
+    LibraryItem(
+      id: id,
+      title: t,
+      kind: ItemKind.audiobook,
+      trackCount: n,
+      series: series,
+      lastPlayed: lastPlayed,
+      color: c,
+    ),
+    [
+      for (var i = 1; i <= n; i++)
+        ('Chapter $i', Duration(seconds: secs + i * 13)),
+    ],
+  );
 
   final _state = ValueNotifier(PlayerState.idle());
   final _resume = <String, _Resume>{};
@@ -89,17 +152,62 @@ class FakeBackend implements PlayerBackend {
     const DeviceStatus(wifi: WifiState.connected, bars: 3, clockSet: true),
   );
 
+  var _uploadCodes = 0;
+
+  /// A made-up address; no link while [status] has no Wi-Fi.
   @override
-  Future<List<LibraryItem>> library() async {
+  Future<UploadInfo> uploadInfo() async {
+    await Future<void>.delayed(latency);
+    final code = '${(4821 + _uploadCodes * 1357) % 10000}'.padLeft(4, '0');
+    return UploadInfo(
+      url: status.value.wifi == WifiState.connected
+          ? 'http://192.168.1.50:8080/?t=fake-token-$code'
+          : null,
+      address: 'gpi-music.local:8080',
+      code: code,
+    );
+  }
+
+  @override
+  Future<void> resetUploadCode() async {
+    await Future<void>.delayed(latency);
+    _uploadCodes++;
+  }
+
+  /// Whether the Manage library screen said it's shown (for tests).
+  var uploadOpen = false;
+
+  @override
+  Future<void> setUploadOpen(bool open) async => uploadOpen = open;
+
+  @override
+  Future<Library> library() async {
     await Future<void>.delayed(latency);
     _saveResume();
-    return [
+    final items = [
       for (final i in _items)
         if (_resume[i.item.id] case final r?)
-          i.item.withResume(r.track, i.tracks[r.track].$1, r.position)
+          i.item.withResume(
+            r.track,
+            i.tracks[r.track].$1,
+            r.position,
+            lastPlayed: r.lastPlayed,
+          )
         else
           i.item.withResume(0, i.tracks.first.$1, Duration.zero),
     ];
+    // Like the service: one entry per series named by an item. They have
+    // no cover of their own here, so each shows a placeholder.
+    final series = <(ItemKind, String), Series>{
+      for (final i in items)
+        if (i.series case final name?)
+          (i.kind, name): Series(
+            name: name,
+            kind: i.kind,
+            color: _seriesColors[name] ?? i.color,
+          ),
+    };
+    return Library(items: items, series: series.values.toList());
   }
 
   @override
@@ -207,9 +315,11 @@ class FakeBackend implements PlayerBackend {
   void _saveResume() {
     final s = _state.value;
     if (s.itemId == null) return;
+    final now = DateTime.now();
     _resume.putIfAbsent(s.itemId!, _Resume.new)
       ..track = s.trackIndex
-      ..position = s.positionAt(DateTime.now());
+      ..position = s.positionAt(now)
+      ..lastPlayed = now;
   }
 
   void _scheduleTrackEnd() {

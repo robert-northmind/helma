@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gpi_player/core/backend/models.dart';
 import 'package:gpi_player/core/backend/service_backend.dart';
+import 'package:gpi_player/features/library/domain/shelf.dart';
 
 /// Talks to a running service, e.g. `service/tests/dev_server.py`:
-///   GPI_SERVICE_URL=http://127.0.0.1:8765 flutter test test/service_backend_test.dart
+///   GPI_SERVICE_URL=http://127.0.0.1:8765 flutter test test/core/backend/service_backend_test.dart
 void main() {
   final url = Platform.environment['GPI_SERVICE_URL'];
 
@@ -25,11 +27,21 @@ void main() {
       backend.state.removeListener(listener);
     }
 
-    final items = await backend.library();
+    final library = await backend.library();
+    final items = library.items;
     expect(items.map((i) => i.id), containsAll(['fox', 'songs']));
     final fox = items.firstWhere((i) => i.id == 'fox');
     expect(fox.title, 'The Brave Little Fox');
-    expect(fox.coverUrl, endsWith('/covers/fox.jpg'));
+    expect(fox.coverUrl, contains('/covers/fox.jpg'));
+    expect(fox.kind, ItemKind.audiobook);
+
+    // The dev server's series: one cover on the shelf, episodes in order.
+    final shelf = shelfOf(library, ItemKind.audiobook);
+    final conni = shelf.whereType<SeriesEntry>().firstWhere(
+      (s) => s.name == 'Conni',
+    );
+    expect(conni.episodes.map((e) => e.id), ['conni-1', 'conni-2', 'conni-10']);
+    expect(conni.coverUrl, isNotNull);
 
     final cover = await HttpClient().getUrl(Uri.parse(fox.coverUrl!));
     expect((await cover.close()).statusCode, 200);
