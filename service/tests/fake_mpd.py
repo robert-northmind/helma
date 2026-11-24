@@ -21,7 +21,8 @@ class FakeMPD:
         self._events.put_nowait(list(subsystems))
 
     def _duration(self, file):
-        return next(d for songs in self.songs.values() for f, _, d in songs if f == file)
+        # 0 for a queued file deleted since (MPD keeps what it knew).
+        return next((d for songs in self.songs.values() for f, _, d in songs if f == file), 0.0)
 
     error: str | None = None  # set by tests: an output error
     connected = True

@@ -109,6 +109,18 @@ class Player:
         else:
             await self.mpd.play(0)
 
+    async def forget_missing(self):
+        """After a rescan: the loaded item was deleted (upload page)."""
+        if self.item_id is None or self.store.item(self.item_id) is not None:
+            return
+        self.item_id, self._cued = None, None
+        if self.ready.is_set():
+            await self.mpd.stop()
+            await self.mpd.clear()
+            await self._refresh()
+        else:
+            self._send_if_changed(self.state())
+
     async def next(self):
         await self.ready.wait()
         if self.item_id is None or self._cued is not None:

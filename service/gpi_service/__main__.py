@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import logging
+import os
 import signal
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from .player import Player
 from .screen import Screen
 from .status import Status
 from .store import Store
+from .upload import Uploads, make_upload_app
 
 log = logging.getLogger("gpi_service")
 
@@ -40,18 +42,35 @@ async def serve(args):
             status.wake()
 
     screen = Screen(float(store.setting("screen_sleep_s")), screen_send)
-    app = make_app(player, store, covers, screen, status)
+
+    async def rescan(always_tell: bool = True):
+        """After changes from the upload page (which may change only a
+        cover: the UI always reloads), and at start."""
+        if player.mpd is None:
+            return  # the scan at start comes next
+        before = store.items()
+        await library.scan(player.mpd, data / "library", covers, store)
+        if always_tell or store.items() != before:
+            send({"type": "library"})
+            await player.forget_missing()
+
+    uploads = Uploads(store, data / "library", covers, rescan)
+    app = make_app(player, store, covers, screen, status, uploads, data / "library")
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", args.port).start()
     log.info("listening on 127.0.0.1:%d", args.port)
+    upload_runner = None
+    if args.upload_port:
+        # The home network: only the upload page, behind its code.
+        upload_runner = web.AppRunner(make_upload_app(uploads), access_log=None)
+        await upload_runner.setup()
+        await web.TCPSite(upload_runner, None, args.upload_port).start()
+        log.info("upload page on port %d", args.upload_port)
 
     async def start_playback():
         player.mpd = await _connect_mpd(args.mpd_host, args.mpd_port)
-        before = store.items()
-        await library.scan(player.mpd, data / "library", covers, store)
-        if store.items() != before:
-            send({"type": "library"})
+        await rescan(always_tell=False)
         await player.start()
         await player.watch()
 
@@ -81,6 +100,8 @@ async def serve(args):
     screen.close()
     await player.stop()
     await runner.cleanup()
+    if upload_runner is not None:
+        await upload_runner.cleanup()
     if player.mpd is not None:
         player.mpd.disconnect()
     store.close()
@@ -104,12 +125,16 @@ async def _connect_mpd(host: str, port: int, attempts: int = 30):
 
 
 def main():
+    # Library folders made from the upload page stay writable for the gpi
+    # group (the admin account copies music over SSH, see setup_device.sh).
+    os.umask(0o002)
     parser = argparse.ArgumentParser(prog="gpi_service")
     parser.add_argument("--data", default="/var/lib/gpi", help="data dir: library/, gpi.db, cache/")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--mpd-host", default="localhost")
     parser.add_argument("--mpd-port", type=int, default=6600)
     parser.add_argument("--no-pad", dest="pad", action="store_false", help="don't read the gamepad")
+    parser.add_argument("--upload-port", type=int, default=8080, help="upload page on the home network; 0: off")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(

@@ -5,15 +5,33 @@ Python asyncio service that owns playback, so a UI crash or restart doesn't stop
 ## Library
 
 ```
-<data>/library/<id>/      one folder per cover (album or audiobook); MPD's music_directory
+<data>/library/<id>/      one folder per cover; MPD's music_directory
     01 Intro.mp3 ...      played in file-name order
     cover.jpg             optional (also cover.png, folder.jpg); resized to 240×240
-    item.json             optional: {"title": "...", "kind": "album" | "audiobook"}
+    item.json             optional: {"title": "...", "kind": "album" | "audiobook", "series": "..."}
+<data>/library/.series/<slug>.jpg   optional: a series' own cover
 <data>/gpi.db             SQLite: items (with a source, `local` for folders), tracks, resume, settings
 <data>/cache/             resized covers, MPD database and state
 ```
 
-Without `item.json`, the title is the folder name and a folder with `.m4b` files is an audiobook. The library is rescanned at service start.
+Without `item.json`, the title is the folder name and a folder with `.m4b` files is an audiobook. The library is rescanned at service start and after changes from the upload page.
+
+Kinds: `audiobook` is a story (audiobooks, radio plays), `album` is music (albums, mixes); an old `playlist` reads as `album`. Both play in file-name order and resume where they stopped. A `series` name ("Conni", "Peppa Pig") groups items of one kind into one cover on the GPi; its cover is its own (`.series/<slug>.jpg`) or else its first episode's. Episodes sort by title with numbers in order ("Folge 2" before "Folge 10"). `/api/library` reports when each item last played, for most-recent-first order.
+
+## Managing the library
+
+From a phone or computer on the same Wi-Fi: on the GPi, Settings → **Manage library** shows a QR code, an address (`<hostname>.local:8080`) and a 4-digit code. Scanning the QR code opens the upload page; on a computer, open the address and enter the code once (the browser keeps a cookie). On the page:
+
+- create a story or a music album, optionally in a series, and upload audio files (`.mp3 .m4a .m4b .aac .ogg .opus .flac .wav`; any size, streamed to the data partition)
+- rename, change the kind or series, delete files or whole items, several items at once; rename or ungroup a series
+- reorder an item's tracks, rename them as shown on the GPi, move them to another item or split them off into a new one
+- set a cover for an item or a series: upload a picture, or search Apple's and Deezer's catalogues by title and pick one
+
+Organising happens only here, never on the GPi.
+
+The page is only open while the Manage library screen is shown on the GPi and for 15 minutes after that screen closes or the page was last used (an upload in progress keeps it open); otherwise the address only says to open that screen. Changes show on the GPi about two seconds after the last one. "New code" on the GPi replaces the link and code; browsers paired before have to enter the new code. Copying folders over SSH (`/var/lib/gpi/library`, then `systemctl restart gpi-service`) still works.
+
+The page listens on all interfaces, port 8080, and serves nothing without the token cookie (the rest of the API stays on loopback). Cover searches send the search text to Apple and Deezer; nothing else leaves the device. The API is documented at the top of [`gpi_service/upload.py`](gpi_service/upload.py).
 
 ## Behaviour
 
@@ -42,7 +60,7 @@ python3 -m gpi_service --data <data dir>     # from service/; --no-pad, -v
 ```sh
 uv venv --python 3.13 .venv && uv pip install --python .venv aiohttp python-mpd2 pillow pytest pytest-aiohttp
 .venv/bin/python -m pytest                    # fake MPD, no audio
-.venv/bin/python -m tests.dev_server          # API on :8765 with a fake MPD and sample covers
+.venv/bin/python -m tests.dev_server          # API on :8765 with a fake MPD and sample covers, upload page on :8080
 ```
 
 With the dev server running, `flutter run -d macos --dart-define=GPI_BACKEND=service` in `app/` uses the real API.

@@ -1,9 +1,20 @@
 """Local HTTP/WebSocket API for the UI, bound to loopback only.
 
 HTTP
-    GET /api/library        [{id, title, kind, source, trackCount, cover,
-                              resumeTrack, resumeTrackTitle, resumePosition}]
+    GET /api/library        [{id, title, kind, source, series, trackCount,
+                              cover, resumeTrack, resumeTrackTitle,
+                              resumePosition, lastPlayed}]
+                            kind: "album" (music) | "audiobook" (stories);
+                            series: name | null; lastPlayed: Unix time of
+                            the last play/pause/position save | null
+    GET /api/series         [{name, kind, cover}]   cover: the series' own,
+                            else its first episode's (title order), else null
     GET /covers/<id>.jpg    pre-sized cover (240x240 JPEG)
+    GET /covers/series/<slug>.jpg   a series' own cover (240x240)
+    GET /api/upload         {open, url, address, code} for the Manage library
+                            screen; POST /api/upload/reset: new link and
+                            code; POST /api/upload/open {"open": bool}: the
+                            screen opened/closed (see upload.py)
 WebSocket /api/ws (JSON messages)
     service -> UI  {"type": "state", itemId, trackIndex, trackCount,
                     trackTitle, position, duration, playing}   on change
@@ -27,14 +38,15 @@ import json
 import logging
 import re
 from pathlib import Path
-from urllib.parse import quote
 
 from aiohttp import WSCloseCode, WSMsgType, web
 
 from .player import Player
 from .status import Status
 from .screen import Screen
+from .library import item_cover_url, series_list
 from .store import Store
+from .upload import Uploads, info
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +56,8 @@ COVERS = web.AppKey("covers", Path)
 SOCKETS = web.AppKey("sockets", set)
 SCREEN = web.AppKey("screen", Screen)
 STATUS = web.AppKey("status", Status)
+UPLOADS = web.AppKey("uploads", Uploads)
+LIBRARY = web.AppKey("library", Path)
 
 _SAFE_ID = re.compile(r"^[^/\\\x00]+$")
 
@@ -54,8 +68,17 @@ def make_app(
     cover_dir: Path,
     screen: Screen | None = None,
     status: Status | None = None,
+    uploads: Uploads | None = None,
+    library_dir: Path | None = None,
 ) -> web.Application:
+    """library_dir: for series' own covers (none without it)."""
     app = web.Application()
+    app[LIBRARY] = library_dir or Path("/nonexistent")
+    if uploads is not None:
+        app[UPLOADS] = uploads
+        app.router.add_get("/api/upload", _upload_info)
+        app.router.add_post("/api/upload/reset", _upload_reset)
+        app.router.add_post("/api/upload/open", _upload_open)
     if screen is not None:
         app[SCREEN] = screen
     if status is not None:
@@ -65,6 +88,8 @@ def make_app(
     app[COVERS] = cover_dir
     app[SOCKETS] = set()
     app.router.add_get("/api/library", _library)
+    app.router.add_get("/api/series", _series)
+    app.router.add_get("/covers/series/{id}.jpg", _series_cover)
     app.router.add_get("/covers/{id}.jpg", _cover)
     app.router.add_get("/api/ws", _ws)
     app.on_shutdown.append(_close_sockets)
@@ -100,6 +125,7 @@ async def _send(ws: web.WebSocketResponse, data: str):
 
 async def _library(request: web.Request) -> web.Response:
     store = request.app[STORE]
+    played = store.played_at()
     out = []
     for i in store.items():
         track, position = store.resume(i.id)
@@ -110,14 +136,46 @@ async def _library(request: web.Request) -> web.Response:
                 "title": i.title,
                 "kind": i.kind,
                 "source": i.source,
+                "series": i.series,
                 "trackCount": i.track_count,
-                "cover": f"/covers/{quote(i.id)}.jpg" if i.has_cover else None,
+                "cover": item_cover_url(request.app[COVERS], i.id) if i.has_cover else None,
                 "resumeTrack": track,
                 "resumeTrackTitle": tracks[track].title if track < len(tracks) else "",
                 "resumePosition": position,
+                "lastPlayed": played.get(i.id),
             }
         )
     return web.json_response(out)
+
+
+async def _series(request: web.Request) -> web.Response:
+    app = request.app
+    return web.json_response(
+        [{"name": s["name"], "kind": s["kind"], "cover": s["cover"]} for s in series_list(app[STORE], app[LIBRARY], app[COVERS])]
+    )
+
+
+async def _series_cover(request: web.Request) -> web.StreamResponse:
+    name = request.match_info["id"]
+    path = request.app[COVERS] / "series" / f"{name}.jpg"
+    if not _SAFE_ID.match(name) or not path.is_file():
+        raise web.HTTPNotFound()
+    return web.FileResponse(path, headers={"Cache-Control": "no-cache"})
+
+
+async def _upload_info(request: web.Request) -> web.Response:
+    return web.json_response(info(request.app[UPLOADS]))
+
+
+async def _upload_open(request: web.Request) -> web.Response:
+    body = await request.json()
+    request.app[UPLOADS].set_screen(bool(body.get("open")))
+    return web.json_response(info(request.app[UPLOADS]))
+
+
+async def _upload_reset(request: web.Request) -> web.Response:
+    request.app[UPLOADS].reset()
+    return web.json_response(info(request.app[UPLOADS]))
 
 
 async def _cover(request: web.Request) -> web.StreamResponse:

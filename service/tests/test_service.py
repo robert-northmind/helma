@@ -46,6 +46,15 @@ async def _settle():
         await asyncio.sleep(0)
 
 
+async def _until(condition, timeout=2.0):
+    """For commands sent over the WebSocket: wait until they took effect."""
+    for _ in range(int(timeout / 0.01)):
+        if condition():
+            return
+        await asyncio.sleep(0.01)
+    assert condition()
+
+
 async def _next_state(ws, until=lambda s: True):
     while True:
         msg = await asyncio.wait_for(ws.receive_json(), 1)
@@ -60,13 +69,13 @@ async def test_library_and_covers(env):
         ("Fox", "Fox", "audiobook", 3),
         ("Songs", "Morning Songs", "album", 2),
     ]
-    assert items[0]["cover"] == "/covers/Fox.jpg" and items[1]["cover"] is None
+    assert items[0]["cover"].startswith("/covers/Fox.jpg?v=") and items[1]["cover"] is None
     assert (items[0]["resumeTrack"], items[0]["resumeTrackTitle"], items[0]["resumePosition"]) == (
         0,
         "Chapter 1",
         0,
     )
-    resp = await client.get("/covers/Fox.jpg")
+    resp = await client.get(items[0]["cover"])
     assert resp.status == 200
     with Image.open(tmp_path / "cache" / "covers" / "Fox.jpg") as img:
         assert img.size == (240, 240)
@@ -107,11 +116,9 @@ async def test_play_skip_resume(env):
 
     # Another item, then back: Fox resumes at chapter 2, 0:42.
     await ws.send_json({"type": "play", "itemId": "Songs"})
-    await _settle()
-    assert mpd.queue == ["Songs/01.mp3", "Songs/02.mp3"]
+    await _until(lambda: mpd.queue == ["Songs/01.mp3", "Songs/02.mp3"])
     await ws.send_json({"type": "play", "itemId": "Fox"})
-    await _settle()
-    assert (mpd.song, mpd.elapsed, mpd.state) == (1, 42, "play")
+    await _until(lambda: (mpd.song, mpd.elapsed, mpd.state) == (1, 42, "play"))
 
 
 async def test_finishing_an_item_rewinds_it(env):

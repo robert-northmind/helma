@@ -43,6 +43,7 @@ app/macos/
 !service/README.md
 !service/pyproject.toml
 !service/**/*.py
+!service/gpi_service/web/*.html
 .venv/
 .pytest_cache/
 

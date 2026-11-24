@@ -14,11 +14,12 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS items (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
-    kind TEXT NOT NULL CHECK (kind IN ('album', 'audiobook')),
-    source TEXT NOT NULL DEFAULT 'local',  -- 'local'; later 'spotify'
+    kind TEXT NOT NULL CHECK (kind IN ('album', 'audiobook', 'playlist')),
+    source TEXT NOT NULL DEFAULT 'local',  -- 'local' (later maybe others)
     uri TEXT,                              -- source-specific, e.g. a Spotify URI
     sort INTEGER NOT NULL DEFAULT 0,
-    has_cover INTEGER NOT NULL DEFAULT 0
+    has_cover INTEGER NOT NULL DEFAULT 0,
+    series TEXT                            -- groups items of one kind ("Conni"), or NULL
 );
 CREATE TABLE IF NOT EXISTS tracks (
     item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
@@ -43,6 +44,8 @@ CREATE TABLE IF NOT EXISTS settings (
 DEFAULTS = {
     "volume_cap": "70",
     "screen_sleep_s": "120",  # 0: never
+    "upload_token": "",  # set on first use (upload.py)
+    "upload_code": "",
 }
 
 
@@ -61,6 +64,7 @@ class Item:
     source: str
     track_count: int
     has_cover: bool
+    series: str | None = None
 
 
 class Store:
@@ -69,7 +73,34 @@ class Store:
         self.db = sqlite3.connect(path, isolation_level=None)
         self.db.execute("PRAGMA foreign_keys = ON")
         self.db.execute("PRAGMA synchronous = FULL")
+        self._migrate()
         self.db.executescript(SCHEMA)
+
+    def _migrate(self):
+        """Bring older databases up to SCHEMA. The items table is only an
+        index of the folders (rebuilt by every scan), but resume points
+        refer to it, so it's migrated, not dropped."""
+        row = self.db.execute("SELECT sql FROM sqlite_master WHERE name = 'items'").fetchone()
+        if row is None:
+            return
+        columns = [r[1] for r in self.db.execute("PRAGMA table_info(items)")]
+        if "series" not in columns:
+            self.db.execute("ALTER TABLE items ADD COLUMN series TEXT")
+            columns.append("series")
+        if "'playlist'" not in row[0]:
+            # Older CHECK allowed only album and audiobook. SQLite can't
+            # change a CHECK: copy the table. The new one is renamed, not the
+            # old one: renaming would also repoint the other tables' foreign
+            # keys.
+            cols = ", ".join(columns)
+            self.db.execute("PRAGMA foreign_keys = OFF")
+            with self.db:
+                self.db.execute("BEGIN")
+                self.db.execute(SCHEMA.split(";")[0].replace("IF NOT EXISTS items", "items_new"))
+                self.db.execute(f"INSERT INTO items_new ({cols}) SELECT {cols} FROM items")
+                self.db.execute("DROP TABLE items")
+                self.db.execute("ALTER TABLE items_new RENAME TO items")
+            self.db.execute("PRAGMA foreign_keys = ON")
 
     def close(self):
         self.db.close()
@@ -87,11 +118,12 @@ class Store:
             )
             for sort, (item, tracks) in enumerate(items):
                 self.db.execute(
-                    """INSERT INTO items (id, title, kind, source, sort, has_cover)
-                       VALUES (?, ?, ?, 'local', ?, ?)
+                    """INSERT INTO items (id, title, kind, source, sort, has_cover, series)
+                       VALUES (?, ?, ?, 'local', ?, ?, ?)
                        ON CONFLICT (id) DO UPDATE SET title = excluded.title,
-                         kind = excluded.kind, sort = excluded.sort, has_cover = excluded.has_cover""",
-                    (item.id, item.title, item.kind, sort, int(item.has_cover)),
+                         kind = excluded.kind, sort = excluded.sort,
+                         has_cover = excluded.has_cover, series = excluded.series""",
+                    (item.id, item.title, item.kind, sort, int(item.has_cover), item.series),
                 )
                 self.db.execute("DELETE FROM tracks WHERE item_id = ?", (item.id,))
                 self.db.executemany(
@@ -105,11 +137,11 @@ class Store:
 
     def items(self) -> list[Item]:
         rows = self.db.execute(
-            """SELECT i.id, i.title, i.kind, i.source, COUNT(t.idx), i.has_cover
+            """SELECT i.id, i.title, i.kind, i.source, COUNT(t.idx), i.has_cover, i.series
                FROM items i LEFT JOIN tracks t ON t.item_id = i.id
                GROUP BY i.id ORDER BY i.sort, i.title"""
         )
-        return [Item(r[0], r[1], r[2], r[3], r[4], bool(r[5])) for r in rows]
+        return [Item(r[0], r[1], r[2], r[3], r[4], bool(r[5]), r[6]) for r in rows]
 
     def item(self, item_id: str) -> Item | None:
         return next((i for i in self.items() if i.id == item_id), None)
@@ -127,6 +159,29 @@ class Store:
             "SELECT track, position FROM resume WHERE item_id = ?", (item_id,)
         ).fetchone()
         return (row[0], row[1]) if row else (0, 0.0)
+
+    def resume_row(self, item_id: str) -> tuple[int, float, float] | None:
+        """(track, position, updated_at), to move a resume point as is."""
+        return self.db.execute(
+            "SELECT track, position, updated_at FROM resume WHERE item_id = ?", (item_id,)
+        ).fetchone()
+
+    def put_resume(self, item_id: str, row: tuple[int, float, float] | None):
+        """Set (or with None, drop) a resume point without touching when
+        the item last played. The item must be in the index."""
+        if row is None:
+            self.db.execute("DELETE FROM resume WHERE item_id = ?", (item_id,))
+            return
+        self.db.execute(
+            """INSERT INTO resume (item_id, track, position, updated_at) VALUES (?, ?, ?, ?)
+               ON CONFLICT (item_id) DO UPDATE SET track = excluded.track,
+                 position = excluded.position, updated_at = excluded.updated_at""",
+            (item_id, *row),
+        )
+
+    def played_at(self) -> dict[str, float]:
+        """When each item last played (paused, or saved its position)."""
+        return dict(self.db.execute("SELECT item_id, updated_at FROM resume"))
 
     def last_played(self) -> str | None:
         row = self.db.execute(
