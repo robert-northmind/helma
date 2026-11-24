@@ -4,6 +4,7 @@ import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
 import '../../widgets/cover.dart';
 import '../../widgets/cut_text.dart';
+import '../../widgets/scrolling_text.dart';
 import '../art/common.dart';
 import '../art/pixel.dart';
 import '../art/pulse.dart';
@@ -182,7 +183,7 @@ class PocketStyle extends HelmaStyle {
         top: 300,
         left: 24,
         right: 24,
-        child: CutText(
+        child: ScrollingText(
           v.title,
           textAlign: TextAlign.center,
           style: const TextStyle(
@@ -209,7 +210,7 @@ class PocketStyle extends HelmaStyle {
               const SizedBox(width: 10),
             ],
             Flexible(
-              child: CutText(
+              child: ScrollingText(
                 v.subtitle,
                 style: const TextStyle(
                   fontFamily: _jersey,
@@ -373,8 +374,9 @@ class PocketStyle extends HelmaStyle {
             Icon(icon, size: 28, color: selected ? ink : lilac),
             const SizedBox(width: 16),
             Expanded(
-              child: CutText(
+              child: ScrollingText(
                 label,
+                active: selected,
                 style: title.copyWith(
                   fontSize: 28,
                   height: 1.25,

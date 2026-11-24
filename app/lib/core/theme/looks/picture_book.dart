@@ -6,6 +6,7 @@ import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
 import '../../widgets/cover.dart';
 import '../../widgets/cut_text.dart';
+import '../../widgets/scrolling_text.dart';
 import '../art/common.dart';
 import '../art/shapes.dart';
 import '../helma_style.dart';
@@ -208,7 +209,7 @@ class PictureBookStyle extends HelmaStyle {
         top: 297,
         left: 24,
         right: 24,
-        child: CutText(
+        child: ScrollingText(
           v.title,
           textAlign: TextAlign.center,
           style: g(32, 800, ink, height: 1.2),
@@ -236,7 +237,9 @@ class PictureBookStyle extends HelmaStyle {
                   ),
                   const SizedBox(width: 6),
                 ],
-                Flexible(child: CutText(v.subtitle, style: g(19, 700, paper))),
+                Flexible(
+                  child: ScrollingText(v.subtitle, style: g(19, 700, paper)),
+                ),
               ],
             ),
           ),
@@ -380,7 +383,13 @@ class PictureBookStyle extends HelmaStyle {
         children: [
           Icon(icon, size: 28, color: selected ? paper : spruce),
           const SizedBox(width: 14),
-          Expanded(child: CutText(label, style: g(22, 800, fg))),
+          Expanded(
+            child: ScrollingText(
+              label,
+              active: selected,
+              style: g(22, 800, fg),
+            ),
+          ),
           const SizedBox(width: 10),
           rowValue(
             value,

@@ -7,6 +7,7 @@ import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
 import '../../widgets/cover.dart';
 import '../../widgets/cut_text.dart';
+import '../../widgets/scrolling_text.dart';
 import '../art/common.dart';
 import '../art/pulse.dart';
 import '../art/shapes.dart';
@@ -239,7 +240,11 @@ class CassetteStyle extends HelmaStyle {
         top: 318,
         left: 24,
         right: 24,
-        child: CutText(v.title, textAlign: TextAlign.center, style: kanit(30)),
+        child: ScrollingText(
+          v.title,
+          textAlign: TextAlign.center,
+          style: kanit(30),
+        ),
       ),
       Positioned(
         top: 362,
@@ -257,7 +262,10 @@ class CassetteStyle extends HelmaStyle {
               const SizedBox(width: 6),
             ],
             Flexible(
-              child: CutText(v.subtitle, style: barlow(20, color: orange)),
+              child: ScrollingText(
+                v.subtitle,
+                style: barlow(20, color: orange),
+              ),
             ),
           ],
         ),
@@ -382,7 +390,11 @@ class CassetteStyle extends HelmaStyle {
           Icon(icon, size: 26, color: selected ? red : muted),
           const SizedBox(width: 14),
           Expanded(
-            child: CutText(label, style: kanit(22, color: fg)),
+            child: ScrollingText(
+              label,
+              active: selected,
+              style: kanit(22, color: fg),
+            ),
           ),
           const SizedBox(width: 10),
           rowValue(
@@ -684,7 +696,7 @@ class _Deck extends StatelessWidget {
               left: 14,
               right: 44,
               top: 2,
-              child: CutText(
+              child: ScrollingText(
                 handwriting,
                 style: const TextStyle(
                   fontFamily: 'Caveat',
