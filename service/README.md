@@ -47,6 +47,23 @@ The page listens on all interfaces, port 8080, and serves nothing without the to
 - Power switch fallback: some pictures on the display (the Manage library QR code) make the switch line (GPIO26) flicker so fast while the switch is off that the kernel's power key never fires, and the case cuts power only after its own timeout. The service reads the pin's level through `/dev/gpiomem` (the `gpio` group) and powers off once it has read off for a second ([`switch.py`](gpi_service/switch.py)).
 - Gamepad presses and releases go to the UI as `{"type": "button", "pressed": …}` messages over the WebSocket, so the UI can tell taps from holds. `seek` moves within the current track.
 
+## Telemetry
+
+Off unless configured. Settings live in `/var/lib/gpi/otel.env` on the data partition (template and steps in [`config/otel.env.example`](../config/otel.env.example)), read by the `gpi-service`, `gpi-powerlog` and `gpi-ui` units. They are standard OpenTelemetry variables plus two Faro collector URLs, so any OTLP endpoint and Faro receiver work; Grafana Cloud sends straight to its OTLP gateway and Frontend Observability, with no collector on the Pi. `service.version` (and the Faro app version) is the release's name, from `/opt/gpi/current/release.env` written by `scripts/deploy.sh`.
+
+| Part | Sends | How |
+|---|---|---|
+| Device service | a span per HTTP request (route template, no query or body) and per UI command, library scans; metrics `gpi.library.*`, `gpi.upload.bytes`, `gpi.playback.errors`; its log records (INFO and up) | OpenTelemetry SDK, OTLP/HTTP ([`telemetry.py`](gpi_service/telemetry.py)) |
+| Power log | each sample and change as gauges: `gpi.power.*` (under-voltage, throttling flags), `gpi.soc.*`, `gpi.cpu.*`, `gpi.memory.available`, `gpi.wifi.*`, `gpi.player.*` | OTLP/JSON, standard library only ([`otlp.py`](gpi_service/otlp.py)) |
+| UI | sessions, screens (route patterns, no item ids), HTTP calls to the service, errors | Faro Flutter SDK (`GPI_FARO_UI_URL`) |
+| Upload page | page loads, errors, fetches; cover-search text is removed before sending | Faro Web SDK from unpkg.com (`GPI_FARO_WEB_URL`) |
+
+A `traceparent` from the UI (HTTP header or a field of a WebSocket command) and from the upload page continues the trace in the service. The service and power log start sending once the clock has synced this boot, since timestamps are wrong before that. Nothing is kept on disk except the UI's: while offline the service drops what doesn't fit its in-memory queues and the power log drops failed sends, while the UI caches events in `/var/lib/gpi/rum_log.json` and sends them when back online (up to 3 days old).
+
+The service loads the OpenTelemetry SDK only when telemetry is on, from `service/vendor/` (Debian trixie has no packages for it): `scripts/vendor_service.sh` fetches it on the Mac, `scripts/deploy.sh` copies it. With it on, the service uses about 14 MB more memory and the power log about 3 MB (measured on the Pi Zero 2 W); the UI with Faro about 5–14 MB.
+
+Log records and span routes can hold item ids and file names, which come from titles.
+
 ## Run on the Pi
 
 On the device it runs as `gpi-service.service` ([`system/systemd/`](../system/systemd/)), installed by `scripts/setup_device.sh` and `scripts/deploy.sh`. It answers the UI from the library saved by the last scan before MPD is connected; commands wait until MPD is ready, and a `{"type": "library"}` message tells the UI when the rescan changed something.

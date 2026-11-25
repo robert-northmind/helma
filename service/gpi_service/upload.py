@@ -116,6 +116,7 @@ Loopback API additions (api.py), for the Manage library screen on the GPi
 import asyncio
 import io
 import json
+import os
 import logging
 import secrets
 import shutil
@@ -141,6 +142,7 @@ from .library import (
     track_titles,
 )
 from .store import LANGUAGES, Store, current_language
+from .telemetry import TELEMETRY, trace_requests
 
 log = logging.getLogger(__name__)
 
@@ -483,6 +485,7 @@ class Uploads:
             with part.open("wb") as out:
                 async for chunk in content.iter_chunked(256 * 1024):
                     out.write(chunk)
+                    TELEMETRY.count("gpi.upload.bytes", len(chunk), unit="By", description="Audio uploaded")
                     if shutil.disk_usage(folder).free < MIN_FREE:
                         raise _error(web.HTTPRequestEntityTooLarge, "the GPi is full", "full", max_size=0, actual_size=0)
             part.replace(folder / name)
@@ -568,7 +571,7 @@ def _error(cls, message: str, code: str | None = None, **kwargs) -> web.HTTPExce
 
 
 def make_upload_app(uploads: Uploads) -> web.Application:
-    app = web.Application(middlewares=[_auth], client_max_size=1024**2)
+    app = web.Application(middlewares=[trace_requests, _auth], client_max_size=1024**2)
     app[UPLOADS] = uploads
     app.router.add_get("/", _page)
     app.router.add_post("/api/pair", _pair)
@@ -658,7 +661,49 @@ async def _page(request: web.Request) -> web.StreamResponse:
     # The GPi's language from the first paint, also for the code entry.
     page = (WEB / "index.html").read_text(encoding="utf-8")
     page = page.replace('<html lang="en">', f'<html lang="{current_language(uploads.store)}">', 1)
+    faro_url = os.environ.get("GPI_FARO_WEB_URL", "").strip()
+    if faro_url:
+        page = page.replace("</head>", faro_snippet(faro_url, os.environ.get("GPI_RELEASE") or "dev") + "</head>", 1)
     return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
+# Faro Web SDK for the page, when GPI_FARO_WEB_URL (a Faro collector URL)
+# is set: errors, page performance, and a span per fetch whose traceparent
+# continues on the service (telemetry.py). Pinned, with SRI hashes.
+FARO_VERSION = "2.15.0"
+FARO_SCRIPTS = {
+    "faro-web-sdk": "sha384-Wozs9RVTCrUYc3DDaZPpuJBrvSIqOLQE3aOAzTzkd9DvjzJTI3TWaY3m2Puh7/hR",
+    "faro-web-tracing": "sha384-BUBIHGJW+DQQ/RzyK5UHvybv+c7pNNumdVsC1IYCrVEHrwlqgbxPoyRCgZYUbhvO",
+}
+
+
+def faro_snippet(url: str, release: str) -> str:
+    scripts = "".join(
+        f'<script src="https://unpkg.com/@grafana/{name}@{FARO_VERSION}/dist/bundle/{name}.iife.js"'
+        f' integrity="{sri}" crossorigin="anonymous"></script>\n'
+        for name, sri in FARO_SCRIPTS.items()
+    )
+    config = json.dumps({"url": url, "release": release}).replace("</", "<\\/")
+    # The cover search sends titles as ?q=: kept out of what's sent.
+    return scripts + f"""<script>
+(function () {{
+  var sdk = window.GrafanaFaroWebSdk, tracing = window.GrafanaFaroWebTracing;
+  if (!sdk || !tracing) return;  // offline or blocked: the page works without
+  var cfg = {config};
+  var scrub = function (item) {{
+    return JSON.parse(JSON.stringify(item).replace(/([?&]q=)[^&"\\\\]*/g, "$1-"));
+  }};
+  try {{
+    sdk.initializeFaro({{
+      url: cfg.url,
+      app: {{ name: "gpi-upload", namespace: "gpi-player", version: cfg.release, environment: "home" }},
+      instrumentations: [...sdk.getWebInstrumentations({{ captureConsole: false }}), new tracing.TracingInstrumentation()],
+      beforeSend: scrub,
+    }});
+  }} catch (e) {{}}
+}})();
+</script>
+"""
 
 
 async def _language(request: web.Request) -> web.Response:

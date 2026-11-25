@@ -68,3 +68,6 @@ __pycache__/
 *.pyc
 build/
 .dart_tool/
+
+# Telemetry libraries for the Pi, from scripts/vendor_service.sh.
+service/vendor/

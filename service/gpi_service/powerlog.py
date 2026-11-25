@@ -18,6 +18,11 @@ line being written.
                             throttled flags change (checked every few seconds)
     {"ev": "stop", ...}     on SIGTERM (shutdown); missing after a power cut
 
+With telemetry configured (OTEL_EXPORTER_OTLP_ENDPOINT, see
+config/otel.env.example), each sample and change also goes out as OTLP
+gauges (gpi.power.*, gpi.soc.*, ...; see gauges()), once the clock has
+synced; a send that fails is dropped. The file stays the full record.
+
 Sample fields: t (seconds since boot), wall (UTC; wrong offline until
 sync is true), uv (hwmon under-voltage alarm), thr (vcgencmd get_throttled),
 arm_mhz, temp_c, core_v, load1, cpu_pct, mem_mb (available), mpd (play,
@@ -36,6 +41,8 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+
+from . import otlp
 
 SAMPLE_S = 30
 UV_CHECK_S = 2  # sysfs read, cheap
@@ -164,6 +171,57 @@ def sample(cpu: CpuUsage, uv: int | None, thr: str | None) -> dict:
     }
 
 
+def _flags(thr: str | None) -> int | None:
+    try:
+        return int(thr, 16) if thr else None
+    except ValueError:
+        return None
+
+
+def gauges(fields: dict) -> list[tuple[str, str, float | None, dict]]:
+    """A sample as OTLP gauges: (name, unit, value, attributes). Units in
+    braces are counts or states: Prometheus names get no unit suffix."""
+    flags = _flags(fields.get("thr"))
+    mpd = fields.get("mpd")
+    wifi = fields.get("wifi")
+    cpu = fields.get("cpu_pct")
+    mem = fields.get("mem_mb")
+    out = [
+        ("gpi.power.undervoltage", "{state}", fields.get("uv"), {}),
+        # vcgencmd get_throttled bits: 0 under-voltage, 1 ARM frequency
+        # capped, 2 throttled, 3 soft temperature limit; +16: has occurred.
+        ("gpi.power.throttled_flags", "{flags}", flags, {}),
+        ("gpi.power.undervoltage_occurred", "{state}", None if flags is None else (flags >> 16) & 1, {}),
+        ("gpi.soc.temperature", "Cel", fields.get("temp_c"), {}),
+        ("gpi.soc.core_voltage", "V", fields.get("core_v"), {}),
+        ("gpi.cpu.frequency", "MHz", fields.get("arm_mhz"), {}),
+        ("gpi.cpu.utilization", "1", None if cpu is None else cpu / 100, {}),
+        ("gpi.cpu.load_1m", "{thread}", fields.get("load1"), {}),
+        ("gpi.memory.available", "By", None if mem is None else mem * 1024 * 1024, {}),
+        ("gpi.wifi.up", "{state}", None if wifi is None else int(wifi == "up"), {}),
+        ("gpi.wifi.signal", "dBm", fields.get("wifi_dbm"), {}),
+        ("gpi.player.volume", "%", fields.get("vol"), {}),
+    ]
+    if mpd is not None:
+        out += [("gpi.player.state", "{state}", int(mpd == state), {"state": state}) for state in ("play", "pause", "stop")]
+    return out
+
+
+class Metrics:
+    """Sends samples once telemetry is configured and the clock is set."""
+
+    def __init__(self, env=os.environ):
+        self.sender = otlp.MetricSender("gpi-powerlog", "gpi_service.powerlog", env) if otlp.configured(env) else None
+
+    def send(self, fields: dict):
+        if self.sender is not None and SYNCED.exists():
+            self.sender.send(gauges(fields))
+
+    def close(self):
+        if self.sender is not None:
+            self.sender.close()
+
+
 def previous_end(logs: list[Path]) -> str:
     """'clean' if the newest log ends with a stop line, 'cut' if not, 'none'."""
     if not logs:
@@ -210,6 +268,7 @@ def run(directory: Path):
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
 
+    metrics = Metrics()
     uv_path = _uv_alarm_path()
     cpu = CpuUsage()
     uv = _uv(uv_path)
@@ -231,12 +290,17 @@ def run(directory: Path):
             changed |= new != thr
             thr = new
         if changed:
-            log.write("change", sample(cpu, uv, thr))
+            fields = sample(cpu, uv, thr)
+            log.write("change", fields)
+            metrics.send(fields)
         if now >= next_sample:
             next_sample = now + SAMPLE_S
-            log.write("sample", sample(cpu, uv, thr))
+            fields = sample(cpu, uv, thr)
+            log.write("sample", fields)
+            metrics.send(fields)
         stop.wait(UV_CHECK_S)
     log.write("stop", {**base(), "uv": uv, "thr": thr})
+    metrics.close()
 
 
 def main():

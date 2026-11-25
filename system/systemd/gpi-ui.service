@@ -17,6 +17,10 @@ Nice=-5
 WorkingDirectory=/opt/gpi/current/ui
 # GPI_LOOK, the last look (kept by the service): picks the splash picture.
 EnvironmentFile=-/var/lib/gpi/look.env
+# GPI_RELEASE (the release's name, written by scripts/deploy.sh) and
+# telemetry settings (none: no telemetry; see config/otel.env.example).
+EnvironmentFile=-/opt/gpi/current/release.env
+EnvironmentFile=-/var/lib/gpi/otel.env
 ExecStart=/opt/gpi/current/ui/flutter-pi --release /opt/gpi/current/ui
 Restart=always
 RestartSec=1

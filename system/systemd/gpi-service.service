@@ -16,6 +16,10 @@ Before=shutdown.target
 User=gpi
 Nice=-5
 WorkingDirectory=/opt/gpi/current/service
+# GPI_RELEASE (the release's name, written by scripts/deploy.sh) and
+# telemetry settings (none: no telemetry; see config/otel.env.example).
+EnvironmentFile=-/opt/gpi/current/release.env
+EnvironmentFile=-/var/lib/gpi/otel.env
 ExecStart=/usr/bin/python3 -m gpi_service --data /var/lib/gpi
 # Saves the resume position on SIGTERM (shutdown, restart).
 TimeoutStopSec=10

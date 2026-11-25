@@ -556,3 +556,14 @@ async def test_series_on_one_shelf_and_last_played(env):
     store.save_resume(story, 0, 5.0)
     items = {i["id"]: i for i in await (await client.get("/api/items")).json()}
     assert items[story]["lastPlayed"] > 0 and items[song]["lastPlayed"] is None
+
+
+async def test_page_loads_faro_only_when_configured(env, monkeypatch):
+    client = env[0]
+    monkeypatch.delenv("GPI_FARO_WEB_URL", raising=False)
+    assert "faro-web-sdk" not in await (await client.get("/")).text()
+    monkeypatch.setenv("GPI_FARO_WEB_URL", "https://faro.example.test/collect/abc")
+    monkeypatch.setenv("GPI_RELEASE", "20261125-120000-abc1234")
+    page = await (await client.get("/")).text()
+    assert 'integrity="sha384-' in page and page.index("faro-web-sdk") < page.index("</head>")
+    assert '"url": "https://faro.example.test/collect/abc", "release": "20261125-120000-abc1234"' in page

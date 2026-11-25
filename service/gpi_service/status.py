@@ -43,6 +43,12 @@ async def nmcli(*args: str) -> str | None:
     return out.decode() if proc.returncode == 0 else None
 
 
+def clock_synced(synced: Path = _SYNCED) -> bool:
+    """Whether systemd-timesyncd has synced the clock this boot. No systemd
+    (dev machine): the clock is the host's, assume it's set."""
+    return synced.exists() or not synced.parent.parent.exists()
+
+
 def bars(dbm: float | None) -> int:
     """Signal level in dBm as 1–4 bars; 0 if unknown."""
     if dbm is None:
@@ -92,8 +98,7 @@ class Status:
     async def check(self):
         before = self.message()
         self.wifi, self.bars = await self._read_wifi()
-        # No systemd (dev machine): the clock is the host's, assume it's set.
-        self.clock = self.clock or self._synced.exists() or not self._synced.parent.parent.exists()
+        self.clock = self.clock or clock_synced(self._synced)
         if self.message() != before:
             log.info("status: wifi %s, %d bars, clock %s", self.wifi, self.bars, self.clock)
             self.send(self.message())

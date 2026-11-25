@@ -19,6 +19,7 @@ import time
 from collections.abc import Callable
 
 from .store import Store
+from .telemetry import TELEMETRY
 
 log = logging.getLogger(__name__)
 
@@ -212,6 +213,7 @@ class Player:
         if self.item_id is not None and self._cued is None:
             if "error" in new:
                 log.warning("MPD error: %s", new["error"])
+                TELEMETRY.count("gpi.playback.errors", unit="{error}", description="MPD playback errors")
                 await self.mpd.clearerror()
             if new.get("state") == "stop" and old.get("state") in ("play", "pause"):
                 last = int(old.get("song", -1)) == int(old.get("playlistlength", 0)) - 1

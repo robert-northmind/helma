@@ -5,15 +5,17 @@ import asyncio
 import logging
 import os
 import signal
+import time
 from pathlib import Path
 
 from aiohttp import web
 
-from . import library, pad, switch
+from . import library, pad, switch, telemetry
+from .telemetry import TELEMETRY
 from .api import broadcast, make_app
 from .player import Player
 from .screen import Screen
-from .status import Status
+from .status import Status, clock_synced
 from .store import Store
 from .upload import Uploads, make_upload_app
 
@@ -49,7 +51,14 @@ async def serve(args):
         if player.mpd is None:
             return  # the scan at start comes next
         before = store.items()
-        await library.scan(player.mpd, data / "library", covers, store)
+        started = time.monotonic()
+        with TELEMETRY.span("library.scan"):
+            await library.scan(player.mpd, data / "library", covers, store)
+        TELEMETRY.record("gpi.library.scan.duration", time.monotonic() - started, description="Library rescans")
+        items = store.items()
+        for kind in ("album", "audiobook"):
+            count = sum(1 for item in items if item.kind == kind)
+            TELEMETRY.gauge("gpi.library.items", count, {"kind": kind}, unit="{item}", description="Items on the shelves")
         if always_tell or store.items() != before:
             send({"type": "library"})
             await player.forget_missing()
@@ -79,6 +88,10 @@ async def serve(args):
         asyncio.create_task(status.run(lambda: screen.on)),
         asyncio.create_task(switch.watch()),
     ]
+    # Not in `tasks`, which run until the service stops: this one ends once
+    # telemetry is on (or at once when it's off). After the API is up:
+    # loading the SDK takes a while on the Pi.
+    telemetry_start = asyncio.create_task(telemetry.start_when_clock_set("gpi-service", clock_synced))
     if args.pad:
 
         def on_button(action: str, pressed: bool):
@@ -96,7 +109,7 @@ async def serve(args):
         if task.exception():
             log.error("task failed", exc_info=task.exception())
 
-    for task in tasks:
+    for task in (*tasks, telemetry_start):
         task.cancel()
     screen.close()
     await player.stop()
@@ -106,6 +119,7 @@ async def serve(args):
     if player.mpd is not None:
         player.mpd.disconnect()
     store.close()
+    await asyncio.to_thread(TELEMETRY.shutdown)
 
 
 async def _connect_mpd(host: str, port: int, attempts: int = 30):

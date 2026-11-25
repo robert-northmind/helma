@@ -12,6 +12,10 @@ Before=shutdown.target
 [Service]
 User=gpi
 WorkingDirectory=/opt/gpi/current/service
+# GPI_RELEASE (the release's name, written by scripts/deploy.sh) and
+# telemetry settings (none: no telemetry; see config/otel.env.example).
+EnvironmentFile=-/opt/gpi/current/release.env
+EnvironmentFile=-/var/lib/gpi/otel.env
 ExecStart=/usr/bin/python3 -m gpi_service.powerlog --dir /var/lib/gpi/powerlog
 Restart=always
 RestartSec=5

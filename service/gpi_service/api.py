@@ -58,6 +58,7 @@ from .status import Status
 from .screen import Screen
 from .library import item_cover_url, series_list
 from .store import LANGUAGES, Store, current_language
+from .telemetry import TELEMETRY, trace_requests
 from .upload import Uploads, info
 
 log = logging.getLogger(__name__)
@@ -87,7 +88,7 @@ def make_app(
 ) -> web.Application:
     """library_dir: for series' own covers (none without it). look_file:
     kept in step with the theme setting (see write_look_file)."""
-    app = web.Application()
+    app = web.Application(middlewares=[trace_requests])
     app[LOOK_FILE] = look_file
     if look_file is not None:
         write_look_file(look_file, _current_theme(store))
@@ -291,8 +292,10 @@ async def _ws(request: web.Request) -> web.WebSocketResponse:
                 continue
             try:
                 cmd = json.loads(msg.data)
-                await _command(player, cmd)
-            except (ValueError, KeyError, TypeError) as err:
+                kind = str(cmd.get("type"))
+                with TELEMETRY.span(f"ui {kind}", {"gpi.command": kind}, cmd.get("traceparent")):
+                    await _command(player, cmd)
+            except (ValueError, KeyError, TypeError, AttributeError) as err:
                 log.warning("bad message %r: %s", msg.data[:200], err)
     finally:
         app[SOCKETS].discard(ws)

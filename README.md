@@ -21,8 +21,9 @@ The project is a proof of concept. Its working docs live in [docs/poc/](docs/poc
 3. Run the player: UI in [app/](app/README.md), device service in [service/](service/README.md); results in [docs/poc/stage2-results.md](docs/poc/stage2-results.md).
 4. Install it on the device so it starts on boot, with a boot splash and a read-only system:
    - once: flash Raspberry Pi OS Lite 64-bit with Raspberry Pi Imager (user, SSH, Wi-Fi), run `scripts/prepare_card.sh` on the Mac before the first boot, boot the Pi, copy `scripts/`, `system/`, `config/` and `app/assets/` over and run `sudo sh scripts/setup_device.sh`, then reboot;
-   - for each new version, on the Mac: `scripts/build_release.sh app`, then `scripts/deploy.sh <ssh target>`;
-   - music goes into `/var/lib/gpi/library/<id>/` (see [service/](service/README.md)); system changes go through `sudo gpi-maint`.
+   - for each new version, on the Mac: `scripts/build_release.sh app` and `scripts/vendor_service.sh`, then `scripts/deploy.sh <ssh target>`;
+   - music goes into `/var/lib/gpi/library/<id>/` (see [service/](service/README.md)); system changes go through `sudo gpi-maint`;
+   - telemetry (OpenTelemetry and Grafana Faro) is off until `/var/lib/gpi/otel.env` is set up: see [config/otel.env.example](config/otel.env.example) and [service/](service/README.md#telemetry).
 
    Details in [docs/poc/stage3-results.md](docs/poc/stage3-results.md).
 
