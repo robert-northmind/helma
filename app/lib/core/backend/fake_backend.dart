@@ -285,7 +285,7 @@ class FakeBackend implements PlayerBackend {
     wifi: 'Home',
     address: '192.168.1.50',
     uptime: Duration(hours: 3, minutes: 9),
-    version: '20261125-111327-2da53d2',
+    version: '0.1.0+42',
   );
 
   @override

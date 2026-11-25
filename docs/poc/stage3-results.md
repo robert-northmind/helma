@@ -4,7 +4,7 @@ Boot, robustness and battery. No usernames, hostnames, IPs or Wi-Fi details.
 
 ## Autostart
 
-[`scripts/setup_device.sh`](../../scripts/setup_device.sh) (run once with sudo on the Pi, see [Read-only root](#read-only-root-and-data-partition)) creates a `gpi` system user, `/opt/gpi` and `/var/lib/gpi`, and installs the units in [`system/`](../../system/). [`scripts/deploy.sh`](../../scripts/deploy.sh) installs a release from the Mac without sudo: `/opt/gpi/releases/<version>`, an atomic switch of `/opt/gpi/current`, restart of the units (allowed by a polkit rule for the `sudo` group), newest three releases kept.
+[`scripts/setup_device.sh`](../../scripts/setup_device.sh) (run once with sudo on the Pi, see [Read-only root](#read-only-root-and-data-partition)) creates a `gpi` system user, `/opt/gpi` and `/var/lib/gpi`, and installs the units in [`system/`](../../system/). [`scripts/deploy.sh`](../../scripts/deploy.sh) installs a release from the Mac without sudo: `/opt/gpi/releases/<version>-<commit>-<time>`, an atomic switch of `/opt/gpi/current`, restart of the units (allowed by a polkit rule for the `sudo` group), newest three releases kept.
 
 | Unit | Runs | Starts after |
 |---|---|---|

@@ -14,7 +14,8 @@ hang are killed after 2 s, so an answer always comes.
     wifi                        the network's name (SSID), or null
     address                     IPv4 address on wlan0, or null
     uptime                      seconds since boot
-    version                     the release's name (GPI_RELEASE)
+    version                     the release's version (GPI_RELEASE), e.g.
+                                0.1.0+42
 """
 
 import asyncio

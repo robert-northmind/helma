@@ -4,10 +4,15 @@
 # scripts/build_release.sh app:
 #   scripts/deploy.sh <ssh target>    (an ssh host alias or user@host)
 #
-# Layout on the device: /opt/gpi/releases/<version>/{ui,service,system},
-# release.env (GPI_RELEASE=<version>, read by the units for telemetry),
-# /opt/gpi/current -> releases/<version> (switched atomically). Keeps the
-# newest three releases. Needs scripts/setup_device.sh to have run once.
+# The version is <pubspec version>+<build>, e.g. 0.1.0+42: the name from
+# app/pubspec.yaml (bumped by hand) and the number of commits up to HEAD,
+# with -dirty for uncommitted changes in app, service or system.
+#
+# Layout on the device: /opt/gpi/releases/<version>-<commit>-<deploy time>/
+# {ui,service,system}, release.env (GPI_RELEASE=<version>, GPI_COMMIT; read
+# by the units for telemetry and Device info), /opt/gpi/current -> that
+# release (switched atomically). Keeps the newest three releases. Needs
+# scripts/setup_device.sh to have run once.
 set -eu
 target=${1:?usage: $0 <ssh target>}
 shift
@@ -17,10 +22,15 @@ bundle=$repo/app/build/flutter-pi/aarch64-generic
 vendor=$repo/service/vendor
 [ -d "$vendor/opentelemetry" ] || { echo "no service/vendor; run scripts/vendor_service.sh" >&2; exit 1; }
 
-version=$(date -u +%Y%m%d-%H%M%S)-$(git -C "$repo" rev-parse --short HEAD)
+name=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' "$repo/app/pubspec.yaml")
+[ -n "$name" ] || { echo "no version in app/pubspec.yaml" >&2; exit 1; }
+version=$name+$(git -C "$repo" rev-list --count HEAD)
 git -C "$repo" diff --quiet HEAD -- app service system || version=$version-dirty
-dest=/opt/gpi/releases/$version
-echo "release $version"
+commit=$(git -C "$repo" rev-parse --short HEAD)
+# The deploy time keeps the folder new when one version is deployed again.
+release=$version-$commit-$(date -u +%Y%m%d%H%M%S)
+dest=/opt/gpi/releases/$release
+echo "release $version ($commit)"
 
 ssh "$@" "$target" "mkdir -p $dest"
 # --link-dest: unchanged files are hard links to the current release.
@@ -31,10 +41,10 @@ rsync -a --delete --exclude __pycache__ -e "ssh $*" "$repo/service/gpi_service" 
 rsync -a --delete $(echo "$link" | sed 's|/ui$|/service/vendor|') -e "ssh $*" "$vendor/" "$target:$dest/service/vendor/"
 rsync -a --delete -e "ssh $*" "$repo/system/" "$target:$dest/system/"
 
-ssh "$@" "$target" sh -s "$version" <<'EOF'
+ssh "$@" "$target" sh -s "$release" "$version" "$commit" <<'EOF'
 set -eu
 cd /opt/gpi
-echo "GPI_RELEASE=$1" > "releases/$1/release.env"
+printf 'GPI_RELEASE=%s\nGPI_COMMIT=%s\n' "$2" "$3" > "releases/$1/release.env"
 sync   # the release is on disk before current points at it
 ln -sfn "releases/$1" current.new && mv -T current.new current
 sync

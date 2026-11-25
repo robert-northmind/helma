@@ -267,7 +267,7 @@ class DeviceInfo extends Equatable {
   /// Time since boot.
   final Duration? uptime;
 
-  /// The release's name, e.g. `20261125-111327-2da53d2`.
+  /// The release's version, e.g. `0.1.0+42` (see scripts/deploy.sh).
   final String? version;
 
   @override

@@ -50,7 +50,7 @@ The page listens on all interfaces, port 8080, and serves nothing without the to
 
 ## Telemetry
 
-Off unless configured. Settings live in `/var/lib/gpi/otel.env` on the data partition (template and steps in [`config/otel.env.example`](../config/otel.env.example)), read by the `gpi-service`, `gpi-powerlog` and `gpi-ui` units. They are standard OpenTelemetry variables plus two Faro collector URLs, so any OTLP endpoint and Faro receiver work; Grafana Cloud sends straight to its OTLP gateway and Frontend Observability, with no collector on the Pi. `service.version` (and the Faro app version) is the release's name, from `/opt/gpi/current/release.env` written by `scripts/deploy.sh`.
+Off unless configured. Settings live in `/var/lib/gpi/otel.env` on the data partition (template and steps in [`config/otel.env.example`](../config/otel.env.example)), read by the `gpi-service`, `gpi-powerlog` and `gpi-ui` units. They are standard OpenTelemetry variables plus two Faro collector URLs, so any OTLP endpoint and Faro receiver work; Grafana Cloud sends straight to its OTLP gateway and Frontend Observability, with no collector on the Pi. `service.version` (and the Faro app version) is the release's version, `<pubspec version>+<build>` such as `0.1.0+42` (the build is the number of commits), from `/opt/gpi/current/release.env` written by `scripts/deploy.sh`.
 
 | Part | Sends | How |
 |---|---|---|

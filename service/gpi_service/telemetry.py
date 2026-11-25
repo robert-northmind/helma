@@ -4,7 +4,7 @@ On only when OTEL_EXPORTER_OTLP_ENDPOINT is set; on the device the units
 read it from /var/lib/gpi/otel.env (config/otel.env.example). The standard
 OTEL_* variables configure the export (endpoint, headers, protocol,
 intervals, OTEL_RESOURCE_ATTRIBUTES); service.version is GPI_RELEASE, the
-release's name (/opt/gpi/current/release.env, written by deploy.sh).
+release's version, e.g. 0.1.0+42 (/opt/gpi/current/release.env, written by deploy.sh).
 
 The SDK is loaded only then, from service/vendor (scripts/vendor_service.sh)
 appended to sys.path, so apt's packages win where both have one. It starts

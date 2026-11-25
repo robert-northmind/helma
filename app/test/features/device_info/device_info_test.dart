@@ -35,7 +35,14 @@ void main() {
     expect(value(fine, en.freeMemory), '156 MB of 435 MB');
     expect(value(fine, en.temperature), '43.5 °C');
     expect(value(fine, en.runningFor), '3 h 9 min');
-    expect(value(fine, en.version), '2026-11-25 · 2da53d2');
+    expect(value(fine, en.version), '0.1.0 (42)');
+    expect(
+      value(
+        deviceFacts(const DeviceInfo(version: '1.2.0+7-dirty'), null, en, 'en'),
+        en.version,
+      ),
+      '1.2.0 (7, dirty)',
+    );
     expect(value(fine, en.library), '0 stories · 0 albums');
     expect(fine.any((r) => r.warn), isFalse);
 

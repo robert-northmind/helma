@@ -10,7 +10,7 @@ String? get faroCollectorUrl {
   return url == null || url.isEmpty ? null : url;
 }
 
-/// The release's name: `GPI_RELEASE` from the environment (the units read
+/// The release's version (`0.1.0+42`): `GPI_RELEASE` from the environment (the units read
 /// `/opt/gpi/current/release.env`, written by `scripts/deploy.sh`), else a
 /// `--dart-define`, else the pubspec's version.
 String get _release {
