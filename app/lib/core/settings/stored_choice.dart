@@ -5,7 +5,7 @@ import '../backend/backend_providers.dart';
 import '../backend/player_backend.dart';
 
 /// One of a few choices the device service keeps across restarts (the look,
-/// the language): loaded while the splash shows, changed from Settings and
+/// the language, the screen timeout): loaded while the splash shows, changed from Settings and
 /// saved back one write at a time. A missing, unknown or unreadable one
 /// gives [fallback].
 abstract class StoredChoiceNotifier<T extends Enum> extends AsyncNotifier<T> {
@@ -15,6 +15,10 @@ abstract class StoredChoiceNotifier<T extends Enum> extends AsyncNotifier<T> {
 
   /// For log lines.
   String get name;
+
+  /// Whether left/right go round from the last choice to the first; else
+  /// they stop at the ends (for an ordered scale, such as durations).
+  bool get wraps => true;
 
   Future<T> load(PlayerBackend backend);
   Future<void> store(PlayerBackend backend, T value);
@@ -38,9 +42,11 @@ abstract class StoredChoiceNotifier<T extends Enum> extends AsyncNotifier<T> {
     _save();
   }
 
-  /// The next choice, or with a negative [delta] the previous one; wraps.
+  /// The next choice, or with a negative [delta] the previous one; wraps
+  /// if [wraps].
   void cycle(int delta) {
-    select(all[(all.indexOf(current) + delta) % all.length]);
+    final i = all.indexOf(current) + delta;
+    select(all[wraps ? i % all.length : i.clamp(0, all.length - 1)]);
   }
 
   var _saving = false;

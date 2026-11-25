@@ -171,4 +171,79 @@ class AppLocalizationsSv extends AppLocalizations {
   String code(String code) {
     return 'Kod: $code';
   }
+
+  @override
+  String get screenTimeout => 'Skärmsläckning';
+
+  @override
+  String get never => 'Aldrig';
+
+  @override
+  String secondsShort(int seconds) {
+    return '$seconds sek';
+  }
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get deviceInfo => 'Enhetsinfo';
+
+  @override
+  String get freeSpace => 'Ledigt utrymme';
+
+  @override
+  String get freeMemory => 'Ledigt minne';
+
+  @override
+  String amountOf(String free, String total) {
+    return '$free av $total';
+  }
+
+  @override
+  String get temperature => 'Temperatur';
+
+  @override
+  String get power => 'Strömförsörjning';
+
+  @override
+  String get powerOk => 'Bra';
+
+  @override
+  String get powerLow => 'För svag';
+
+  @override
+  String get powerWasLow => 'Svag sedan start';
+
+  @override
+  String get notConnected => 'Inte ansluten';
+
+  @override
+  String get ipAddress => 'IP-adress';
+
+  @override
+  String get library => 'Bibliotek';
+
+  @override
+  String get runningFor => 'Har varit på';
+
+  @override
+  String uptimeDays(int days, int hours) {
+    return '$days d $hours tim';
+  }
+
+  @override
+  String uptimeHours(int hours, int minutes) {
+    return '$hours tim $minutes min';
+  }
+
+  @override
+  String uptimeMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get version => 'Version';
 }

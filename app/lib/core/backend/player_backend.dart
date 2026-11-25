@@ -63,5 +63,15 @@ abstract class PlayerBackend {
 
   Future<void> setLanguage(String code);
 
+  /// Seconds without a press before the screen sleeps (0: never), or null
+  /// when none is stored. The service keeps it across restarts.
+  Future<int?> screenSleep();
+
+  /// Takes effect at once, counting from now.
+  Future<void> setScreenSleep(int seconds);
+
+  /// Storage, memory, temperature and the like, for Device info.
+  Future<DeviceInfo> deviceInfo();
+
   void dispose();
 }

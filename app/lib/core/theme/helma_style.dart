@@ -80,9 +80,27 @@ abstract class HelmaStyle extends ThemeExtension<HelmaStyle> {
           builder: (context) =>
               Text(context.l10n.later, style: textStyle.copyWith(color: color)),
         ),
-        RowDetail(:final text) => Text(
-          text,
-          style: textStyle.copyWith(color: color),
+        // Kept to about half a row, so a long one can't push out its label.
+        RowDetail(:final text, :final warn) => ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (warn) ...[
+                Icon(Icons.warning_rounded, size: 24, color: accent),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: textStyle.copyWith(color: warn ? accent : color),
+                ),
+              ),
+            ],
+          ),
         ),
         RowChoice(:final label, :final flag) => Row(
           mainAxisSize: MainAxisSize.min,
@@ -282,10 +300,13 @@ class RowLater extends RowValue {
   const RowLater();
 }
 
-/// A short fact, e.g. a song's length.
+/// A short fact, e.g. a song's length. [warn]: something a parent should
+/// see to (too hot, low on space), drawn in the look's accent with a
+/// warning sign; for rows that aren't selected.
 class RowDetail extends RowValue {
-  const RowDetail(this.text);
+  const RowDetail(this.text, {this.warn = false});
   final String text;
+  final bool warn;
 }
 
 /// One of several, switched with left/right: ‹ [label] ›, after [flag]'s

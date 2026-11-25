@@ -88,6 +88,7 @@ void main() {
     expect(jsonDecode(file.readAsStringSync()), {
       'theme': 'cassette',
       'language': 'de',
+      'screenSleep': null,
     });
 
     final next = FakeBackend(latency: Duration.zero, settingsFile: file);

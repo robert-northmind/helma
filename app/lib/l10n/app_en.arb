@@ -1,0 +1,334 @@
+{
+  "@@locale": "en",
+  "stories": "Stories",
+  "@stories": {
+    "description": "Home tile and shelf heading: audiobooks and radio plays"
+  },
+  "music": "Music",
+  "@music": {
+    "description": "Home tile and shelf heading"
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "Home tile and screen title"
+  },
+  "manageLibrary": "Manage library",
+  "@manageLibrary": {
+    "description": "Settings row and screen title"
+  },
+  "theme": "Theme",
+  "@theme": {
+    "description": "Settings row: the look"
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Settings row"
+  },
+  "wifi": "Wi-Fi",
+  "@wifi": {
+    "description": "Settings row"
+  },
+  "bluetooth": "Bluetooth",
+  "@bluetooth": {
+    "description": "Settings row"
+  },
+  "softwareUpdate": "Software update",
+  "@softwareUpdate": {
+    "description": "Settings row"
+  },
+  "parentMode": "Parent mode",
+  "@parentMode": {
+    "description": "Settings row"
+  },
+  "later": "Later",
+  "@later": {
+    "description": "A settings row that does nothing yet"
+  },
+  "lookPocket": "Pocket",
+  "@lookPocket": {
+    "description": "Look name: an 8-bit handheld"
+  },
+  "lookPictureBook": "Picture book",
+  "@lookPictureBook": {
+    "description": "Look name: cut paper"
+  },
+  "lookCassette": "Cassette",
+  "@lookCassette": {
+    "description": "Look name: an 80s tape deck"
+  },
+  "noStoriesYet": "No stories yet",
+  "@noStoriesYet": {
+    "description": "Empty Stories shelf"
+  },
+  "noMusicYet": "No music yet",
+  "@noMusicYet": {
+    "description": "Empty Music shelf"
+  },
+  "addSome": "Add some:",
+  "@addSome": {
+    "description": "Before 'Settings → Manage library' on an empty shelf"
+  },
+  "nothingPlayedYet": "Nothing played yet",
+  "@nothingPlayedYet": {
+    "description": "Now playing before anything played"
+  },
+  "ready": "Ready",
+  "@ready": {
+    "description": "A cover's page that starts from the beginning"
+  },
+  "continuePlaying": "Continue",
+  "@continuePlaying": {
+    "description": "A cover's page that resumes"
+  },
+  "startFromBeginning": "Start from the beginning",
+  "@startFromBeginning": {
+    "description": "Where a cover would start"
+  },
+  "nowPlaying": "Now playing",
+  "@nowPlaying": {
+    "description": "Header while playing"
+  },
+  "paused": "Paused",
+  "@paused": {
+    "description": "Header while paused"
+  },
+  "songsUnreadable": "The songs could not be read",
+  "@songsUnreadable": {
+    "description": "An album's song list failed"
+  },
+  "somethingWentWrong": "Something went wrong. Try again in a moment.",
+  "@somethingWentWrong": {
+    "description": "Manage library failed"
+  },
+  "connectWifi": "Connect the GPi to Wi-Fi to manage the library",
+  "@connectWifi": {
+    "description": "Manage library without Wi-Fi"
+  },
+  "newCode": "New code",
+  "@newCode": {
+    "description": "Button hint: Y makes a new link and code"
+  },
+  "back": "Back",
+  "@back": {
+    "description": "Button hint: B goes back"
+  },
+  "scanWithPhone": "Scan with a phone",
+  "@scanWithPhone": {
+    "description": "Next to the QR code"
+  },
+  "sameWifiNote": "The phone or computer must be on the same Wi-Fi as the GPi. There you add, rename, move and delete stories and music.",
+  "@sameWifiNote": {
+    "description": "Manage library: what the upload site is for"
+  },
+  "qrCode": "QR code",
+  "@qrCode": {
+    "description": "Semantics label of the QR code"
+  },
+  "songCount": "{count, plural, =1{1 song} other{{count} songs}}",
+  "@songCount": {
+    "description": "An album's tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chapterCount": "{count, plural, =1{1 chapter} other{{count} chapters}}",
+  "@chapterCount": {
+    "description": "A story's tracks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumCount": "{count, plural, =1{1 album} other{{count} albums}}",
+  "@albumCount": {
+    "description": "Albums in a music series",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storyCount": "{count, plural, =1{1 story} other{{count} stories}}",
+  "@storyCount": {
+    "description": "Stories in a series",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "resumeAt": "at {time}",
+  "@resumeAt": {
+    "description": "Where a one-track item resumes, e.g. 'at 3:41'",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "trackOf": "{index} of {total}",
+  "@trackOf": {
+    "description": "Which track plays, e.g. '2 of 12'",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "lengthOf": "of {time}",
+  "@lengthOf": {
+    "description": "Under the elapsed time: the track's length",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "orOpenOnComputer": "or open {address} on a computer",
+  "@orOpenOnComputer": {
+    "description": "Manage library: the site's address, shown bold",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "code": "Code: {code}",
+  "@code": {
+    "description": "Manage library: the 4-digit code",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "screenTimeout": "Screen timeout",
+  "@screenTimeout": {
+    "description": "Settings row: how long the screen stays on without a press"
+  },
+  "never": "Never",
+  "@never": {
+    "description": "Screen timeout: the screen never turns off"
+  },
+  "secondsShort": "{seconds} sec",
+  "@secondsShort": {
+    "description": "Screen timeout, e.g. '30 sec'",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesShort": "{minutes} min",
+  "@minutesShort": {
+    "description": "Screen timeout, e.g. '2 min'",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceInfo": "Device info",
+  "@deviceInfo": {
+    "description": "Settings row and screen title: storage, memory, temperature"
+  },
+  "freeSpace": "Free space",
+  "@freeSpace": {
+    "description": "Device info: free storage for music and stories"
+  },
+  "freeMemory": "Free memory",
+  "@freeMemory": {
+    "description": "Device info: free RAM"
+  },
+  "amountOf": "{free} of {total}",
+  "@amountOf": {
+    "description": "Device info: e.g. '50.1 GB of 53.5 GB'",
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "temperature": "Temperature",
+  "@temperature": {
+    "description": "Device info: the chip's temperature"
+  },
+  "power": "Power",
+  "@power": {
+    "description": "Device info: whether the supply voltage is enough"
+  },
+  "powerOk": "Good",
+  "@powerOk": {
+    "description": "Device info: the voltage is fine"
+  },
+  "powerLow": "Weak",
+  "@powerLow": {
+    "description": "Device info: under-voltage now (flat battery or weak charger)"
+  },
+  "powerWasLow": "Weak since start",
+  "@powerWasLow": {
+    "description": "Device info: under-voltage earlier since the GPi started, fine now"
+  },
+  "notConnected": "Not connected",
+  "@notConnected": {
+    "description": "Device info: no Wi-Fi network"
+  },
+  "ipAddress": "IP address",
+  "@ipAddress": {
+    "description": "Device info"
+  },
+  "library": "Library",
+  "@library": {
+    "description": "Device info: how many stories and albums"
+  },
+  "runningFor": "Running for",
+  "@runningFor": {
+    "description": "Device info: time since the GPi started"
+  },
+  "uptimeDays": "{days} d {hours} h",
+  "@uptimeDays": {
+    "description": "Device info: time since start, e.g. '2 d 4 h'",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "uptimeHours": "{hours} h {minutes} min",
+  "@uptimeHours": {
+    "description": "Device info: time since start, e.g. '3 h 9 min'",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "uptimeMinutes": "{minutes} min",
+  "@uptimeMinutes": {
+    "description": "Device info: time since start, e.g. '12 min'",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "version": "Version",
+  "@version": {
+    "description": "Device info: the installed software's date and commit"
+  }
+}

@@ -45,6 +45,12 @@ class Screen:
         self.send(self.message())
         return False
 
+    def set_sleep_after(self, seconds: float):
+        """A new setting: counts from now. Never puts the screen to sleep at
+        once (it is on while Settings shows)."""
+        self.sleep_after = seconds
+        self._restart()
+
     def close(self):
         if self._timer is not None:
             self._timer.cancel()

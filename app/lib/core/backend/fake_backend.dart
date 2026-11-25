@@ -23,9 +23,9 @@ class _Resume {
 /// In-memory backend for the Mac. Keeps resume positions and the time of
 /// the last play per item, starts
 /// paused with nothing loaded (never autoplays), and only uses a timer for
-/// the end of the current track. With [settingsFile], the look and the
-/// language are kept there across launches, as the service keeps them on
-/// the device.
+/// the end of the current track. With [settingsFile], the look, the
+/// language and the screen timeout are kept there across launches, as the
+/// service keeps them on the device.
 class FakeBackend implements PlayerBackend {
   FakeBackend({
     this.latency = const Duration(milliseconds: 30),
@@ -36,7 +36,8 @@ class FakeBackend implements PlayerBackend {
 
   final Duration latency;
 
-  /// JSON `{"theme": id, "language": code}`; null: in memory only.
+  /// JSON `{"theme": id, "language": code, "screenSleep": seconds}`; null:
+  /// in memory only.
   final File? settingsFile;
 
   void _readSettings() {
@@ -46,6 +47,7 @@ class FakeBackend implements PlayerBackend {
       if (j is! Map<String, Object?>) return;
       themeName = j['theme'] as String?;
       languageCode = j['language'] as String?;
+      screenSleepSeconds = j['screenSleep'] as int?;
     } on Object catch (e) {
       debugPrint('fake settings: $e');
     }
@@ -57,7 +59,11 @@ class FakeBackend implements PlayerBackend {
     try {
       await file.parent.create(recursive: true);
       await file.writeAsString(
-        jsonEncode({'theme': themeName, 'language': languageCode}),
+        jsonEncode({
+          'theme': themeName,
+          'language': languageCode,
+          'screenSleep': screenSleepSeconds,
+        }),
       );
     } on Object catch (e) {
       debugPrint('fake settings: not saved: $e');
@@ -247,6 +253,45 @@ class FakeBackend implements PlayerBackend {
     await Future<void>.delayed(latency);
     languageCode = code;
     await _writeSettings();
+  }
+
+  /// The stored screen timeout in seconds; null: none stored yet. The Mac
+  /// never sleeps the screen; only stored.
+  int? screenSleepSeconds;
+
+  @override
+  Future<int?> screenSleep() async {
+    await Future<void>.delayed(latency);
+    return screenSleepSeconds;
+  }
+
+  @override
+  Future<void> setScreenSleep(int seconds) async {
+    await Future<void>.delayed(latency);
+    screenSleepSeconds = seconds;
+    await _writeSettings();
+  }
+
+  /// Made-up numbers like a Pi Zero 2 W's with a 64 GB card; tests change
+  /// it.
+  DeviceInfo device = const DeviceInfo(
+    storageFree: 50097090560,
+    storageTotal: 53547008000,
+    memoryFree: 155607040,
+    memoryTotal: 435179520,
+    temperature: 43.5,
+    power: PowerState.ok,
+    wifiConnected: true,
+    wifi: 'Home',
+    address: '192.168.1.50',
+    uptime: Duration(hours: 3, minutes: 9),
+    version: '20261125-111327-2da53d2',
+  );
+
+  @override
+  Future<DeviceInfo> deviceInfo() async {
+    await Future<void>.delayed(latency);
+    return device;
   }
 
   @override

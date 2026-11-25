@@ -24,6 +24,12 @@ HTTP
                             store.LANGUAGES ("en", "sv", "de"); POST
                             /api/language {"language": code} sets it. The
                             upload page follows it too.
+    GET /api/screen-sleep   {seconds}: screen sleep after that long without
+                            a press, 0 = never; POST /api/screen-sleep
+                            {"seconds": n} sets it (0..MAX_SCREEN_SLEEP_S)
+                            and restarts the countdown
+    GET /api/device         storage, memory, temperature, power, Wi-Fi,
+                            address, uptime, version (see device.py)
 WebSocket /api/ws (JSON messages)
     service -> UI  {"type": "state", itemId, trackIndex, trackCount,
                     trackTitle, position, duration, playing}   on change
@@ -53,11 +59,12 @@ from pathlib import Path
 
 from aiohttp import WSCloseCode, WSMsgType, web
 
+from . import device
 from .player import Player
 from .status import Status
 from .screen import Screen
 from .library import item_cover_url, series_list
-from .store import LANGUAGES, Store, current_language
+from .store import DEFAULTS, LANGUAGES, Store, current_language
 from .telemetry import TELEMETRY, trace_requests
 from .upload import Uploads, info
 
@@ -111,6 +118,9 @@ def make_app(
     app.router.add_post("/api/theme", _set_theme)
     app.router.add_get("/api/language", _language)
     app.router.add_post("/api/language", _set_language)
+    app.router.add_get("/api/screen-sleep", _screen_sleep)
+    app.router.add_post("/api/screen-sleep", _set_screen_sleep)
+    app.router.add_get("/api/device", _device)
     app.router.add_get("/api/items/{id}/tracks", _tracks)
     app.router.add_get("/api/series", _series)
     app.router.add_get("/covers/series/{id}.jpg", _series_cover)
@@ -250,6 +260,35 @@ async def _set_language(request: web.Request) -> web.Response:
         raise web.HTTPBadRequest(text=f"language must be one of {', '.join(LANGUAGES)}")
     request.app[STORE].set_setting("language", language)
     return web.json_response({"language": language})
+
+
+MAX_SCREEN_SLEEP_S = 24 * 3600
+
+
+def screen_sleep_s(store: Store) -> int:
+    try:
+        return max(0, int(float(store.setting("screen_sleep_s"))))
+    except (ValueError, OverflowError):
+        return int(DEFAULTS["screen_sleep_s"])
+
+
+async def _screen_sleep(request: web.Request) -> web.Response:
+    return web.json_response({"seconds": screen_sleep_s(request.app[STORE])})
+
+
+async def _set_screen_sleep(request: web.Request) -> web.Response:
+    body = await request.json()
+    seconds = body.get("seconds") if isinstance(body, dict) else None
+    if isinstance(seconds, bool) or not isinstance(seconds, int) or not 0 <= seconds <= MAX_SCREEN_SLEEP_S:
+        raise web.HTTPBadRequest(text=f"seconds must be a whole number from 0 to {MAX_SCREEN_SLEEP_S}")
+    request.app[STORE].set_setting("screen_sleep_s", str(seconds))
+    if SCREEN in request.app:
+        request.app[SCREEN].set_sleep_after(seconds)
+    return web.json_response({"seconds": seconds})
+
+
+async def _device(request: web.Request) -> web.Response:
+    return web.json_response(await device.info(request.app[LIBRARY]))
 
 
 async def _upload_info(request: web.Request) -> web.Response:

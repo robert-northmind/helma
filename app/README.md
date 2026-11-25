@@ -34,7 +34,7 @@ lib/
     presentation/            <name>_screen.dart, <name>_view_model.dart, widgets/
 ```
 
-Navigation is declarative with GoRouter: the path is the back stack (`/home/stories/series/<name>/item/<id>`, `/home/music/item/<id>`, `/home/settings/manage-library`), B pops to the parent, X pushes `/now-playing` over the current screen. Home goes to the shelf of the item loaded in the player (`/home/stories` or `/home/music`), and to `/home/stories` when nothing is loaded. Screens slide in from the right in 200 ms; now playing slides up from the bottom as a modal.
+Navigation is declarative with GoRouter: the path is the back stack (`/home/stories/series/<name>/item/<id>`, `/home/music/item/<id>`, `/home/settings/manage-library`, `/home/settings/device-info`), B pops to the parent, X pushes `/now-playing` over the current screen. Home goes to the shelf of the item loaded in the player (`/home/stories` or `/home/music`), and to `/home/stories` when nothing is loaded. Screens slide in from the right in 200 ms; now playing slides up from the bottom as a modal.
 
 Riverpod is used for both state and dependency injection; tests swap the backend with `playerBackendProvider.overrideWithValue(...)`. Each screen has a view model (`Notifier`) with an immutable `UiState` and an `Actions` interface; screens map pad actions to those actions and handle navigation.
 
@@ -55,6 +55,13 @@ In code, a `Look` (`lib/core/theme/look.dart`) names one and gives its `HelmaSty
 The UI speaks English, Swedish or German, picked under Settings → Language (left/right, or A, switches at once). The row shows each language by its own name (English, Svenska, Deutsch) with its flag, drawn in code (`lib/core/widgets/flag.dart`) since the device has no emoji font; Pocket draws it in blocks. A fresh device starts in English.
 
 Strings live in `lib/l10n/app_<code>.arb` (gen-l10n; `flutter gen-l10n` or any build regenerates `app_localizations*.dart`). Widgets read them with `context.l10n`. `languageProvider` loads the choice from the device service (`GET`/`POST /api/language`, a missing or unknown one gives English) while the splash shows and saves changes like the look does (`lib/core/settings/stored_choice.dart`). The upload site follows the same setting. Labels whose length depends on the language, such as the home tiles, use `FitText`: one line, in the first of the look's sizes or narrower fonts that fits every tile.
+
+## Settings
+
+Settings is a list for a parent: Manage library, Theme and Language (all above), Screen timeout, Device info, and rows for later stages (Wi-Fi, Bluetooth, software update, parent mode).
+
+- **Screen timeout**: how long the screen stays on without a press: 30 sec, 1, 2, 5 or 10 min, or Never; left/right step through them and stop at the ends. A fresh device uses 2 min. The service keeps it (`GET`/`POST /api/screen-sleep`) and applies it at once; the app loads it while the splash shows, like the look. A value set some other way shows as the closest choice.
+- **Device info**: free space on the data partition, temperature, power (whether the supply voltage dropped too low, now or since start; the case reports no battery level), Wi-Fi network ("–" when NetworkManager doesn't answer), IP address, how many stories and albums, free memory, time since start and the installed release. Read from `GET /api/device` when the screen opens, every 5 seconds while it shows and when the screen wakes. Less than 1 GB free, 75 °C or more and weak power are marked in the look's accent with a warning sign. Up/down scroll.
 
 ## Controls
 

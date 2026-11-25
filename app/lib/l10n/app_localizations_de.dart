@@ -173,4 +173,79 @@ class AppLocalizationsDe extends AppLocalizations {
   String code(String code) {
     return 'Code: $code';
   }
+
+  @override
+  String get screenTimeout => 'Bildschirm aus';
+
+  @override
+  String get never => 'Nie';
+
+  @override
+  String secondsShort(int seconds) {
+    return '$seconds Sek.';
+  }
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutes Min.';
+  }
+
+  @override
+  String get deviceInfo => 'Geräteinfo';
+
+  @override
+  String get freeSpace => 'Freier Speicherplatz';
+
+  @override
+  String get freeMemory => 'Freier RAM';
+
+  @override
+  String amountOf(String free, String total) {
+    return '$free von $total';
+  }
+
+  @override
+  String get temperature => 'Temperatur';
+
+  @override
+  String get power => 'Stromversorgung';
+
+  @override
+  String get powerOk => 'Gut';
+
+  @override
+  String get powerLow => 'Zu schwach';
+
+  @override
+  String get powerWasLow => 'Seit Start zu schwach';
+
+  @override
+  String get notConnected => 'Nicht verbunden';
+
+  @override
+  String get ipAddress => 'IP-Adresse';
+
+  @override
+  String get library => 'Mediathek';
+
+  @override
+  String get runningFor => 'Läuft seit';
+
+  @override
+  String uptimeDays(int days, int hours) {
+    return '$days Tg. $hours Std.';
+  }
+
+  @override
+  String uptimeHours(int hours, int minutes) {
+    return '$hours Std. $minutes Min.';
+  }
+
+  @override
+  String uptimeMinutes(int minutes) {
+    return '$minutes Min.';
+  }
+
+  @override
+  String get version => 'Version';
 }

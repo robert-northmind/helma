@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:faro/faro.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/device_info/presentation/device_info_screen.dart';
 import '../../features/manage_library/presentation/manage_library_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/library/presentation/library_screen.dart';
@@ -23,6 +24,7 @@ abstract final class Routes {
   static const music = '/home/music';
   static const settings = '/home/settings';
   static const manageLibrary = '/home/settings/manage-library';
+  static const deviceInfo = '/home/settings/device-info';
   static const nowPlaying = '/now-playing';
 
   /// The top of a kind's shelf.
@@ -156,6 +158,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'manage-library',
                 pageBuilder: slide((_) => const ManageLibraryScreen()),
+              ),
+              GoRoute(
+                path: 'device-info',
+                pageBuilder: slide((_) => const DeviceInfoScreen()),
               ),
             ],
           ),

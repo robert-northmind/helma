@@ -9,6 +9,8 @@ enum SettingsTopic {
   manageLibrary,
   theme,
   language,
+  screenSleep,
+  deviceInfo,
   wifi,
   bluetooth,
   softwareUpdate,
@@ -23,9 +25,14 @@ class SettingsRow extends Equatable {
   /// The screen A opens; null for rows that come later or switch in place.
   final String? route;
 
-  /// The look or the language: left/right (or A) switch it in place.
-  bool get isChoice =>
-      topic == SettingsTopic.theme || topic == SettingsTopic.language;
+  /// The look, the language or the screen timeout: left/right (or A)
+  /// switch it in place.
+  bool get isChoice => switch (topic) {
+    SettingsTopic.theme ||
+    SettingsTopic.language ||
+    SettingsTopic.screenSleep => true,
+    _ => false,
+  };
 
   @override
   List<Object?> get props => [icon, topic, route];
@@ -46,9 +53,9 @@ abstract interface class SettingsActions {
   void moveSelection(int delta);
 }
 
-/// Manage library opens its screen, Theme switches the look and Language
-/// the language; the other rows are placeholders until stage 4
-/// (Wi-Fi, Bluetooth, updates, parent mode).
+/// Manage library and Device info open their screens; Theme, Language and
+/// Screen timeout switch in place. The other rows are placeholders until
+/// stage 4 (Wi-Fi, Bluetooth, updates, parent mode).
 final settingsViewModelProvider =
     NotifierProvider<SettingsViewModel, SettingsUiState>(SettingsViewModel.new);
 
@@ -64,6 +71,12 @@ class SettingsViewModel extends Notifier<SettingsUiState>
       ),
       SettingsRow(Icons.palette_rounded, SettingsTopic.theme),
       SettingsRow(Icons.translate_rounded, SettingsTopic.language),
+      SettingsRow(Icons.bedtime_rounded, SettingsTopic.screenSleep),
+      SettingsRow(
+        Icons.info_outline_rounded,
+        SettingsTopic.deviceInfo,
+        route: Routes.deviceInfo,
+      ),
       SettingsRow(Icons.wifi_rounded, SettingsTopic.wifi),
       SettingsRow(Icons.bluetooth_rounded, SettingsTopic.bluetooth),
       SettingsRow(Icons.system_update_rounded, SettingsTopic.softwareUpdate),

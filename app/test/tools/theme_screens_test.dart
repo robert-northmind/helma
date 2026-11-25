@@ -68,6 +68,15 @@ class _EmptyOffline extends FakeBackend {
       bars: 0,
       clockSet: true,
     );
+    // Hot, short of power, and nothing read about memory or the version.
+    device = const DeviceInfo(
+      storageFree: 512000000,
+      storageTotal: 15500000000,
+      temperature: 81.2,
+      power: PowerState.low,
+      wifiConnected: false,
+      uptime: Duration(days: 12, hours: 5),
+    );
   }
 
   @override
@@ -202,11 +211,25 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await _press(tester, LogicalKeyboardKey.arrowDown); // Language
       expect(find.text(language.name), findsOneWidget);
       await shot('8b-settings-language');
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Screen timeout
+      expect(find.text(l10n.minutesShort(2)), findsOneWidget);
+      await _press(tester, LogicalKeyboardKey.arrowRight);
+      expect(find.text(l10n.minutesShort(5)), findsOneWidget);
+      await shot('8d-settings-screen-timeout');
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Device info
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(find.text(l10n.deviceInfo), findsOneWidget);
+      await shot('9b-device-info');
+      for (var i = 0; i < 4; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown); // scrolls
+      }
+      await shot('9c-device-info-end');
+      await _press(tester, LogicalKeyboardKey.escape);
       for (var i = 0; i < 4; i++) {
         await _press(tester, LogicalKeyboardKey.arrowDown); // scrolls
       }
       await shot('8c-settings-end');
-      for (var i = 0; i < 6; i++) {
+      for (var i = 0; i < 8; i++) {
         await _press(tester, LogicalKeyboardKey.arrowUp);
       }
       await _press(tester, LogicalKeyboardKey.enter);
@@ -232,6 +255,13 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await _press(tester, LogicalKeyboardKey.enter); // Manage library
       expect(find.text(l10n.connectWifi), findsOneWidget);
       await shot('12-manage-library-offline');
+      await _press(tester, LogicalKeyboardKey.escape);
+      for (var i = 0; i < 4; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown);
+      }
+      await _press(tester, LogicalKeyboardKey.enter); // Device info
+      expect(find.text(l10n.notConnected), findsOneWidget);
+      await shot('13-device-info-offline');
       await _end(tester, backend);
     });
 

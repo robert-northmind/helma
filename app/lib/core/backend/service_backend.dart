@@ -208,33 +208,70 @@ class ServiceBackend implements PlayerBackend {
   @override
   Future<void> setLanguage(String code) => _setSetting('language', code);
 
-  /// `GET /api/<key>` → `{key: value}`. At boot the UI may start before the
+  @override
+  Future<int?> screenSleep() async =>
+      (await _getJson('/api/screen-sleep'))?['seconds'] as int?;
+
+  @override
+  Future<void> setScreenSleep(int seconds) =>
+      _post('/api/screen-sleep', {'seconds': seconds});
+
+  @override
+  Future<DeviceInfo> deviceInfo() async {
+    final req = await _http.getUrl(base.replace(path: '/api/device'));
+    final resp = await req.close();
+    final body = await resp.transform(utf8.decoder).join();
+    if (resp.statusCode != 200) throw HttpException('${resp.statusCode}');
+    final j = jsonDecode(body) as Map<String, Object?>;
+    final uptime = j['uptime'] as num?;
+    return DeviceInfo(
+      storageFree: (j['storageFree'] as num?)?.toInt(),
+      storageTotal: (j['storageTotal'] as num?)?.toInt(),
+      memoryFree: (j['memoryFree'] as num?)?.toInt(),
+      memoryTotal: (j['memoryTotal'] as num?)?.toInt(),
+      temperature: (j['temperature'] as num?)?.toDouble(),
+      power: PowerState.values.asNameMap()[j['power']],
+      wifiConnected: j['wifiConnected'] as bool?,
+      wifi: j['wifi'] as String?,
+      address: j['address'] as String?,
+      uptime: uptime == null ? null : Duration(seconds: uptime.toInt()),
+      version: j['version'] as String?,
+    );
+  }
+
+  Future<String?> _setting(String key) async =>
+      (await _getJson('/api/$key'))?[key] as String?;
+
+  Future<void> _setSetting(String key, String value) =>
+      _post('/api/$key', {key: value});
+
+  /// `GET <path>` → a JSON object. At boot the UI may start before the
   /// service listens: keeps trying for a while, as library() does. A
   /// service without the setting says 404: null.
-  Future<String?> _setting(String key) async {
+  Future<Map<String, Object?>?> _getJson(String path) async {
     for (var attempt = 1; ; attempt++) {
       try {
-        final req = await _http.getUrl(base.replace(path: '/api/$key'));
+        final req = await _http.getUrl(base.replace(path: path));
         final resp = await req.close();
         final body = await resp.transform(utf8.decoder).join();
         if (resp.statusCode == HttpStatus.notFound) return null;
         // An answer, just a bad one: not worth waiting for.
         if (resp.statusCode != 200) throw StateError('${resp.statusCode}');
-        return (jsonDecode(body) as Map<String, Object?>)[key] as String?;
+        return jsonDecode(body) as Map<String, Object?>;
       } on IOException catch (e) {
         // Not answering yet: refused, or reset while starting.
         if (attempt >= 20) rethrow;
-        if (attempt == 1) debugPrint('$key: $e');
+        if (attempt == 1) debugPrint('$path: $e');
         await Future<void>.delayed(const Duration(milliseconds: 500));
       }
     }
   }
 
-  /// `POST /api/<key>` with `{key: value}`.
-  Future<void> _setSetting(String key, String value) async {
-    final req = await _http.postUrl(base.replace(path: '/api/$key'));
+  /// `POST <path>` with [body] as JSON.
+  Future<void> _post(String path, Map<String, Object?> body) async {
+    final req = await _http.postUrl(base.replace(path: path));
     req.headers.contentType = ContentType.json;
-    req.write(jsonEncode({key: value}));
+    req.write(jsonEncode(body));
     final resp = await req.close();
     await resp.drain<void>();
     if (resp.statusCode >= 300) throw HttpException('${resp.statusCode}');

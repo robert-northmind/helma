@@ -214,3 +214,74 @@ class DeviceStatus extends Equatable {
   @override
   List<Object?> get props => [wifi, bars, clockSet];
 }
+
+/// Whether the Pi's supply voltage is enough (it has no battery gauge, so
+/// this is the closest hint of a flat battery or a weak charger).
+enum PowerState {
+  ok,
+
+  /// Under-voltage now.
+  low,
+
+  /// Under-voltage earlier since boot, fine now.
+  wasLow,
+}
+
+/// What Settings → Device info shows; read from the service while that
+/// screen is open. A null field couldn't be read (e.g. on the Mac).
+class DeviceInfo extends Equatable {
+  const DeviceInfo({
+    this.storageFree,
+    this.storageTotal,
+    this.memoryFree,
+    this.memoryTotal,
+    this.temperature,
+    this.power,
+    this.wifiConnected,
+    this.wifi,
+    this.address,
+    this.uptime,
+    this.version,
+  });
+
+  /// Bytes on the data partition, where the library is.
+  final int? storageFree, storageTotal;
+
+  /// Bytes of RAM; free is what programs could still use.
+  final int? memoryFree, memoryTotal;
+
+  /// The chip's temperature, °C.
+  final double? temperature;
+  final PowerState? power;
+
+  /// Whether Wi-Fi is connected; null when unknown (the service couldn't
+  /// tell).
+  final bool? wifiConnected;
+
+  /// The Wi-Fi network's name while connected.
+  final String? wifi;
+
+  /// The IPv4 address on Wi-Fi.
+  final String? address;
+
+  /// Time since boot.
+  final Duration? uptime;
+
+  /// The release's name, e.g. `20261125-111327-2da53d2`.
+  final String? version;
+
+  @override
+  List<Object?> get props => [
+    storageFree,
+    storageTotal,
+    memoryFree,
+    memoryTotal,
+    temperature,
+    power,
+    wifiConnected,
+    wifi,
+    address,
+    uptime,
+    version,
+  ];
+}

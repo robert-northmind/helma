@@ -172,4 +172,79 @@ class AppLocalizationsEn extends AppLocalizations {
   String code(String code) {
     return 'Code: $code';
   }
+
+  @override
+  String get screenTimeout => 'Screen timeout';
+
+  @override
+  String get never => 'Never';
+
+  @override
+  String secondsShort(int seconds) {
+    return '$seconds sec';
+  }
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get deviceInfo => 'Device info';
+
+  @override
+  String get freeSpace => 'Free space';
+
+  @override
+  String get freeMemory => 'Free memory';
+
+  @override
+  String amountOf(String free, String total) {
+    return '$free of $total';
+  }
+
+  @override
+  String get temperature => 'Temperature';
+
+  @override
+  String get power => 'Power';
+
+  @override
+  String get powerOk => 'Good';
+
+  @override
+  String get powerLow => 'Weak';
+
+  @override
+  String get powerWasLow => 'Weak since start';
+
+  @override
+  String get notConnected => 'Not connected';
+
+  @override
+  String get ipAddress => 'IP address';
+
+  @override
+  String get library => 'Library';
+
+  @override
+  String get runningFor => 'Running for';
+
+  @override
+  String uptimeDays(int days, int hours) {
+    return '$days d $hours h';
+  }
+
+  @override
+  String uptimeHours(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String uptimeMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get version => 'Version';
 }

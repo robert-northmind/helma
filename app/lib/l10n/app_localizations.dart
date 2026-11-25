@@ -339,6 +339,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Code: {code}'**
   String code(String code);
+
+  /// Settings row: how long the screen stays on without a press
+  ///
+  /// In en, this message translates to:
+  /// **'Screen timeout'**
+  String get screenTimeout;
+
+  /// Screen timeout: the screen never turns off
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get never;
+
+  /// Screen timeout, e.g. '30 sec'
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} sec'**
+  String secondsShort(int seconds);
+
+  /// Screen timeout, e.g. '2 min'
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String minutesShort(int minutes);
+
+  /// Settings row and screen title: storage, memory, temperature
+  ///
+  /// In en, this message translates to:
+  /// **'Device info'**
+  String get deviceInfo;
+
+  /// Device info: free storage for music and stories
+  ///
+  /// In en, this message translates to:
+  /// **'Free space'**
+  String get freeSpace;
+
+  /// Device info: free RAM
+  ///
+  /// In en, this message translates to:
+  /// **'Free memory'**
+  String get freeMemory;
+
+  /// Device info: e.g. '50.1 GB of 53.5 GB'
+  ///
+  /// In en, this message translates to:
+  /// **'{free} of {total}'**
+  String amountOf(String free, String total);
+
+  /// Device info: the chip's temperature
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get temperature;
+
+  /// Device info: whether the supply voltage is enough
+  ///
+  /// In en, this message translates to:
+  /// **'Power'**
+  String get power;
+
+  /// Device info: the voltage is fine
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get powerOk;
+
+  /// Device info: under-voltage now (flat battery or weak charger)
+  ///
+  /// In en, this message translates to:
+  /// **'Weak'**
+  String get powerLow;
+
+  /// Device info: under-voltage earlier since the GPi started, fine now
+  ///
+  /// In en, this message translates to:
+  /// **'Weak since start'**
+  String get powerWasLow;
+
+  /// Device info: no Wi-Fi network
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get notConnected;
+
+  /// Device info
+  ///
+  /// In en, this message translates to:
+  /// **'IP address'**
+  String get ipAddress;
+
+  /// Device info: how many stories and albums
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get library;
+
+  /// Device info: time since the GPi started
+  ///
+  /// In en, this message translates to:
+  /// **'Running for'**
+  String get runningFor;
+
+  /// Device info: time since start, e.g. '2 d 4 h'
+  ///
+  /// In en, this message translates to:
+  /// **'{days} d {hours} h'**
+  String uptimeDays(int days, int hours);
+
+  /// Device info: time since start, e.g. '3 h 9 min'
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String uptimeHours(int hours, int minutes);
+
+  /// Device info: time since start, e.g. '12 min'
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String uptimeMinutes(int minutes);
+
+  /// Device info: the installed software's date and commit
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get version;
 }
 
 class _AppLocalizationsDelegate

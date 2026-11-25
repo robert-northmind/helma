@@ -12,7 +12,7 @@ from aiohttp import web
 
 from . import library, pad, switch, telemetry
 from .telemetry import TELEMETRY
-from .api import broadcast, make_app
+from .api import broadcast, make_app, screen_sleep_s
 from .player import Player
 from .screen import Screen
 from .status import Status, clock_synced
@@ -43,7 +43,7 @@ async def serve(args):
         if message["on"]:
             status.wake()
 
-    screen = Screen(float(store.setting("screen_sleep_s")), screen_send)
+    screen = Screen(screen_sleep_s(store), screen_send)
 
     async def rescan(always_tell: bool = True):
         """After changes from the upload page (which may change only a

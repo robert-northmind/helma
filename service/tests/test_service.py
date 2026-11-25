@@ -339,3 +339,99 @@ async def test_screen_state_sent_on_connect(tmp_path, aiohttp_client):
     assert (await ws.receive_json())["type"] == "state"
     assert await ws.receive_json() == {"type": "screen", "on": False}
     store.close()
+
+
+async def test_screen_sleep_is_stored_and_applied(tmp_path, aiohttp_client):
+    store = Store(tmp_path / "gpi.db")
+    sent = []
+    screen = Screen(0, sent.append)
+    app = make_app(Player(None, store, lambda m: None), store, tmp_path, screen)
+    client = await aiohttp_client(app)
+    assert await (await client.get("/api/screen-sleep")).json() == {"seconds": 120}
+    assert (await client.post("/api/screen-sleep", json={"seconds": 0})).status == 200
+    assert store.setting("screen_sleep_s") == "0"
+    assert await (await client.get("/api/screen-sleep")).json() == {"seconds": 0}
+    for bad in (-1, 1.5, "60", True, None, 24 * 3600 + 1):
+        assert (await client.post("/api/screen-sleep", json={"seconds": bad})).status == 400
+    assert store.setting("screen_sleep_s") == "0"
+    # Takes effect at once, counting from the change.
+    assert (await client.post("/api/screen-sleep", json={"seconds": 1})).status == 200
+    assert screen.sleep_after == 1
+    screen.set_sleep_after(0.05)  # the API only takes whole seconds
+    await asyncio.sleep(0.1)
+    assert sent == [{"type": "screen", "on": False}]
+    screen.close()
+    store.close()
+
+
+async def test_screen_sleep_unreadable_setting_gives_default(tmp_path):
+    from gpi_service.api import screen_sleep_s
+
+    store = Store(tmp_path / "gpi.db")
+    store.set_setting("screen_sleep_s", "soon")
+    assert screen_sleep_s(store) == 120
+    store.set_setting("screen_sleep_s", "-5")
+    assert screen_sleep_s(store) == 0
+    store.close()
+
+
+async def test_device_info(tmp_path, aiohttp_client):
+    store = Store(tmp_path / "gpi.db")
+    app = make_app(Player(None, store, lambda m: None), store, tmp_path, library_dir=tmp_path)
+    info = await (await (await aiohttp_client(app)).get("/api/device")).json()
+    assert set(info) == {
+        "storageFree", "storageTotal", "memoryFree", "memoryTotal", "temperature",
+        "power", "wifiConnected", "wifi", "address", "uptime", "version",
+    }
+    assert 0 < info["storageFree"] <= info["storageTotal"]
+    store.close()
+
+
+async def test_device_wifi_unknown_or_not_connected(tmp_path):
+    from gpi_service import device
+
+    async def fails(*args):
+        return None
+
+    async def offline(*args):
+        return "  :Neighbour\n" if args[0] == "nmcli" else None
+
+    async def online(*args):
+        return "*:Home\n" if args[0] == "nmcli" else None
+
+    assert (await device.info(tmp_path, fails))["wifiConnected"] is None
+    assert (await device.info(tmp_path, offline))["wifiConnected"] is False
+    info = await device.info(tmp_path, online)
+    assert (info["wifiConnected"], info["wifi"]) == (True, "Home")
+
+
+def test_device_parsers(tmp_path):
+    from gpi_service import device
+
+    meminfo = tmp_path / "meminfo"
+    meminfo.write_text("MemTotal:         424980 kB\nMemFree: 1 kB\nMemAvailable:     151960 kB\n")
+    assert device.memory(meminfo) == (151960 * 1024, 424980 * 1024)
+    assert device.memory(tmp_path / "missing") == (None, None)
+    temp = tmp_path / "temp"
+    temp.write_text("43470\n")
+    assert device.temperature(temp) == 43.5
+    assert device.temperature(tmp_path / "missing") is None
+    uptime = tmp_path / "uptime"
+    uptime.write_text("11362.93 33535.20\n")
+    assert device.uptime(uptime) == 11362
+    assert device.power("throttled=0x0\n") == "ok"
+    assert device.power("throttled=0x50005") == "low"
+    assert device.power("throttled=0x50000") == "wasLow"
+    assert device.power(None) is None
+    assert device.ssid("  :Neighbour\n*:Home\\:Net\n") == "Home:Net"
+    assert device.ssid(":Other\n") is None
+    assert device.address("IP4.ADDRESS[1]:192.168.178.180/24\n") == "192.168.178.180"
+    assert device.address("") is None
+
+
+async def test_device_command_that_hangs_is_killed():
+    from gpi_service import device
+
+    assert await device._run("sleep", "5", timeout=0.1) is None
+    assert await device._run("no-such-command-gpi") is None
+    assert (await device._run("echo", "hi")).strip() == "hi"
