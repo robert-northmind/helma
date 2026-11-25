@@ -16,3 +16,13 @@ polkit.addRule(function (action, subject) {
     return polkit.Result.YES;
   }
 });
+
+// The service manages Wi-Fi from Settings (scan, connect, add and forget
+// networks, Wi-Fi on/off, the setup hotspot). It has no login session, so
+// NetworkManager would otherwise refuse.
+polkit.addRule(function (action, subject) {
+  if (subject.user == "gpi" &&
+      /^org\.freedesktop\.NetworkManager\.(network-control|enable-disable-wifi|wifi\.scan|settings\.modify\.system|wifi\.share\.protected|wifi\.share\.open)$/.test(action.id)) {
+    return polkit.Result.YES;
+  }
+});

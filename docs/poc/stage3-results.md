@@ -27,7 +27,7 @@ Times from kernel start (firmware before it adds a few seconds). Cold boot from 
 What made the difference:
 
 - The UI no longer waited for `network.target` (NetworkManager takes over 20 s to report up).
-- cloud-init disabled: it only applies Raspberry Pi Imager's first-boot settings; Wi-Fi comes from `/etc/netplan` and keeps working.
+- cloud-init disabled: it only applies Raspberry Pi Imager's first-boot settings; Wi-Fi keeps working (see the data partition below).
 - Not needed on the player and disabled: `e2scrub_reap` (10 s of disk I/O), `udisks2`, `keyboard-setup`, `console-setup`, `NetworkManager-wait-online`, `bluetooth` (until stage 4), apt and man-db timers.
 - The service starts in parallel with MPD and imports Pillow and the MPD client only when needed.
 
@@ -91,9 +91,10 @@ Kept on `/data` and bind-mounted to the usual paths (fstab), so units, MPD confi
 | `opt-gpi` | `/opt/gpi` | releases and the `current` link; `deploy.sh` now syncs around the switch |
 | `journal` | `/var/log/journal` | persistent journal, capped at 50 MB ([`system/journald-gpi.conf`](../../system/journald-gpi.conf)) |
 | `timesync` | `/var/lib/systemd/timesync` | last known time, so the clock doesn't go back on an offline boot |
+| `nm-connections` | `/etc/NetworkManager/system-connections` | saved Wi-Fi networks, including Imager's (moved there from netplan, so Settings can forget it; its netplan file is kept in `setup/netplan-moved`) |
 | `setup` | | copies of the setup files for reruns |
 
-Stays fixed on root: SSH host keys, machine-id, Wi-Fi from Imager (netplan), units and polkit rules. Swap is zram only ([`system/swap-gpi.conf`](../../system/swap-gpi.conf)): the default zram+file mode would write `/var/swap` and, under the overlay, copy it into RAM.
+Stays fixed on root: SSH host keys, machine-id, units and polkit rules. Swap is zram only ([`system/swap-gpi.conf`](../../system/swap-gpi.conf)): the default zram+file mode would write `/var/swap` and, under the overlay, copy it into RAM.
 
 **Maintenance** with [`gpi-maint`](../../system/gpi-maint) (installed to `/usr/local/sbin`):
 
@@ -113,5 +114,5 @@ Stays fixed on root: SSH host keys, machine-id, Wi-Fi from Imager (netplan), uni
 
 - `systemd-remount-fs.service` shows as failed: it tries to remount the overlay root with the options overlayroot writes into its generated fstab. Harmless (root is already mounted; the gpi units only order after it).
 - The clock at boot starts from the time saved on root (systemd reads it before `/data` is mounted); timesyncd then moves it forward from `/data`, and NTP corrects it when online.
-- Wi-Fi networks added at runtime (stage 4) would be lost on reboot: NetworkManager writes them to `/etc/netplan` on root. Needs a decision in stage 4.
+- Wi-Fi networks added at runtime are kept: NetworkManager saves them as keyfiles in `/etc/NetworkManager/system-connections`, which is on `/data` (stage 4). Netplan only holds Ethernet now. Moving that folder took a rerun of the NetworkManager part of `setup_device.sh` in `gpi-maint` and a reboot.
 - Backups of the stage-1–3 card (full image and the data folder) are kept off the repo.

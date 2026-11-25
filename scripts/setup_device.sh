@@ -15,10 +15,13 @@
 # - user `gpi` (no login) runs MPD, the service and the UI
 # - on /data, bind-mounted to their usual paths: /var/lib/gpi (library,
 #   database, cache), /opt/gpi (releases, owned by the admin user who ran
-#   sudo, so deploys need no sudo), the journal and the clock saved by
-#   timesyncd
-# - systemd units, polkit rules (gpi may power off; sudo group may restart
-#   the gpi units), Debian's own MPD disabled
+#   sudo, so deploys need no sudo), the journal, the clock saved by
+#   timesyncd, and NetworkManager's saved networks (added from Settings)
+# - NetworkManager: Wi-Fi power saving; the Wi-Fi network set in Raspberry
+#   Pi Imager (netplan, on the read-only root) moved to its saved networks,
+#   so Settings can forget it
+# - systemd units, polkit rules (gpi may power off and manage Wi-Fi; sudo
+#   group may restart the gpi units), Debian's own MPD disabled
 # - quiet boot: kernel messages and login prompt off the panel; cloud-init off
 # - boot splash from the initramfs (display driver loaded early)
 # - read-only root: overlayroot (writes go to RAM and are gone after a
@@ -123,6 +126,8 @@ LABEL=gpidata   /data                      ext4  defaults,noatime  0  2
 /data/timesync  /var/lib/systemd/timesync  none  bind  0  0
 EOF
 fi
+grep -q '^/data/nm-connections' /etc/fstab ||
+  echo '/data/nm-connections /etc/NetworkManager/system-connections none bind 0 0' >> /etc/fstab
 # Boot partition read-only (gpi-maint remounts it).
 sed -i -E 's|^(\S+\s+/boot/firmware\s+vfat\s+)defaults(\s)|\1defaults,ro\2|' /etc/fstab
 $in_chroot || { systemctl daemon-reload; mountpoint -q /data || mount /data; }
@@ -144,11 +149,31 @@ persist /opt/gpi opt-gpi "$admin:$admin" 755
 install -d -o "$admin" -g "$admin" -m 755 /data/opt-gpi/releases
 persist /var/log/journal journal root:systemd-journal 2755
 persist /var/lib/systemd/timesync timesync systemd-timesync:systemd-timesync 755
+persist /etc/NetworkManager/system-connections nm-connections root:root 700
 install -d -o "$admin" -g "$admin" -m 755 /data/setup   # for later reruns
 install -d /etc/systemd/journald.conf.d /etc/rpi/swap.conf.d
 install -m 644 "$here/system/journald-gpi.conf" /etc/systemd/journald.conf.d/90-gpi.conf
 install -m 644 "$here/system/swap-gpi.conf" /etc/rpi/swap.conf.d/gpi.conf
 $in_chroot || systemd-tmpfiles --create --prefix /var/log/journal
+
+echo "== NetworkManager"
+install -m 644 "$here/system/networkmanager/gpi.conf" /etc/NetworkManager/conf.d/90-gpi.conf
+# Imager's Wi-Fi comes from netplan (/etc/netplan/90-NM-<uuid>.yaml, read
+# at boot into /run). Saved there it could be neither forgotten nor kept
+# changed (the root is read-only), so it moves to NetworkManager's own
+# saved networks on /data, named after the network. Its netplan file is
+# kept in /data/setup/netplan-moved.
+for f in /run/NetworkManager/system-connections/netplan-*.nmconnection; do
+  [ -f "$f" ] && grep -q '^type=wifi' "$f" || continue
+  uuid=$(sed -n 's/^uuid=//p' "$f")
+  ssid=$(sed -n '/^\[wifi\]/,/^\[/s/^ssid=//p' "$f")
+  name=$(printf '%s' "$ssid" | tr -c 'A-Za-z0-9._-' '_')
+  sed "s/^id=.*/id=$(printf '%s' "$ssid" | sed 's/[\/&]/\\&/g')/" "$f" > "/data/nm-connections/$name.nmconnection"
+  chmod 600 "/data/nm-connections/$name.nmconnection"
+  install -d -m 700 /data/setup/netplan-moved
+  mv "/etc/netplan/90-NM-$uuid.yaml" /data/setup/netplan-moved/ 2>/dev/null || true
+  echo "moved Wi-Fi network $uuid from netplan"
+done
 
 echo "== systemd and polkit"
 install -m 644 "$here"/system/systemd/gpi-*.service /etc/systemd/system/
