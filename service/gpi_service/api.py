@@ -293,7 +293,7 @@ async def _ws(request: web.Request) -> web.WebSocketResponse:
             try:
                 cmd = json.loads(msg.data)
                 kind = str(cmd.get("type"))
-                with TELEMETRY.span(f"ui {kind}", {"gpi.command": kind}, cmd.get("traceparent")):
+                with TELEMETRY.span(f"ui {kind}", {"gpi.command": kind}, cmd.get("traceparent"), server=True):
                     await _command(player, cmd)
             except (ValueError, KeyError, TypeError, AttributeError) as err:
                 log.warning("bad message %r: %s", msg.data[:200], err)

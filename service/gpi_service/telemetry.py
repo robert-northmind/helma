@@ -65,11 +65,14 @@ class Telemetry:
         attributes: dict | None = None,
         traceparent: str | None = None,
         exceptions_fail: bool = True,
+        server: bool = False,
     ) -> Iterator[object]:
         """A span around the block, a child of the current one or of
         `traceparent`. Yields the span (None when off). An exception out of
         the block marks it failed unless `exceptions_fail` is false (HTTP
-        answers are exceptions in aiohttp)."""
+        answers are exceptions in aiohttp). `server`: the span answers a
+        request (HTTP, a UI command), which Tempo's service graph and span
+        metrics count."""
         if self._tracer is None:
             yield None
             return
@@ -82,6 +85,7 @@ class Telemetry:
             attributes=attributes,
             record_exception=exceptions_fail,
             set_status_on_exception=exceptions_fail,
+            kind=self._otel.SpanKind.SERVER if server else self._otel.SpanKind.INTERNAL,
         ) as span:
             yield span
 
@@ -130,7 +134,7 @@ class Telemetry:
         from opentelemetry.sdk.resources import Resource
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import BatchSpanProcessor
-        from opentelemetry.trace import Status, StatusCode
+        from opentelemetry.trace import SpanKind, Status, StatusCode
 
         if span_exporter is None:
             from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
@@ -159,6 +163,7 @@ class Telemetry:
         self._otel.propagate = propagate
         self._otel.Status = Status
         self._otel.StatusCode = StatusCode
+        self._otel.SpanKind = SpanKind
         self._providers = [tracer_provider, meter_provider, logger_provider]
         # Deprecated for opentelemetry-instrumentation-logging, which would
         # bring more packages; this one does what's needed (version pinned).
@@ -211,7 +216,7 @@ async def trace_requests(request: web.Request, handler):
     route = resource.canonical if resource is not None else "unmatched"
     attributes = {"http.request.method": request.method, "http.route": route}
     name = f"{request.method} {route}"
-    with TELEMETRY.span(name, attributes, request.headers.get("traceparent"), exceptions_fail=False) as span:
+    with TELEMETRY.span(name, attributes, request.headers.get("traceparent"), exceptions_fail=False, server=True) as span:
         status = 500
         try:
             response = await handler(request)

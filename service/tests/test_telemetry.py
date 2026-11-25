@@ -11,7 +11,7 @@ pytest.importorskip("opentelemetry.sdk")
 from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from opentelemetry.trace import StatusCode
+from opentelemetry.trace import SpanKind, StatusCode
 
 from gpi_service import otlp
 from gpi_service.telemetry import TELEMETRY
@@ -53,6 +53,7 @@ async def test_http_spans_use_route_templates_and_join_the_ui_trace(env):  # noq
     spans = {s.attributes["http.response.status_code"]: s for s in _spans.get_finished_spans()}
     ok, missing = spans[200], spans[404]
     assert ok.name == "GET /api/items/{id}/tracks"
+    assert ok.kind == SpanKind.SERVER
     assert ok.attributes["http.route"] == "/api/items/{id}/tracks"
     assert format(ok.context.trace_id, "032x") == UI_TRACE
     assert format(ok.parent.span_id, "016x") == "00f067aa0ba902b7"
