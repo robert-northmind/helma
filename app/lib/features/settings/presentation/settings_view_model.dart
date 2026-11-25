@@ -10,11 +10,11 @@ enum SettingsTopic {
   theme,
   language,
   screenSleep,
-  deviceInfo,
   wifi,
   bluetooth,
   softwareUpdate,
   parentMode,
+  deviceInfo,
 }
 
 class SettingsRow extends Equatable {
@@ -72,15 +72,15 @@ class SettingsViewModel extends Notifier<SettingsUiState>
       SettingsRow(Icons.palette_rounded, SettingsTopic.theme),
       SettingsRow(Icons.translate_rounded, SettingsTopic.language),
       SettingsRow(Icons.bedtime_rounded, SettingsTopic.screenSleep),
+      SettingsRow(Icons.wifi_rounded, SettingsTopic.wifi),
+      SettingsRow(Icons.bluetooth_rounded, SettingsTopic.bluetooth),
+      SettingsRow(Icons.system_update_rounded, SettingsTopic.softwareUpdate),
+      SettingsRow(Icons.lock_rounded, SettingsTopic.parentMode),
       SettingsRow(
         Icons.info_outline_rounded,
         SettingsTopic.deviceInfo,
         route: Routes.deviceInfo,
       ),
-      SettingsRow(Icons.wifi_rounded, SettingsTopic.wifi),
-      SettingsRow(Icons.bluetooth_rounded, SettingsTopic.bluetooth),
-      SettingsRow(Icons.system_update_rounded, SettingsTopic.softwareUpdate),
-      SettingsRow(Icons.lock_rounded, SettingsTopic.parentMode),
     ],
     selected: 0,
   );

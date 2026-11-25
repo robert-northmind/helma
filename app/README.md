@@ -58,7 +58,7 @@ Strings live in `lib/l10n/app_<code>.arb` (gen-l10n; `flutter gen-l10n` or any b
 
 ## Settings
 
-Settings is a list for a parent: Manage library, Theme and Language (all above), Screen timeout, Device info, and rows for later stages (Wi-Fi, Bluetooth, software update, parent mode).
+Settings is a list for a parent: Manage library, Theme and Language (all above), Screen timeout, rows for later stages (Wi-Fi, Bluetooth, software update, parent mode), and Device info at the bottom.
 
 - **Screen timeout**: how long the screen stays on without a press: 30 sec, 1, 2, 5 or 10 min, or Never; left/right step through them and stop at the ends. A fresh device uses 2 min. The service keeps it (`GET`/`POST /api/screen-sleep`) and applies it at once; the app loads it while the splash shows, like the look. A value set some other way shows as the closest choice.
 - **Device info**: free space on the data partition, temperature, power (whether the supply voltage dropped too low, now or since start; the case reports no battery level), Wi-Fi network ("–" when NetworkManager doesn't answer), IP address, how many stories and albums, free memory, time since start and the installed release. Read from `GET /api/device` when the screen opens, every 5 seconds while it shows and when the screen wakes. Less than 1 GB free, 75 °C or more and weak power are marked in the look's accent with a warning sign. Up/down scroll.

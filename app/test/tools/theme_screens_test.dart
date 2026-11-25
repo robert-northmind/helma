@@ -216,8 +216,11 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await _press(tester, LogicalKeyboardKey.arrowRight);
       expect(find.text(l10n.minutesShort(5)), findsOneWidget);
       await shot('8d-settings-screen-timeout');
-      await _press(tester, LogicalKeyboardKey.arrowDown); // Device info
-      await _press(tester, LogicalKeyboardKey.enter);
+      for (var i = 0; i < 5; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown); // scrolls
+      }
+      await shot('8c-settings-end');
+      await _press(tester, LogicalKeyboardKey.enter); // Device info
       expect(find.text(l10n.deviceInfo), findsOneWidget);
       await shot('9b-device-info');
       for (var i = 0; i < 4; i++) {
@@ -225,10 +228,6 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       }
       await shot('9c-device-info-end');
       await _press(tester, LogicalKeyboardKey.escape);
-      for (var i = 0; i < 4; i++) {
-        await _press(tester, LogicalKeyboardKey.arrowDown); // scrolls
-      }
-      await shot('8c-settings-end');
       for (var i = 0; i < 8; i++) {
         await _press(tester, LogicalKeyboardKey.arrowUp);
       }
@@ -256,7 +255,7 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       expect(find.text(l10n.connectWifi), findsOneWidget);
       await shot('12-manage-library-offline');
       await _press(tester, LogicalKeyboardKey.escape);
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 8; i++) {
         await _press(tester, LogicalKeyboardKey.arrowDown);
       }
       await _press(tester, LogicalKeyboardKey.enter); // Device info
