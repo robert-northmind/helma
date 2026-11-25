@@ -183,6 +183,7 @@ def test_valid_password():
     assert valid_password("0123456789abcdef" * 4)
     assert not valid_password("short") and not valid_password("x" * 65) and not valid_password("tab\there!")
     assert not valid_password("räksmörgås")
+    assert not valid_password(" lead and trail ") and valid_password("in  the middle")
 
 
 async def test_add_from_a_phone(tmp_path):

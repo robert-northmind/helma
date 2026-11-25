@@ -85,6 +85,7 @@ const TEXT = {
     show: 'Show password',
     join: 'Join',
     badPassword: 'A Wi-Fi password has 8 to 63 characters.',
+    edgeSpace: 'The GPi can\'t use a password that starts or ends with a space.',
     joining: (ssid) => `The GPi is joining <b>${ssid}</b>…`,
     away: (ssid) => `The GPi is joining <b>${ssid}</b>. It may have left this network for a moment: look at its screen.`,
     joined: (ssid) => `The GPi joined <b>${ssid}</b>. You can close this page.`,
@@ -111,6 +112,7 @@ const TEXT = {
     show: 'Visa lösenordet',
     join: 'Anslut',
     badPassword: 'Ett Wi-Fi-lösenord har 8 till 63 tecken.',
+    edgeSpace: 'GPi kan inte använda ett lösenord som börjar eller slutar med mellanslag.',
     joining: (ssid) => `GPi ansluter till <b>${ssid}</b>…`,
     away: (ssid) => `GPi ansluter till <b>${ssid}</b>. Den kan ha lämnat det här nätverket en stund: titta på dess skärm.`,
     joined: (ssid) => `GPi är ansluten till <b>${ssid}</b>. Du kan stänga sidan.`,
@@ -137,6 +139,7 @@ const TEXT = {
     show: 'Passwort zeigen',
     join: 'Verbinden',
     badPassword: 'Ein WLAN-Passwort hat 8 bis 63 Zeichen.',
+    edgeSpace: 'Der GPi kann kein Passwort verwenden, das mit einem Leerzeichen beginnt oder endet.',
     joining: (ssid) => `Der GPi verbindet sich mit <b>${ssid}</b>…`,
     away: (ssid) => `Der GPi verbindet sich mit <b>${ssid}</b>. Er hat dieses Netzwerk vielleicht kurz verlassen: Schau auf seinen Bildschirm.`,
     joined: (ssid) => `Der GPi ist mit <b>${ssid}</b> verbunden. Du kannst diese Seite schließen.`,
@@ -263,6 +266,7 @@ function draw(next) {
         e.preventDefault();
         const ok = /^[\x20-\x7e]{8,63}$/.test(pw.value) || /^[0-9a-fA-F]{64}$/.test(pw.value);
         if (!ok) { err.textContent = W.badPassword; return; }
+        if (pw.value.trim() !== pw.value) { err.textContent = W.edgeSpace; return; }
         document.getElementById('go').disabled = true;
         const r = await api('POST', '/api/network', { password: pw.value });
         if (r.status === 202) { typed = ''; return show(r.body); }

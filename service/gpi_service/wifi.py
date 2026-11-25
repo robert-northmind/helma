@@ -117,10 +117,16 @@ class Saved:
 
 
 def valid_password(password: str) -> bool:
-    """A WPA password: 8-63 printable ASCII characters, or 64 hex digits."""
+    """A WPA password: 8-63 printable ASCII characters, or 64 hex digits.
+    Not one that starts or ends with a space: nmcli's editor drops those
+    spaces, and the stored password would be wrong."""
     if len(password) == 64:
         return all(c in "0123456789abcdefABCDEF" for c in password)
-    return 8 <= len(password) <= 63 and all(" " <= c <= "~" for c in password)
+    return (
+        8 <= len(password) <= 63
+        and all(" " <= c <= "~" for c in password)
+        and password == password.strip(" ")
+    )
 
 
 @dataclass
