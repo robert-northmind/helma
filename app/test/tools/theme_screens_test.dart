@@ -269,6 +269,12 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       unawaited(backend.phoneSendsPassword('wrong'));
       await tester.pump(const Duration(seconds: 3));
       await shot('9k-add-network-wrong-password');
+      await _press(tester, LogicalKeyboardKey.keyY); // the GPi's own Wi-Fi
+      await tester.pump(const Duration(milliseconds: 300));
+      await shot('9l-add-network-hotspot');
+      backend.phoneJoinsHotspot();
+      await tester.pump(const Duration(milliseconds: 300));
+      await shot('9m-add-network-hotspot-page');
       await _press(tester, LogicalKeyboardKey.escape); // the Wi-Fi list
       await _press(tester, LogicalKeyboardKey.escape);
       await _press(tester, LogicalKeyboardKey.arrowUp);

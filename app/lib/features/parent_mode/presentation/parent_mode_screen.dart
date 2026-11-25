@@ -79,6 +79,7 @@ class _Menu extends ConsumerWidget {
             WifiInfo(enabled: false) => l10n.off,
             WifiInfo(link: WifiLink.connected, :final network?) => network,
             WifiInfo(link: WifiLink.connecting) => l10n.connecting,
+            WifiInfo(link: WifiLink.hotspot) => l10n.hotspot,
             _ => l10n.notConnected,
           }),
           _ => null,

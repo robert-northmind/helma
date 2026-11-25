@@ -1,6 +1,8 @@
 """Wi-Fi for Settings -> Parent mode -> Wi-Fi, through NetworkManager's
 `nmcli`: saved networks and the ones nearby, connect, forget, Wi-Fi on/off,
-and adding a network whose password a phone sends (see "Adding" below).
+and adding a network whose password a phone sends (see "Adding" below),
+also when the GPi is offline: then it opens its own Wi-Fi for the phone
+(see "Hotspot").
 
 Saved networks are NetworkManager's Wi-Fi profiles, kept on the data
 partition (see scripts/setup_device.sh); the gpi user may change them
@@ -20,8 +22,10 @@ import asyncio
 import logging
 import os
 import re
+import secrets
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from .status import bars
 from .store import Store
@@ -34,8 +38,12 @@ CONNECT_TIMEOUT_S = 30
 MAX_NEARBY = 8
 
 # The profile of the hotspot for adding a network from a phone; never
-# listed as a saved network.
+# listed as a saved network, never written to disk.
 HOTSPOT_NAME = "gpi-hotspot"
+# NetworkManager's address for the GPi on its own ("shared") network.
+HOTSPOT_IP = "10.42.0.1"
+# The hotspot closes by itself after this long.
+HOTSPOT_S = 10 * 60
 
 # NetworkManager device states (NM_DEVICE_STATE_*).
 _UNAVAILABLE = 20
@@ -55,6 +63,29 @@ class Result:
 
 
 Runner = Callable[..., Awaitable[Result]]
+
+
+async def run_ip_neigh() -> str:
+    """`ip -4 neigh show dev wlan0`: who the GPi heard from lately."""
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "ip", "-4", "neigh", "show", "dev", "wlan0",
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+        )  # fmt: skip
+        out, _ = await proc.communicate()
+    except OSError:
+        return ""
+    return out.decode(errors="replace")
+
+
+def hotspot_name() -> str:
+    """GPi-<last 4 hex digits of the Wi-Fi's MAC>: the same on every
+    open, different from a neighbour's GPi."""
+    try:
+        mac = Path("/sys/class/net/wlan0/address").read_text().strip()
+        return "GPi-" + mac.replace(":", "")[-4:].upper()
+    except OSError:
+        return "GPi"
 
 
 async def run_nmcli(*args: str, stdin: str | None = None) -> Result:
@@ -140,12 +171,24 @@ class Nearby:
 
 
 class Wifi:
-    def __init__(self, store: Store, changed: Callable[[], None], run: Runner = run_nmcli):
+    def __init__(
+        self,
+        store: Store,
+        changed: Callable[[], None],
+        run: Runner = run_nmcli,
+        neigh: Callable[[], Awaitable[str]] = run_ip_neigh,
+        name: Callable[[], str] = hotspot_name,
+    ):
         """changed(): something the Wi-Fi screen shows changed (a connect
         ended, Wi-Fi switched): the UI is told to ask again."""
         self._store = store
         self._changed = changed
         self._run = run
+        self._neigh = neigh
+        self._name = name
+        self._hotspot: dict | None = None  # {ssid, password} while on
+        self._hotspot_timer: asyncio.TimerHandle | None = None
+        self._hotspot_task: asyncio.Task | None = None
         self._ssids: dict[str, tuple[str, bool]] = {}  # uuid -> (ssid, secure)
         self._errors: dict[str, str] = {}  # uuid -> why its last connect failed
         self._connecting: str | None = None  # uuid; "": a new network
@@ -185,6 +228,8 @@ class Wifi:
             state = "off"
         elif self._connecting is not None:
             state = "connecting"
+        elif self._hotspot is not None:
+            state = "hotspot"
         in_air = {}
         for n in nearby:
             if n.ssid not in in_air or n.signal > in_air[n.ssid].signal:
@@ -223,8 +268,22 @@ class Wifi:
                 {"ssid": n.ssid, "bars": bars_of(n.signal), "secure": n.secure, "enterprise": n.enterprise}
                 for n in others
             ],
-            "adding": self.adding(),
+            "adding": await self._adding_with_hotspot(),
         }
+
+    async def _adding_with_hotspot(self) -> dict | None:
+        """adding() plus, while the hotspot is on, {ssid, password,
+        joined}: joined once a phone was heard on it."""
+        adding = self.adding()
+        if adding is not None:
+            adding["hotspot"] = None
+            if (h := self._hotspot) is not None:
+                prefix = HOTSPOT_IP.rsplit(".", 1)[0] + "."
+                joined = any(
+                    line.startswith(prefix) and "lladdr" in line for line in (await self._neigh()).splitlines()
+                )
+                adding["hotspot"] = {"ssid": h["ssid"], "password": h["password"], "joined": joined}
+        return adding
 
     async def scan(self):
         """Look for networks again (takes a few seconds), then tell the UI."""
@@ -251,6 +310,7 @@ class Wifi:
             self._joining = ssid if network_id is None else None
             self._changed()
             try:
+                await self._hotspot_down()  # one radio: it can't do both
                 if network_id is not None:
                     self._errors.pop(network_id, None)
                     r = await self._run("--wait", str(CONNECT_TIMEOUT_S), "connection", "up", "uuid", network_id)
@@ -298,12 +358,13 @@ class Wifi:
         self._changed()
         return None
 
-    def stop_adding(self):
-        """The GPi left the screen: no more passwords. One already being
-        tried still finishes."""
+    async def stop_adding(self):
+        """The GPi left the screen: no more passwords, no hotspot. One
+        already being tried still finishes."""
         if self._adding is not None:
             self._adding = None
             self._changed()
+        await self.set_hotspot(False)
 
     def add(self, password: str) -> str | None:
         """Joins the network being added with `password`; the UI hears how
@@ -316,17 +377,21 @@ class Wifi:
         if not valid_password(password):
             return "bad_password"
         adding["state"], adding["error"] = "connecting", None
-        self._add_task = asyncio.create_task(self._add(adding, password))
+        self._add_task = asyncio.create_task(self._add(adding, password, self._hotspot is not None))
         return None
 
-    async def _add(self, adding: dict, password: str):
+    async def _add(self, adding: dict, password: str, via_hotspot: bool):
         ssid = adding["ssid"]
         uuid = None
         joined = False
+        if via_hotspot:
+            # The phone gets its answer before the hotspot goes.
+            await asyncio.sleep(1.5)
         async with self._lock:
             self._connecting, self._joining = "", ssid
             self._changed()
             try:
+                await self._hotspot_down()
                 r = await self._run(
                     "connection", "add", "type", "wifi", "con-name", ssid, "ifname", "wlan0", "ssid", ssid,
                     "autoconnect", "no", "wifi-sec.key-mgmt", adding["key_mgmt"],
@@ -360,17 +425,86 @@ class Wifi:
                     await self._run("connection", "delete", "uuid", uuid)
                     self._ssids.pop(uuid, None)
                 self._connecting = self._joining = None
+                # Didn't work: the hotspot again, for another try.
+                if via_hotspot and not joined and self._adding is adding:
+                    await self._hotspot_up()
                 self._changed()
 
+    # Hotspot: while adding a network, the GPi can open its own Wi-Fi
+    # (GPi-XXXX, WPA2, a new 8-digit password each time) so a phone reaches
+    # the upload site without any other network: NetworkManager's "shared"
+    # mode, the GPi at HOTSPOT_IP. The profile is never saved to disk, closes
+    # after HOTSPOT_S, when adding stops, before any connect, and at start
+    # (cleanup) after a crash. Then NetworkManager rejoins saved networks.
+
+    def hotspot_on(self) -> bool:
+        return self._hotspot is not None
+
+    async def set_hotspot(self, on: bool) -> str | None:
+        """None, or why not: "not_adding", "off" (Wi-Fi off), "failed"."""
+        if on and self._adding is None:
+            return "not_adding"
+        if on and not self.enabled():
+            return "off"
+        async with self._lock:
+            ok = await (self._hotspot_up() if on else self._hotspot_down())
+        self._changed()
+        return None if ok else "failed"
+
+    async def cleanup(self):
+        """At start: no hotspot left from before."""
+        await self._run("connection", "delete", "id", HOTSPOT_NAME)
+
+    async def _hotspot_up(self) -> bool:
+        if self._hotspot is not None:
+            return True
+        await self._run("connection", "delete", "id", HOTSPOT_NAME)  # a stale one
+        ssid, password = self._name(), f"{secrets.randbelow(10**8):08}"
+        r = await self._run(
+            "connection", "add", "save", "no", "type", "wifi", "ifname", "wlan0", "con-name", HOTSPOT_NAME,
+            "autoconnect", "no", "ssid", ssid, "mode", "ap", "802-11-wireless.band", "bg",
+            "ipv4.method", "shared", "ipv6.method", "disabled",
+            "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.proto", "rsn",
+            "wifi-sec.pairwise", "ccmp", "wifi-sec.group", "ccmp",
+        )  # fmt: skip
+        if r.ok:
+            r = await self._run(
+                "connection", "edit", "id", HOTSPOT_NAME,
+                stdin=f"set 802-11-wireless-security.psk {password}\nsave temporary\nquit\n",
+            )  # fmt: skip
+        if r.ok:
+            r = await self._run("--wait", str(CONNECT_TIMEOUT_S), "connection", "up", "id", HOTSPOT_NAME)
+        if not r.ok:
+            log.warning("wifi: hotspot failed (%d): %s", r.code, r.err.strip()[:200])
+            await self._run("connection", "delete", "id", HOTSPOT_NAME)
+            return False
+        self._hotspot = {"ssid": ssid, "password": password}
+        self._hotspot_timer = asyncio.get_running_loop().call_later(HOTSPOT_S, self._hotspot_expired)
+        log.info("wifi: hotspot on")
+        return True
+
+    def _hotspot_expired(self):
+        self._hotspot_timer = None
+        self._hotspot_task = asyncio.create_task(self.set_hotspot(False))
+
+    async def _hotspot_down(self) -> bool:
+        """The one way the hotspot ends."""
+        if self._hotspot is None:
+            return True
+        if self._hotspot_timer is not None:
+            self._hotspot_timer.cancel()
+            self._hotspot_timer = None
+        self._hotspot = None
+        r = await self._run("connection", "delete", "id", HOTSPOT_NAME)
+        log.info("wifi: hotspot off")
+        return r.ok
+
     async def forget(self, network_id: str) -> str | None:
-        """Deletes a saved network. None when done, else why not:
-        "unknown", or "last" (the last saved network can't go until the
-        GPi can add one without it)."""
+        """Deletes a saved network, also the last one (the hotspot adds one
+        without any). None when done, else why not: "unknown", "failed"."""
         saved = await self._saved()
         if not any(s.id == network_id for s in saved):
             return "unknown"
-        if len(saved) == 1:
-            return "last"
         r = await self._run("connection", "delete", "uuid", network_id)
         if not r.ok:
             log.warning("wifi: forget failed (%d)", r.code)

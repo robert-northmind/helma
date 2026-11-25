@@ -495,10 +495,6 @@
   "@forgetForgetNote": {
     "description": "Under 'Forget …?'"
   },
-  "lastNetworkNote": "This is the only saved network. Add another one before forgetting it.",
-  "@lastNetworkNote": {
-    "description": "Wi-Fi: the last network can't be forgotten"
-  },
   "enterpriseNote": "The GPi can't join this kind of network.",
   "@enterpriseNote": {
     "description": "Wi-Fi: picked a company (802.1X) or old WEP network"
@@ -553,12 +549,70 @@
   "@addFailed": {
     "description": "Add network: joining failed for another reason"
   },
-  "addNeedsWifi": "To add a network from a phone, the GPi has to be on Wi-Fi.",
+  "addNeedsWifi": "The GPi isn't on Wi-Fi. Y starts its own Wi-Fi for the phone.",
   "@addNeedsWifi": {
     "description": "Add network: the GPi is offline"
   },
   "cantAddNetwork": "This network can't be added right now.",
   "@cantAddNetwork": {
     "description": "Add network: Wi-Fi went off or the network is gone"
+  },
+  "hotspot": "GPi's own Wi-Fi",
+  "@hotspot": {
+    "description": "Parent mode: Wi-Fi row while the hotspot is on"
+  },
+  "hotspotIsOn": "The GPi's own Wi-Fi is on",
+  "@hotspotIsOn": {
+    "description": "Wi-Fi screen status while the hotspot is on"
+  },
+  "joinGpiWifi": "1. Scan to join the GPi's Wi-Fi",
+  "@joinGpiWifi": {
+    "description": "Add network via hotspot, first QR code"
+  },
+  "hotspotNetwork": "Network: {name}",
+  "@hotspotNetwork": {
+    "description": "Add network via hotspot: the hotspot's name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hotspotPassword": "Password: {password}",
+  "@hotspotPassword": {
+    "description": "Add network via hotspot: the hotspot's password",
+    "placeholders": {
+      "password": {
+        "type": "String"
+      }
+    }
+  },
+  "scanAgain": "2. Scan again",
+  "@scanAgain": {
+    "description": "Add network via hotspot, second QR code (the password page)"
+  },
+  "otherStep": "Other step",
+  "@otherStep": {
+    "description": "Hint for left/right: show the other QR code"
+  },
+  "useGpiWifi": "GPi's Wi-Fi",
+  "@useGpiWifi": {
+    "description": "Y hint: let the phone join the GPi's own Wi-Fi"
+  },
+  "useSameWifi": "Same Wi-Fi",
+  "@useSameWifi": {
+    "description": "Y hint: the phone uses the same Wi-Fi as the GPi"
+  },
+  "startingHotspot": "Starting the GPi's Wi-Fi…",
+  "@startingHotspot": {
+    "description": "Add network: the hotspot is starting"
+  },
+  "hotspotFailed": "The GPi couldn't start its own Wi-Fi. Y tries again.",
+  "@hotspotFailed": {
+    "description": "Add network: the hotspot didn't start"
+  },
+  "hotspotTimeNote": "The GPi's Wi-Fi closes after 10 minutes.",
+  "@hotspotTimeNote": {
+    "description": "Add network via hotspot: note at the bottom"
   }
 }

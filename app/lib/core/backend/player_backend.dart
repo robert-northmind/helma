@@ -105,8 +105,14 @@ abstract class PlayerBackend {
   /// (Wi-Fi off, or the network gone).
   Future<bool> startAddingWifi(String ssid);
 
-  /// No more passwords: the Add network screen closed.
+  /// No more passwords: the Add network screen closed (also ends the
+  /// hotspot).
   Future<void> stopAddingWifi();
+
+  /// The GPi's own Wi-Fi on or off while adding a network
+  /// ([AddingNetwork.hotspot]; [UploadInfo.wifiUrl] then goes through it).
+  /// False when it couldn't.
+  Future<bool> setWifiHotspot(bool on);
 
   /// Storage, memory, temperature and the like, for Device info.
   Future<DeviceInfo> deviceInfo();

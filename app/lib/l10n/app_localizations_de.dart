@@ -370,10 +370,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Um es wieder zu nutzen, muss es neu hinzugefügt werden.';
 
   @override
-  String get lastNetworkNote =>
-      'Das ist das einzige gespeicherte Netzwerk. Füge zuerst ein weiteres hinzu.';
-
-  @override
   String get enterpriseNote =>
       'Der GPi kann sich mit dieser Art von Netzwerk nicht verbinden.';
 
@@ -417,9 +413,50 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get addNeedsWifi =>
-      'Um ein Netzwerk per Handy hinzuzufügen, muss der GPi im WLAN sein.';
+      'Der GPi ist nicht im WLAN. Y startet sein eigenes WLAN für das Handy.';
 
   @override
   String get cantAddNetwork =>
       'Dieses Netzwerk kann gerade nicht hinzugefügt werden.';
+
+  @override
+  String get hotspot => 'Eigenes WLAN';
+
+  @override
+  String get hotspotIsOn => 'Das eigene WLAN des GPi ist an';
+
+  @override
+  String get joinGpiWifi => '1. Scannen, um dem WLAN des GPi beizutreten';
+
+  @override
+  String hotspotNetwork(String name) {
+    return 'Netzwerk: $name';
+  }
+
+  @override
+  String hotspotPassword(String password) {
+    return 'Passwort: $password';
+  }
+
+  @override
+  String get scanAgain => '2. Noch einmal scannen';
+
+  @override
+  String get otherStep => 'Anderer Schritt';
+
+  @override
+  String get useGpiWifi => 'WLAN des GPi';
+
+  @override
+  String get useSameWifi => 'Gleiches WLAN';
+
+  @override
+  String get startingHotspot => 'Das WLAN des GPi startet…';
+
+  @override
+  String get hotspotFailed =>
+      'Der GPi konnte sein eigenes WLAN nicht starten. Y versucht es erneut.';
+
+  @override
+  String get hotspotTimeNote => 'Das WLAN des GPi schließt nach 10 Minuten.';
 }

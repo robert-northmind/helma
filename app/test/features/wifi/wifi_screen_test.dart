@@ -161,7 +161,80 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets('X forgets after asking; the last one stays', (tester) async {
+  testWidgets('offline, the GPi opens its own Wi-Fi for the phone', (
+    tester,
+  ) async {
+    final backend = await _open(tester);
+    await _press(tester, LogicalKeyboardKey.arrowDown); // Home
+    await _press(tester, LogicalKeyboardKey.arrowDown); // Grandma
+    await _press(tester, LogicalKeyboardKey.enter); // fails: offline
+    await _settle(tester);
+    expect(_status('Not connected'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Neighbour 5G
+    }
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(find.text("1. Scan to join the GPi's Wi-Fi"), findsOneWidget);
+    expect(find.textContaining('GPi-1A2B'), findsOneWidget);
+    expect(find.textContaining('48151623'), findsOneWidget);
+    expect(find.text('Same Wi-Fi'), findsOneWidget); // Y
+
+    // A phone joins: the password page's code, through the hotspot.
+    backend.phoneJoinsHotspot();
+    await _settle(tester);
+    expect(find.text('2. Scan again'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(find.text("1. Scan to join the GPi's Wi-Fi"), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    expect(find.text('2. Scan again'), findsOneWidget);
+
+    // Wrong, then right: the hotspot goes for each try.
+    unawaited(backend.phoneSendsPassword('wrong one'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await _settle(tester);
+    expect(find.textContaining("password didn't work"), findsOneWidget);
+    expect(backend.wifiInfo.adding?.hotspot, isNotNull); // back for a retry
+    unawaited(backend.phoneSendsPassword('right one'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 600));
+    await _settle(tester);
+    expect(find.text('Add network'), findsNothing);
+    expect(_status('Connected to Neighbour 5G'), findsOneWidget);
+    expect(backend.wifiInfo.link, WifiLink.connected);
+    await _end(tester);
+  });
+
+  testWidgets('Y switches between the same Wi-Fi and the GPi\'s', (
+    tester,
+  ) async {
+    final backend = await _open(tester);
+    for (var i = 0; i < 5; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Neighbour 5G
+    }
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(find.text('Scan with a phone'), findsOneWidget); // online
+    await _press(tester, LogicalKeyboardKey.keyY);
+    await _settle(tester);
+    expect(find.text("1. Scan to join the GPi's Wi-Fi"), findsOneWidget);
+    expect(backend.wifiInfo.link, WifiLink.hotspot);
+    await _press(tester, LogicalKeyboardKey.keyY);
+    await _settle(tester);
+    expect(find.text('Scan with a phone'), findsOneWidget);
+    expect(backend.wifiInfo.link, WifiLink.connected);
+
+    // Leaving with the hotspot on ends it.
+    await _press(tester, LogicalKeyboardKey.keyY);
+    await _settle(tester);
+    await _press(tester, LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(backend.wifiInfo.link, WifiLink.connected);
+    expect(backend.wifiInfo.adding, isNull);
+    await _end(tester);
+  });
+
+  testWidgets('X forgets after asking, also the last one', (tester) async {
     final backend = await _open(tester);
     for (var i = 0; i < 3; i++) {
       await _press(tester, LogicalKeyboardKey.arrowDown); // Cabin
@@ -177,7 +250,7 @@ void main() {
     await _settle(tester);
     expect(find.text('Cabin'), findsNothing);
 
-    // Grandma, then Home, the last one.
+    // Grandma, then Home, the last one: the hotspot adds one without.
     await _press(tester, LogicalKeyboardKey.arrowUp);
     await _press(tester, LogicalKeyboardKey.keyX);
     expect(find.text('Forget Grandma?'), findsOneWidget);
@@ -185,8 +258,10 @@ void main() {
     await _settle(tester);
     await _press(tester, LogicalKeyboardKey.arrowUp); // Home
     await _press(tester, LogicalKeyboardKey.keyX);
-    expect(find.textContaining('only saved network'), findsOneWidget);
-    expect(backend.wifiInfo.saved.single.name, 'Home');
+    expect(find.text('Forget Home?'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(backend.wifiInfo.saved, isEmpty);
     await _end(tester);
   });
 

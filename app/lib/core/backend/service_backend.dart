@@ -302,6 +302,14 @@ class ServiceBackend implements PlayerBackend {
           state:
               AddingState.values.asNameMap()[a['state']] ?? AddingState.waiting,
           error: _wifiError(a['error']),
+          hotspot: switch (a['hotspot']) {
+            final Map<String, Object?> h => Hotspot(
+              ssid: h['ssid']! as String,
+              password: h['password']! as String,
+              joined: h['joined'] as bool? ?? false,
+            ),
+            _ => null,
+          },
         ),
         _ => null,
       },
@@ -344,7 +352,6 @@ class ServiceBackend implements PlayerBackend {
     await resp.drain<void>();
     return switch (resp.statusCode) {
       204 => ForgetResult.done,
-      409 => ForgetResult.last,
       _ => ForgetResult.failed,
     };
   }
@@ -357,6 +364,18 @@ class ServiceBackend implements PlayerBackend {
     final resp = await req.close();
     await resp.drain<void>();
     if (resp.statusCode == 404 || resp.statusCode == 409) return false;
+    if (resp.statusCode >= 300) throw HttpException('${resp.statusCode}');
+    return true;
+  }
+
+  @override
+  Future<bool> setWifiHotspot(bool on) async {
+    final req = await _http.postUrl(base.replace(path: '/api/wifi/hotspot'));
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode({'on': on}));
+    final resp = await req.close();
+    await resp.drain<void>();
+    if (resp.statusCode == 409) return false;
     if (resp.statusCode >= 300) throw HttpException('${resp.statusCode}');
     return true;
   }

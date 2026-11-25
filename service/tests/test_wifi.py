@@ -9,6 +9,7 @@ from gpi_service.wifi import Result, Wifi, failure, fields, valid_password
 HOME = "11111111-1111-1111-1111-111111111111"
 CABIN = "22222222-2222-2222-2222-222222222222"
 NEW = "33333333-3333-3333-3333-333333333333"
+HOT = "44444444-4444-4444-4444-444444444444"
 
 
 class FakeNM:
@@ -51,15 +52,26 @@ class FakeNM:
             esc = lambda v: v.replace("\\", "\\\\").replace(":", "\\:")
             return Result(0, "".join(f"{u}:{esc(s)}:{sig}:{sec}\n" for u, s, sig, sec in self.air), "")
         if a[:2] == ["connection", "add"]:
-            ssid = a[a.index("ssid") + 1]
-            self.profiles[NEW] = [a[a.index("con-name") + 1], ssid, a[a.index("wifi-sec.key-mgmt") + 1], "0"]
-            return Result(0, f"Connection '{ssid}' ({NEW}) successfully added.\n", "")
+            ssid, name = a[a.index("ssid") + 1], a[a.index("con-name") + 1]
+            uuid = HOT if name == "gpi-hotspot" else NEW
+            self.profiles[uuid] = [name, ssid, a[a.index("wifi-sec.key-mgmt") + 1], "0"]
+            return Result(0, f"Connection '{name}' ({uuid}) successfully added.\n", "")
         if a[:2] == ["connection", "edit"]:
             self.stdin.append(stdin)
             return Result(0, "nmcli> " + stdin, "")
+        if a[:3] == ["connection", "delete", "id"]:
+            gone = [u for u, p in self.profiles.items() if p[0] == a[3]]
+            for u in gone:
+                del self.profiles[u]
+                if self.active == u:
+                    self.active = HOME
+            return Result(0 if gone else 10, "", "" if gone else "Error: unknown connection")
         if "up" in a:
             await asyncio.sleep(self.delay)
-            return self.up_result.get(a[-1], Result(0, "", ""))
+            result = self.up_result.get(a[-1], Result(0, "", ""))
+            if result.ok:
+                self.active = HOT if a[-1] == "gpi-hotspot" else a[-1]
+            return result
         if "connect" in a:
             return Result(0, "", "")
         if "delete" in a:
@@ -147,14 +159,14 @@ async def test_apply_setting_waits_for_networkmanager(tmp_path):
     assert len(calls) == 3
 
 
-async def test_forget_but_not_the_last(tmp_path):
+async def test_forget_also_the_last(tmp_path):
     nm = FakeNM()
     wifi = Wifi(Store(tmp_path / "gpi.db"), lambda: None, nm)
     assert await wifi.forget("nope") == "unknown"
     assert await wifi.forget(CABIN) is None
     assert CABIN not in nm.profiles
-    assert await wifi.forget(HOME) == "last"
-    assert HOME in nm.profiles
+    assert await wifi.forget(HOME) is None
+    assert not nm.profiles
 
 
 async def test_api(tmp_path, aiohttp_client):
@@ -170,8 +182,7 @@ async def test_api(tmp_path, aiohttp_client):
     assert (await client.post("/api/wifi/scan")).status == 204
     assert (await client.delete("/api/wifi/networks/nope")).status == 404
     assert (await client.delete(f"/api/wifi/networks/{CABIN}")).status == 204
-    resp = await client.delete(f"/api/wifi/networks/{HOME}")
-    assert resp.status == 409 and await resp.json() == {"error": "last"}
+    assert (await client.post("/api/wifi/hotspot", json={"on": True})).status == 409  # not adding
     assert (await client.post("/api/wifi/enabled", json={"on": False})).status == 200
     assert (await client.post("/api/wifi/connect", json={"id": HOME})).status == 409
     await asyncio.sleep(0.05)
@@ -197,7 +208,7 @@ async def test_add_from_a_phone(tmp_path):
     assert await wifi.start_adding("Old") == "unknown"
     assert await wifi.start_adding("Gone") == "unknown"
     assert await wifi.start_adding("Neighbour") is None
-    assert (await wifi.state())["adding"] == {"ssid": "Neighbour", "state": "waiting", "error": None}
+    assert (await wifi.state())["adding"] == {"ssid": "Neighbour", "state": "waiting", "error": None, "hotspot": None}
     assert wifi.add("short") == "bad_password"
 
     # A wrong password: the profile goes again, and the phone may try again.
@@ -221,7 +232,7 @@ async def test_add_from_a_phone(tmp_path):
     assert nm.stdin[-1] == "set 802-11-wireless-security.psk right pass\nsave\nquit\n"
     # Never on a command line.
     assert not any("pass" in arg for call in nm.calls for arg in call)
-    wifi.stop_adding()
+    await wifi.stop_adding()
     assert (await wifi.state())["adding"] is None
 
     # WPA3 only: SAE.
@@ -267,3 +278,101 @@ async def test_add_through_the_sites(tmp_path, aiohttp_client):
     assert (await gpi.delete("/api/wifi/add")).status == 204
     resp = await phone.post("/api/network", json={"password": "right pass"})
     assert resp.status == 409 and (await resp.json())["code"] == "not_adding"
+
+
+def _hotspot_wifi(tmp_path, nm, told=None):
+    async def neigh():
+        return nm.neigh
+
+    nm.neigh = ""
+    return Wifi(Store(tmp_path / "gpi.db"), (lambda: told.append(1)) if told is not None else (lambda: None),
+                nm, neigh, lambda: "GPi-1A2B")
+
+
+async def test_hotspot_while_adding(tmp_path):
+    nm = FakeNM()
+    wifi = _hotspot_wifi(tmp_path, nm)
+    assert await wifi.set_hotspot(True) == "not_adding"
+    await wifi.cleanup()
+    assert ("connection", "delete", "id", "gpi-hotspot") in nm.calls
+
+    assert await wifi.start_adding("Neighbour") is None
+    assert await wifi.set_hotspot(True) is None
+    add = next(c for c in nm.calls if c[:2] == ("connection", "add") and "gpi-hotspot" in c)
+    assert add[2:4] == ("save", "no") and "ap" in add and "shared" in add
+    assert nm.stdin[-1].endswith("\nsave temporary\nquit\n")  # never on disk
+    password = nm.stdin[-1].split()[2]
+    assert len(password) == 8 and password.isdigit()
+    assert not any(password in arg for call in nm.calls for arg in call)
+    s = await wifi.state()
+    assert s["state"] == "hotspot" and s["network"] is None
+    assert s["adding"]["hotspot"] == {"ssid": "GPi-1A2B", "password": password, "joined": False}
+    nm.neigh = "10.42.0.57 lladdr 36:df:c5:00:00:01 REACHABLE\n10.42.0.99  FAILED\n"
+    assert (await wifi.state())["adding"]["hotspot"]["joined"]
+
+    # Leaving the screen ends it.
+    await wifi.stop_adding()
+    assert not wifi.hotspot_on() and HOT not in nm.profiles
+
+
+async def test_password_through_the_hotspot(tmp_path, monkeypatch):
+    monkeypatch.setattr("gpi_service.wifi.asyncio.sleep", _fast_sleep)
+    nm = FakeNM()
+    wifi = _hotspot_wifi(tmp_path, nm)
+    await wifi.start_adding("Neighbour")
+    await wifi.set_hotspot(True)
+
+    # Wrong: the hotspot comes back for another try.
+    nm.up_result[NEW] = Result(4, "", "Error: Connection activation failed: Secrets were required, but not provided")
+    assert wifi.add("wrong pass") is None
+    await wifi._add_task
+    assert wifi.adding()["error"] == "wrong_password" and wifi.hotspot_on()
+    downs = [i for i, c in enumerate(nm.calls) if c == ("connection", "delete", "id", "gpi-hotspot")]
+    first_up = nm.calls.index(("--wait", "30", "connection", "up", "uuid", NEW))
+    assert any(i < first_up for i in downs)  # off before joining
+
+    nm.up_result.pop(NEW)
+    wifi.add("right pass")
+    await wifi._add_task
+    assert wifi.adding()["state"] == "connected" and not wifi.hotspot_on()
+
+
+async def test_hotspot_closes_by_itself(tmp_path, monkeypatch):
+    monkeypatch.setattr("gpi_service.wifi.HOTSPOT_S", 0.05)
+    nm = FakeNM()
+    wifi = _hotspot_wifi(tmp_path, nm)
+    await wifi.start_adding("Neighbour")
+    await wifi.set_hotspot(True)
+    await asyncio.sleep(0.1)
+    assert not wifi.hotspot_on() and HOT not in nm.profiles
+    assert wifi.adding()["state"] == "waiting"
+
+
+async def test_upload_links_follow_the_hotspot(tmp_path, aiohttp_client):
+    nm = FakeNM()
+    store = Store(tmp_path / "gpi.db")
+    wifi = Wifi(store, lambda: None, nm, lambda: _empty(), lambda: "GPi-1A2B")
+
+    async def rescan():
+        pass
+
+    uploads = Uploads(store, tmp_path / "library", tmp_path / "covers", rescan)
+    gpi = await aiohttp_client(make_app(Player(None, store, lambda m: None), store, tmp_path, uploads=uploads, wifi=wifi))
+    assert (await gpi.post("/api/wifi/add", json={"ssid": "Neighbour"})).status == 204
+    assert (await gpi.post("/api/wifi/hotspot", json={"on": True})).status == 204
+    body = await (await gpi.get("/api/upload")).json()
+    assert body["wifiUrl"].startswith("http://10.42.0.1:8080/wifi?t=")
+    assert body["wifiAddress"] == "10.42.0.1:8080/wifi"
+    assert (await gpi.post("/api/wifi/hotspot", json={"on": False})).status == 204
+    assert not wifi.hotspot_on()
+
+
+async def _empty():
+    return ""
+
+
+_real_sleep = asyncio.sleep
+
+
+async def _fast_sleep(seconds):
+    await _real_sleep(0)

@@ -40,26 +40,31 @@ HTTP
     GET /api/wifi           {enabled, state, network, connectingTo, saved,
                             nearby} for Parent mode -> Wi-Fi (see wifi.py):
                             state: connected | connecting | disconnected |
-                            off | unavailable; network: the connected one's
+                            hotspot | off | unavailable; network: the connected one's
                             name; saved: [{id, name, current, connecting,
                             inRange, bars, secure, neverConnected, error}]
                             (error: wrong_password | not_found | timeout |
                             failed | null, from the last try); nearby:
                             [{ssid, bars, secure, enterprise}], not saved;
                             adding: {ssid, state: waiting | connecting |
-                            connected | failed, error} | null
+                            connected | failed, error, hotspot: {ssid,
+                            password, joined} | null} | null
     POST /api/wifi/enabled  {"on": bool}: Wi-Fi on/off, kept across restarts
     POST /api/wifi/scan     204: looks again; {"type": "wifi"} follows
     POST /api/wifi/connect  {"id": uuid} (saved) | {"ssid": name} (an open
                             one nearby) -> 202; 409 while Wi-Fi is off.
                             {"type": "wifi"} as it starts and ends
-    DELETE /api/wifi/networks/<id>   forget a saved network -> 204; 404;
-                            409 {"error": "last"} for the last one
+    DELETE /api/wifi/networks/<id>   forget a saved network -> 204; 404
     POST /api/wifi/add      {"ssid": name} (one nearby that needs a
                             password) -> 204: the upload site's /wifi page
                             takes its password (see upload.py); 404 not
                             nearby; 409 {"error": "off"}. DELETE: stop
                             waiting for it (the screen closed)
+    POST /api/wifi/hotspot  {"on": bool} -> 204: the GPi's own Wi-Fi while
+                            adding, for a phone without a shared network
+                            (see wifi.py, "Hotspot"; /api/upload's links
+                            then point at it); 409 {"error": not_adding |
+                            off | failed}
     GET /api/device         storage, memory, temperature, power, Wi-Fi,
                             address, uptime, version (see device.py)
 WebSocket /api/ws (JSON messages)
@@ -102,7 +107,7 @@ from .library import item_cover_url, series_list
 from .store import DEFAULTS, LANGUAGES, Store, current_language
 from .telemetry import TELEMETRY, trace_requests
 from .upload import Uploads, info
-from .wifi import Wifi
+from .wifi import HOTSPOT_IP, Wifi
 
 log = logging.getLogger(__name__)
 
@@ -153,6 +158,7 @@ def make_app(
         app.router.add_delete("/api/wifi/networks/{id}", _wifi_forget)
         app.router.add_post("/api/wifi/add", _wifi_start_adding)
         app.router.add_delete("/api/wifi/add", _wifi_stop_adding)
+        app.router.add_post("/api/wifi/hotspot", _wifi_hotspot)
     if screen is not None:
         app[SCREEN] = screen
     if status is not None:
@@ -421,7 +427,7 @@ async def _wifi_forget(request: web.Request) -> web.Response:
         return web.Response(status=204)
     if why == "unknown":
         raise web.HTTPNotFound()
-    return web.json_response({"error": why}, status=409 if why == "last" else 500)
+    return web.json_response({"error": why}, status=500)
 
 
 async def _wifi_start_adding(request: web.Request) -> web.Response:
@@ -438,27 +444,46 @@ async def _wifi_start_adding(request: web.Request) -> web.Response:
 
 
 async def _wifi_stop_adding(request: web.Request) -> web.Response:
-    request.app[WIFI].stop_adding()
+    await request.app[WIFI].stop_adding()
     return web.Response(status=204)
+
+
+async def _wifi_hotspot(request: web.Request) -> web.Response:
+    body = await request.json()
+    on = body.get("on") if isinstance(body, dict) else None
+    if not isinstance(on, bool):
+        raise web.HTTPBadRequest(text="on must be true or false")
+    why = await request.app[WIFI].set_hotspot(on)
+    if why is None:
+        return web.Response(status=204)
+    return web.json_response({"error": why}, status=409)
 
 
 async def _device(request: web.Request) -> web.Response:
     return web.json_response(await device.info(request.app[LIBRARY]))
 
 
+def _site_info(request: web.Request) -> dict:
+    """The upload site's links: through the hotspot while it's on."""
+    wifi = request.app.get(WIFI)
+    if wifi is not None and wifi.hotspot_on():
+        return info(request.app[UPLOADS], ip=HOTSPOT_IP, hotspot=True)
+    return info(request.app[UPLOADS])
+
+
 async def _upload_info(request: web.Request) -> web.Response:
-    return web.json_response(info(request.app[UPLOADS]))
+    return web.json_response(_site_info(request))
 
 
 async def _upload_open(request: web.Request) -> web.Response:
     body = await request.json()
     request.app[UPLOADS].set_screen(bool(body.get("open")))
-    return web.json_response(info(request.app[UPLOADS]))
+    return web.json_response(_site_info(request))
 
 
 async def _upload_reset(request: web.Request) -> web.Response:
     request.app[UPLOADS].reset()
-    return web.json_response(info(request.app[UPLOADS]))
+    return web.json_response(_site_info(request))
 
 
 async def _cover(request: web.Request) -> web.StreamResponse:

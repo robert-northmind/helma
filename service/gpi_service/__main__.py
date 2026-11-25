@@ -95,7 +95,11 @@ async def serve(args):
         asyncio.create_task(status.run(lambda: screen.on)),
         asyncio.create_task(switch.watch()),
     ]
-    wifi_start = asyncio.create_task(wifi.apply_setting())
+    async def start_wifi():
+        await wifi.cleanup()
+        await wifi.apply_setting()
+
+    wifi_start = asyncio.create_task(start_wifi())
     # Not in `tasks`, which run until the service stops: this one ends once
     # telemetry is on (or at once when it's off). After the API is up:
     # loading the SDK takes a while on the Pi.

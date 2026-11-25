@@ -318,7 +318,9 @@ class ParentPinState extends Equatable {
 }
 
 /// Wi-Fi as Parent mode → Wi-Fi shows it (`GET /api/wifi`).
-enum WifiLink { connected, connecting, disconnected, off, unavailable }
+/// hotspot: the GPi's own Wi-Fi is on (Add network, without a shared
+/// network for the phone).
+enum WifiLink { connected, connecting, disconnected, hotspot, off, unavailable }
 
 /// Why the last try to join a saved network failed.
 enum WifiError { wrongPassword, notFound, timeout, failed }
@@ -395,6 +397,7 @@ class AddingNetwork extends Equatable {
     required this.ssid,
     this.state = AddingState.waiting,
     this.error,
+    this.hotspot,
   });
 
   final String ssid;
@@ -403,8 +406,36 @@ class AddingNetwork extends Equatable {
   /// Why the last password didn't work ([AddingState.failed]).
   final WifiError? error;
 
+  /// The GPi's own Wi-Fi, while it's on for the phone.
+  final Hotspot? hotspot;
+
   @override
-  List<Object?> get props => [ssid, state, error];
+  List<Object?> get props => [ssid, state, error, hotspot];
+}
+
+/// The GPi's own Wi-Fi for adding a network without any other: a phone
+/// joins it, then opens the upload site through it.
+class Hotspot extends Equatable {
+  const Hotspot({
+    required this.ssid,
+    required this.password,
+    this.joined = false,
+  });
+
+  final String ssid;
+  final String password;
+
+  /// A phone was heard on it.
+  final bool joined;
+
+  /// For a phone's camera: joins [ssid] with [password].
+  String get joinCode => 'WIFI:T:WPA;S:${_qr(ssid)};P:${_qr(password)};;';
+
+  static String _qr(String s) =>
+      s.replaceAllMapped(RegExp(r'[\\;,:"]'), (m) => '\\${m[0]}');
+
+  @override
+  List<Object?> get props => [ssid, password, joined];
 }
 
 class WifiInfo extends Equatable {
@@ -445,4 +476,4 @@ class WifiInfo extends Equatable {
 }
 
 /// How forgetting a network went.
-enum ForgetResult { done, last, failed }
+enum ForgetResult { done, failed }

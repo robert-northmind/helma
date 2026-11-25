@@ -43,7 +43,7 @@ class NearbyRow extends WifiRow {
 }
 
 /// A short line under the list after a press that did nothing.
-enum WifiNote { lastNetwork, enterprise, turnOnFirst, failed }
+enum WifiNote { enterprise, turnOnFirst, failed }
 
 class WifiUiState extends Equatable {
   const WifiUiState({
@@ -218,9 +218,6 @@ class WifiViewModel extends Notifier<WifiUiState> implements WifiActions {
   @override
   void askForget() {
     if (state.selectedRow case SavedRow(:final network)) {
-      if ((state.info?.saved.length ?? 0) <= 1) {
-        return _note(WifiNote.lastNetwork);
-      }
       state = state.copyWith(confirmForget: () => network, note: () => null);
     }
   }
@@ -238,7 +235,6 @@ class WifiViewModel extends Notifier<WifiUiState> implements WifiActions {
       final result = await ref
           .read(playerBackendProvider)
           .forgetWifi(network.id);
-      if (result == ForgetResult.last) _note(WifiNote.lastNetwork);
       if (result == ForgetResult.failed) _note(WifiNote.failed);
     } on Object catch (e) {
       debugPrint('wifi forget: $e');

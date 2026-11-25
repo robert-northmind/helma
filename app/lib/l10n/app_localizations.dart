@@ -682,12 +682,6 @@ abstract class AppLocalizations {
   /// **'To join it again, it has to be added again.'**
   String get forgetForgetNote;
 
-  /// Wi-Fi: the last network can't be forgotten
-  ///
-  /// In en, this message translates to:
-  /// **'This is the only saved network. Add another one before forgetting it.'**
-  String get lastNetworkNote;
-
   /// Wi-Fi: picked a company (802.1X) or old WEP network
   ///
   /// In en, this message translates to:
@@ -757,7 +751,7 @@ abstract class AppLocalizations {
   /// Add network: the GPi is offline
   ///
   /// In en, this message translates to:
-  /// **'To add a network from a phone, the GPi has to be on Wi-Fi.'**
+  /// **'The GPi isn\'t on Wi-Fi. Y starts its own Wi-Fi for the phone.'**
   String get addNeedsWifi;
 
   /// Add network: Wi-Fi went off or the network is gone
@@ -765,6 +759,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This network can\'t be added right now.'**
   String get cantAddNetwork;
+
+  /// Parent mode: Wi-Fi row while the hotspot is on
+  ///
+  /// In en, this message translates to:
+  /// **'GPi\'s own Wi-Fi'**
+  String get hotspot;
+
+  /// Wi-Fi screen status while the hotspot is on
+  ///
+  /// In en, this message translates to:
+  /// **'The GPi\'s own Wi-Fi is on'**
+  String get hotspotIsOn;
+
+  /// Add network via hotspot, first QR code
+  ///
+  /// In en, this message translates to:
+  /// **'1. Scan to join the GPi\'s Wi-Fi'**
+  String get joinGpiWifi;
+
+  /// Add network via hotspot: the hotspot's name
+  ///
+  /// In en, this message translates to:
+  /// **'Network: {name}'**
+  String hotspotNetwork(String name);
+
+  /// Add network via hotspot: the hotspot's password
+  ///
+  /// In en, this message translates to:
+  /// **'Password: {password}'**
+  String hotspotPassword(String password);
+
+  /// Add network via hotspot, second QR code (the password page)
+  ///
+  /// In en, this message translates to:
+  /// **'2. Scan again'**
+  String get scanAgain;
+
+  /// Hint for left/right: show the other QR code
+  ///
+  /// In en, this message translates to:
+  /// **'Other step'**
+  String get otherStep;
+
+  /// Y hint: let the phone join the GPi's own Wi-Fi
+  ///
+  /// In en, this message translates to:
+  /// **'GPi\'s Wi-Fi'**
+  String get useGpiWifi;
+
+  /// Y hint: the phone uses the same Wi-Fi as the GPi
+  ///
+  /// In en, this message translates to:
+  /// **'Same Wi-Fi'**
+  String get useSameWifi;
+
+  /// Add network: the hotspot is starting
+  ///
+  /// In en, this message translates to:
+  /// **'Starting the GPi\'s Wi-Fi…'**
+  String get startingHotspot;
+
+  /// Add network: the hotspot didn't start
+  ///
+  /// In en, this message translates to:
+  /// **'The GPi couldn\'t start its own Wi-Fi. Y tries again.'**
+  String get hotspotFailed;
+
+  /// Add network via hotspot: note at the bottom
+  ///
+  /// In en, this message translates to:
+  /// **'The GPi\'s Wi-Fi closes after 10 minutes.'**
+  String get hotspotTimeNote;
 }
 
 class _AppLocalizationsDelegate

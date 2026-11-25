@@ -203,8 +203,10 @@ def local_ip() -> str | None:
     return None if ip.startswith("127.") else ip
 
 
-def info(uploads: "Uploads", port: int = PORT, ip: str | None = None) -> dict:
-    """What the GPi's Manage library screen shows."""
+def info(uploads: "Uploads", port: int = PORT, ip: str | None = None, hotspot: bool = False) -> dict:
+    """What the GPi's Manage library and Add network screens show.
+    hotspot: `ip` is the GPi on its own Wi-Fi, where a phone may not
+    resolve .local names: the Wi-Fi page's address is the IP too."""
     import socket
 
     ip = ip if ip is not None else local_ip()
@@ -216,7 +218,7 @@ def info(uploads: "Uploads", port: int = PORT, ip: str | None = None) -> dict:
         "code": uploads.code(),
         # The Wi-Fi password page (Parent mode -> Wi-Fi -> a network nearby)
         "wifiUrl": f"http://{ip}:{port}/wifi?t={uploads.token()}" if ip else None,
-        "wifiAddress": f"{address}/wifi",
+        "wifiAddress": f"{ip}:{port}/wifi" if hotspot else f"{address}/wifi",
     }
 
 

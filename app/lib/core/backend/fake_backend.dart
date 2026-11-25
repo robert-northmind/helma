@@ -208,10 +208,14 @@ class FakeBackend implements PlayerBackend {
           : null,
       address: 'gpi-music.local:8080',
       code: code,
-      wifiUrl: status.value.wifi == WifiState.connected
+      wifiUrl: _adding?.hotspot != null
+          ? 'http://10.42.0.1:8080/wifi?t=fake-token-$code'
+          : status.value.wifi == WifiState.connected
           ? 'http://192.168.1.50:8080/wifi?t=fake-token-$code'
           : null,
-      wifiAddress: 'gpi-music.local:8080/wifi',
+      wifiAddress: _adding?.hotspot != null
+          ? '10.42.0.1:8080/wifi'
+          : 'gpi-music.local:8080/wifi',
     );
   }
 
@@ -330,6 +334,7 @@ class FakeBackend implements PlayerBackend {
         WifiLink.connecting => WifiState.searching,
         WifiLink.disconnected => WifiState.disconnected,
         WifiLink.off || WifiLink.unavailable => WifiState.off,
+        WifiLink.hotspot => WifiState.disconnected,
       },
       bars: info.saved.where((n) => n.current).firstOrNull?.bars ?? 0,
       clockSet: status.value.clockSet,
@@ -453,7 +458,6 @@ class FakeBackend implements PlayerBackend {
   Future<ForgetResult> forgetWifi(String id) async {
     await Future<void>.delayed(latency);
     final w = wifiInfo;
-    if (w.saved.length <= 1) return ForgetResult.last;
     final gone = w.saved.firstWhere((n) => n.id == id);
     _setWifi(
       WifiInfo(
@@ -493,15 +497,94 @@ class FakeBackend implements PlayerBackend {
 
   @override
   Future<void> stopAddingWifi() async {
+    final hadHotspot = _adding?.hotspot != null;
     _adding = null;
     _setWifi(wifiInfo);
+    if (hadHotspot) await setWifiHotspot(false);
   }
+
+  /// Whether [setWifiHotspot] works (tests).
+  var hotspotWorks = true;
+
+  /// The link while the hotspot is on.
+  WifiLink _beforeHotspot = WifiLink.connected;
+  String? _networkBeforeHotspot;
+
+  @override
+  Future<bool> setWifiHotspot(bool on) async {
+    await Future<void>.delayed(latency);
+    final adding = _adding;
+    if (on && (adding == null || !hotspotWorks)) return false;
+    final w = wifiInfo;
+    if (on && adding?.hotspot == null) {
+      _beforeHotspot = w.link;
+      _networkBeforeHotspot = w.network;
+      _adding = _withHotspot(
+        adding!,
+        const Hotspot(ssid: 'GPi-1A2B', password: '48151623'),
+      );
+      _setWifi(
+        WifiInfo(
+          link: WifiLink.hotspot,
+          saved: _notCurrent(w.saved),
+          nearby: w.nearby,
+        ),
+      );
+    } else if (!on && w.link == WifiLink.hotspot) {
+      if (adding != null) _adding = _withHotspot(adding, null);
+      // NetworkManager joins the saved network again.
+      _setWifi(
+        WifiInfo(
+          link: _beforeHotspot,
+          network: _networkBeforeHotspot,
+          saved: [
+            for (final n in w.saved)
+              _copy(n, current: n.name == _networkBeforeHotspot),
+          ],
+          nearby: w.nearby,
+        ),
+      );
+    }
+    return true;
+  }
+
+  /// Tests: a phone joined the hotspot.
+  void phoneJoinsHotspot() {
+    final adding = _adding;
+    final h = adding?.hotspot;
+    if (adding == null || h == null) return;
+    _adding = _withHotspot(
+      adding,
+      Hotspot(ssid: h.ssid, password: h.password, joined: true),
+    );
+    _setWifi(wifiInfo);
+  }
+
+  static AddingNetwork _withHotspot(AddingNetwork a, Hotspot? h) =>
+      AddingNetwork(ssid: a.ssid, state: a.state, error: a.error, hotspot: h);
+
+  static SavedNetwork _copy(SavedNetwork n, {bool current = false}) =>
+      SavedNetwork(
+        id: n.id,
+        name: n.name,
+        current: current,
+        inRange: n.inRange,
+        bars: n.bars,
+        secure: n.secure,
+        error: n.error,
+      );
+
+  static List<SavedNetwork> _notCurrent(List<SavedNetwork> saved) => [
+    for (final n in saved) _copy(n),
+  ];
 
   /// Tests: a phone sends [password] for the network being added. One
   /// starting with "wrong" fails; others join after [wifiConnectTime].
   Future<void> phoneSendsPassword(String password) async {
     final adding = _adding;
     if (adding == null) return;
+    final viaHotspot = adding.hotspot != null;
+    if (viaHotspot) await setWifiHotspot(false);
     _adding = AddingNetwork(ssid: adding.ssid, state: AddingState.connecting);
     final w = wifiInfo;
     _setWifi(
@@ -521,12 +604,13 @@ class FakeBackend implements PlayerBackend {
       );
       _setWifi(
         WifiInfo(
-          link: WifiLink.connected,
+          link: w.network != null ? WifiLink.connected : WifiLink.disconnected,
           network: w.network,
           saved: w.saved,
           nearby: w.nearby,
         ),
       );
+      if (viaHotspot) await setWifiHotspot(true);
       return;
     }
     if (_adding != null) {

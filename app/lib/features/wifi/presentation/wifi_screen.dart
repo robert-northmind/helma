@@ -111,7 +111,6 @@ class _WifiScreenState extends ConsumerState<WifiScreen> {
 
     final note = switch (state.note) {
       null => null,
-      WifiNote.lastNetwork => l10n.lastNetworkNote,
       WifiNote.enterprise => l10n.enterpriseNote,
       WifiNote.turnOnFirst => l10n.turnWifiOnFirst,
       WifiNote.failed => l10n.somethingWentWrong,
@@ -254,6 +253,7 @@ class _WifiScreenState extends ConsumerState<WifiScreen> {
           l10n.wifiConnectingTo(connectingTo),
         WifiInfo(link: WifiLink.connecting) => l10n.connecting,
         WifiInfo(link: WifiLink.unavailable) => l10n.wifiUnavailable,
+        WifiInfo(link: WifiLink.hotspot) => l10n.hotspotIsOn,
         _ => l10n.notConnected,
       };
 }

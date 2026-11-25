@@ -367,10 +367,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'För att ansluta igen måste det läggas till på nytt.';
 
   @override
-  String get lastNetworkNote =>
-      'Det här är det enda sparade nätverket. Lägg till ett till innan du glömmer det.';
-
-  @override
   String get enterpriseNote =>
       'GPi kan inte ansluta till den här sortens nätverk.';
 
@@ -413,8 +409,49 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get addNeedsWifi =>
-      'För att lägga till ett nätverk från en telefon måste GPi vara på Wi-Fi.';
+      'GPi är inte på Wi-Fi. Y startar dess eget Wi-Fi för telefonen.';
 
   @override
   String get cantAddNetwork => 'Nätverket kan inte läggas till just nu.';
+
+  @override
+  String get hotspot => 'GPi:s eget Wi-Fi';
+
+  @override
+  String get hotspotIsOn => 'GPi:s eget Wi-Fi är på';
+
+  @override
+  String get joinGpiWifi => '1. Skanna för att ansluta till GPi:s Wi-Fi';
+
+  @override
+  String hotspotNetwork(String name) {
+    return 'Nätverk: $name';
+  }
+
+  @override
+  String hotspotPassword(String password) {
+    return 'Lösenord: $password';
+  }
+
+  @override
+  String get scanAgain => '2. Skanna igen';
+
+  @override
+  String get otherStep => 'Andra steget';
+
+  @override
+  String get useGpiWifi => 'GPi:s Wi-Fi';
+
+  @override
+  String get useSameWifi => 'Samma Wi-Fi';
+
+  @override
+  String get startingHotspot => 'Startar GPi:s Wi-Fi…';
+
+  @override
+  String get hotspotFailed =>
+      'GPi kunde inte starta sitt eget Wi-Fi. Y försöker igen.';
+
+  @override
+  String get hotspotTimeNote => 'GPi:s Wi-Fi stängs efter 10 minuter.';
 }

@@ -97,7 +97,6 @@
   "forgetNetwork": "Glömma {name}?",
   "forgetCurrentNote": "GPi kopplas från tills den ansluter till ett annat nätverk.",
   "forgetForgetNote": "För att ansluta igen måste det läggas till på nytt.",
-  "lastNetworkNote": "Det här är det enda sparade nätverket. Lägg till ett till innan du glömmer det.",
   "enterpriseNote": "GPi kan inte ansluta till den här sortens nätverk.",
   "turnWifiOnFirst": "Slå på Wi-Fi först.",
   "only24GhzNote": "GPi ser bara 2,4 GHz-nätverk.",
@@ -109,6 +108,18 @@
   "passwordDidntWork": "Lösenordet fungerade inte. Försök igen på telefonen.",
   "addNotFound": "GPi hittar inte nätverket längre. Den ser bara 2,4 GHz-nätverk.",
   "addFailed": "Det gick inte att ansluta. Försök igen på telefonen.",
-  "addNeedsWifi": "För att lägga till ett nätverk från en telefon måste GPi vara på Wi-Fi.",
-  "cantAddNetwork": "Nätverket kan inte läggas till just nu."
+  "addNeedsWifi": "GPi är inte på Wi-Fi. Y startar dess eget Wi-Fi för telefonen.",
+  "cantAddNetwork": "Nätverket kan inte läggas till just nu.",
+  "hotspot": "GPi:s eget Wi-Fi",
+  "hotspotIsOn": "GPi:s eget Wi-Fi är på",
+  "joinGpiWifi": "1. Skanna för att ansluta till GPi:s Wi-Fi",
+  "hotspotNetwork": "Nätverk: {name}",
+  "hotspotPassword": "Lösenord: {password}",
+  "scanAgain": "2. Skanna igen",
+  "otherStep": "Andra steget",
+  "useGpiWifi": "GPi:s Wi-Fi",
+  "useSameWifi": "Samma Wi-Fi",
+  "startingHotspot": "Startar GPi:s Wi-Fi…",
+  "hotspotFailed": "GPi kunde inte starta sitt eget Wi-Fi. Y försöker igen.",
+  "hotspotTimeNote": "GPi:s Wi-Fi stängs efter 10 minuter."
 }

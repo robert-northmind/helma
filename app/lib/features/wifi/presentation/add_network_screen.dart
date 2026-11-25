@@ -18,8 +18,9 @@ final addNetworkDoneDelayProvider = Provider<Duration>(
 );
 
 /// Add network: a QR code for a phone, which sends [ssid]'s password; how
-/// joining goes underneath. Back to the Wi-Fi list once joined. B goes
-/// back.
+/// joining goes underneath. Back to the Wi-Fi list once joined. Y switches
+/// between the same Wi-Fi and the GPi's own (offline it starts with its
+/// own: two QR codes, left/right switch them). B goes back.
 class AddNetworkScreen extends ConsumerWidget {
   const AddNetworkScreen({super.key, required this.ssid});
   final String ssid;
@@ -27,6 +28,9 @@ class AddNetworkScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(addNetworkViewModelProvider(ssid));
+    final AddNetworkActions actions = ref.read(
+      addNetworkViewModelProvider(ssid).notifier,
+    );
     ref.listen(
       addNetworkViewModelProvider(ssid).select((s) => s.adding?.state),
       (_, next) async {
@@ -40,6 +44,10 @@ class AddNetworkScreen extends ConsumerWidget {
 
     bool onAction(PadAction a) {
       switch (a) {
+        case PadAction.y when state.started == true:
+          actions.toggleHotspot();
+        case PadAction.left || PadAction.right when state.hotspot != null:
+          actions.otherStep();
         case PadAction.b:
           goBack(context);
         case PadAction.home:
@@ -73,6 +81,15 @@ class AddNetworkScreen extends ConsumerWidget {
                   ),
                   AddNetworkUiState(started: null) ||
                   AddNetworkUiState(site: null) => const SizedBox(),
+                  AddNetworkUiState(hotspotBusy: true) => _Message(
+                    Icons.wifi_tethering_rounded,
+                    l10n.startingHotspot,
+                  ),
+                  AddNetworkUiState(hotspotFailed: true) => _Message(
+                    Icons.wifi_tethering_error_rounded,
+                    l10n.hotspotFailed,
+                  ),
+                  AddNetworkUiState(hotspot: _?) => _HowTo(state: state),
                   // Offline, unless the GPi is away joining the new one.
                   _
                       when site!.wifiUrl == null &&
@@ -84,7 +101,22 @@ class AddNetworkScreen extends ConsumerWidget {
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
-                children: [ButtonHint(button: 'B', label: l10n.back)],
+                children: [
+                  if (state.hotspot != null) ...[
+                    const _ArrowsHint(),
+                    const SizedBox(width: 20),
+                  ],
+                  if (state.started == true) ...[
+                    ButtonHint(
+                      button: 'Y',
+                      label: state.hotspot != null
+                          ? l10n.useSameWifi
+                          : l10n.useGpiWifi,
+                    ),
+                    const SizedBox(width: 20),
+                  ],
+                  ButtonHint(button: 'B', label: l10n.back),
+                ],
               ),
             ],
           ),
@@ -106,12 +138,15 @@ class _HowTo extends StatelessWidget {
     final adding = state.adding;
     final bold = TextStyle(fontWeight: FontWeight.w700, color: style.text);
     final failed = adding?.state == AddingState.failed;
+    final hotspot = state.hotspot;
+    final joinStep = hotspot != null && state.step == HotspotStep.join;
+    final qr = joinStep ? hotspot.joinCode : site.wifiUrl;
     return Row(
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: site.wifiUrl != null
-              ? QrCodeView(data: site.wifiUrl!)
+          child: qr != null
+              ? QrCodeView(data: qr)
               : const SizedBox.square(dimension: 240),
         ),
         const SizedBox(width: 28),
@@ -120,21 +155,33 @@ class _HowTo extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l10n.scanWithPhone, style: style.title),
-              const SizedBox(height: 8),
-              _marked(l10n.typePasswordThere, state.ssid, style, bold),
-              const SizedBox(height: 6),
-              _marked(l10n.orOpenAddress, site.wifiAddress, style, bold),
-              const SizedBox(height: 8),
-              Text(
-                l10n.code(site.code),
-                style: style.title.copyWith(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                  color: style.accent,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              if (joinStep) ...[
+                Text(l10n.joinGpiWifi, style: style.title, maxLines: 2),
+                const SizedBox(height: 8),
+                _marked(l10n.hotspotNetwork, hotspot.ssid, style, bold),
+                const SizedBox(height: 6),
+                _marked(l10n.hotspotPassword, hotspot.password, style, bold),
+              ] else ...[
+                Text(
+                  hotspot != null ? l10n.scanAgain : l10n.scanWithPhone,
+                  style: style.title,
                 ),
-              ),
+                const SizedBox(height: 8),
+                _marked(l10n.typePasswordThere, state.ssid, style, bold),
+                const SizedBox(height: 6),
+                _marked(l10n.orOpenAddress, site.wifiAddress, style, bold),
+              ],
+              const SizedBox(height: 8),
+              if (!joinStep)
+                Text(
+                  l10n.code(site.code),
+                  style: style.title.copyWith(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w800,
+                    color: style.accent,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               const SizedBox(height: 12),
               Text(
                 _status(adding, state.ssid, l10n),
@@ -150,7 +197,7 @@ class _HowTo extends StatelessWidget {
               if (!failed) ...[
                 const SizedBox(height: 6),
                 Text(
-                  l10n.addSameWifiNote,
+                  hotspot != null ? l10n.hotspotTimeNote : l10n.addSameWifiNote,
                   style: style.body.copyWith(color: style.dim),
                 ),
               ],
@@ -217,4 +264,22 @@ class _Message extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Left/right: the other QR code.
+class _ArrowsHint extends StatelessWidget {
+  const _ArrowsHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = HelmaStyle.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.swap_horiz_rounded, color: style.text, size: 26),
+        const SizedBox(width: 6),
+        Text(context.l10n.otherStep, style: style.body),
+      ],
+    );
+  }
 }

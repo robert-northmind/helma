@@ -367,10 +367,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgetForgetNote => 'To join it again, it has to be added again.';
 
   @override
-  String get lastNetworkNote =>
-      'This is the only saved network. Add another one before forgetting it.';
-
-  @override
   String get enterpriseNote => 'The GPi can\'t join this kind of network.';
 
   @override
@@ -412,8 +408,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addNeedsWifi =>
-      'To add a network from a phone, the GPi has to be on Wi-Fi.';
+      'The GPi isn\'t on Wi-Fi. Y starts its own Wi-Fi for the phone.';
 
   @override
   String get cantAddNetwork => 'This network can\'t be added right now.';
+
+  @override
+  String get hotspot => 'GPi\'s own Wi-Fi';
+
+  @override
+  String get hotspotIsOn => 'The GPi\'s own Wi-Fi is on';
+
+  @override
+  String get joinGpiWifi => '1. Scan to join the GPi\'s Wi-Fi';
+
+  @override
+  String hotspotNetwork(String name) {
+    return 'Network: $name';
+  }
+
+  @override
+  String hotspotPassword(String password) {
+    return 'Password: $password';
+  }
+
+  @override
+  String get scanAgain => '2. Scan again';
+
+  @override
+  String get otherStep => 'Other step';
+
+  @override
+  String get useGpiWifi => 'GPi\'s Wi-Fi';
+
+  @override
+  String get useSameWifi => 'Same Wi-Fi';
+
+  @override
+  String get startingHotspot => 'Starting the GPi\'s Wi-Fi…';
+
+  @override
+  String get hotspotFailed =>
+      'The GPi couldn\'t start its own Wi-Fi. Y tries again.';
+
+  @override
+  String get hotspotTimeNote => 'The GPi\'s Wi-Fi closes after 10 minutes.';
 }

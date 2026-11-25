@@ -40,7 +40,7 @@ async def test_set_check_and_wait(tmp_path):
         except ValueError:
             pass
     assert await pin.set("2580")
-    assert pin.is_set() and "2580" not in store.setting("parent_pin")
+    assert pin.is_set() and store.setting("parent_pin").startswith("pbkdf2") and "2580" not in store.setting("parent_pin").split("$")
     assert await pin.check("2580")
 
     # Three free tries, then 30 s, then 60 s.

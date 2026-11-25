@@ -97,7 +97,6 @@
   "forgetNetwork": "{name} entfernen?",
   "forgetCurrentNote": "Der GPi ist offline, bis er sich mit einem anderen Netzwerk verbindet.",
   "forgetForgetNote": "Um es wieder zu nutzen, muss es neu hinzugefügt werden.",
-  "lastNetworkNote": "Das ist das einzige gespeicherte Netzwerk. Füge zuerst ein weiteres hinzu.",
   "enterpriseNote": "Der GPi kann sich mit dieser Art von Netzwerk nicht verbinden.",
   "turnWifiOnFirst": "Schalte zuerst WLAN ein.",
   "only24GhzNote": "Der GPi sieht nur 2,4-GHz-Netzwerke.",
@@ -109,6 +108,18 @@
   "passwordDidntWork": "Das Passwort hat nicht funktioniert. Versuch es auf dem Handy noch einmal.",
   "addNotFound": "Der GPi findet das Netzwerk nicht mehr. Er sieht nur 2,4-GHz-Netzwerke.",
   "addFailed": "Das Verbinden hat nicht geklappt. Versuch es auf dem Handy noch einmal.",
-  "addNeedsWifi": "Um ein Netzwerk per Handy hinzuzufügen, muss der GPi im WLAN sein.",
-  "cantAddNetwork": "Dieses Netzwerk kann gerade nicht hinzugefügt werden."
+  "addNeedsWifi": "Der GPi ist nicht im WLAN. Y startet sein eigenes WLAN für das Handy.",
+  "cantAddNetwork": "Dieses Netzwerk kann gerade nicht hinzugefügt werden.",
+  "hotspot": "Eigenes WLAN",
+  "hotspotIsOn": "Das eigene WLAN des GPi ist an",
+  "joinGpiWifi": "1. Scannen, um dem WLAN des GPi beizutreten",
+  "hotspotNetwork": "Netzwerk: {name}",
+  "hotspotPassword": "Passwort: {password}",
+  "scanAgain": "2. Noch einmal scannen",
+  "otherStep": "Anderer Schritt",
+  "useGpiWifi": "WLAN des GPi",
+  "useSameWifi": "Gleiches WLAN",
+  "startingHotspot": "Das WLAN des GPi startet…",
+  "hotspotFailed": "Der GPi konnte sein eigenes WLAN nicht starten. Y versucht es erneut.",
+  "hotspotTimeNote": "Das WLAN des GPi schließt nach 10 Minuten."
 }
