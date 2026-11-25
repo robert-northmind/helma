@@ -53,12 +53,8 @@ class PocketStyle extends HelmaStyle {
   Brightness get brightness => Brightness.dark;
 
   @override
-  TextStyle get screenTitle => const TextStyle(
-    fontFamily: _silk,
-    fontWeight: FontWeight.w700,
-    fontSize: 28,
-    color: mist,
-  );
+  TextStyle get screenTitle =>
+      const TextStyle(fontFamily: _jersey, fontSize: 40, color: mist);
   @override
   TextStyle get title =>
       const TextStyle(fontFamily: _jersey, fontSize: 30, color: mist);
