@@ -158,7 +158,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await loadRealFonts();
 
-    final backend = FakeBackend();
+    final backend = FakeBackend()..parentPinValue = '0000';
     addTearDown(backend.dispose);
     final key = GlobalKey();
     await tester.pumpWidget(
@@ -294,10 +294,20 @@ void main() {
     await _press(tester, LogicalKeyboardKey.arrowRight);
     await _press(tester, LogicalKeyboardKey.arrowRight);
     await _press(tester, LogicalKeyboardKey.enter);
-    expect(find.text('Wi-Fi'), findsOneWidget);
+    expect(find.text('Parent mode'), findsOneWidget);
     await _shot(tester, key, '08-settings');
 
-    // A on the first row: how a parent adds music. B returns.
+    // Parent mode, behind its PIN: how a parent adds music. B returns.
+    for (var i = 0; i < 3; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+    }
+    await _press(tester, LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(milliseconds: 50)); // the fake's answer
+    expect(find.text('Enter the parent PIN'), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      await _press(tester, LogicalKeyboardKey.enter); // 0000
+    }
+    await tester.pump(const Duration(milliseconds: 50)); // the fake's answer
     expect(find.text('Manage library'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.enter);
     await tester.pump(const Duration(milliseconds: 50)); // the fake's answer

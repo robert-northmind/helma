@@ -70,6 +70,15 @@ abstract class PlayerBackend {
   /// Takes effect at once, counting from now.
   Future<void> setScreenSleep(int seconds);
 
+  /// Whether a parent PIN is set, and how long tries must wait.
+  Future<ParentPinState> parentPin();
+
+  /// Tries [pin] (four digits); `ok` when it is the parent PIN.
+  Future<ParentPinState> checkParentPin(String pin);
+
+  /// Stores a new parent PIN. Once one is set, [current] must be it.
+  Future<ParentPinState> setParentPin(String pin, {String? current});
+
   /// Storage, memory, temperature and the like, for Device info.
   Future<DeviceInfo> deviceInfo();
 

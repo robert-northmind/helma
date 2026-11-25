@@ -8,52 +8,20 @@ import '../../../core/router/app_router.dart';
 import '../../../core/settings/screen_sleep.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/themed_page.dart';
+import '../../../l10n/app_localizations.dart';
 import 'settings_view_model.dart';
 
 /// Settings as a list: up/down picks a row; A opens its screen, or for
-/// Theme, Language and Screen timeout, left/right (and A) switch in place. The list scrolls
-/// to keep the selected row in view.
-class SettingsScreen extends ConsumerStatefulWidget {
+/// Theme, Language and Screen timeout, left/right (and A) switch in place.
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
-  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  final _scroll = ScrollController();
-  final _rows = <int, GlobalKey>{};
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  /// Keeps the selected row in view, near the middle where it can be.
-  void _reveal(int index) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final row = _rows[index]?.currentContext;
-      if (row == null || !mounted) return;
-      Scrollable.ensureVisible(
-        row,
-        alignment: 0.5,
-        duration: const Duration(milliseconds: 120),
-      );
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(settingsViewModelProvider);
-    ref.listen(
-      settingsViewModelProvider.select((s) => s.selected),
-      (_, i) => _reveal(i),
-    );
     final SettingsActions actions = ref.read(
       settingsViewModelProvider.notifier,
     );
-    final style = HelmaStyle.of(context);
     final look = ref.watch(currentLookProvider);
     final LookNotifier looks = ref.read(lookProvider.notifier);
     final language = ref.watch(currentLanguageProvider);
@@ -99,62 +67,125 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       quiet: true,
       child: PadListener(
         onAction: onAction,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(32, 28, 32, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.settings, style: style.screenTitle),
-              const SizedBox(height: 12),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final (i, row) in state.rows.indexed)
-                        KeyedSubtree(
-                          key: _rows.putIfAbsent(i, GlobalKey.new),
-                          child: style.listRow(
-                            icon: row.icon,
-                            label: switch (row.topic) {
-                              SettingsTopic.manageLibrary => l10n.manageLibrary,
-                              SettingsTopic.theme => l10n.theme,
-                              SettingsTopic.language => l10n.language,
-                              SettingsTopic.screenSleep => l10n.screenTimeout,
-                              SettingsTopic.deviceInfo => l10n.deviceInfo,
-                              SettingsTopic.wifi => l10n.wifi,
-                              SettingsTopic.bluetooth => l10n.bluetooth,
-                              SettingsTopic.softwareUpdate =>
-                                l10n.softwareUpdate,
-                              SettingsTopic.parentMode => l10n.parentMode,
-                            },
-                            selected: i == state.selected,
-                            value: switch (row.topic) {
-                              SettingsTopic.theme => RowChoice(
-                                look.label(l10n),
-                              ),
-                              SettingsTopic.language => RowChoice(
-                                language.name,
-                                flag: language,
-                              ),
-                              SettingsTopic.screenSleep => RowChoice(
-                                screenSleep.label(l10n),
-                              ),
-                              _ when row.route == null => const RowLater(),
-                              _ => const RowOpens(),
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+        child: SettingsList(
+          title: l10n.settings,
+          state: state,
+          value: (row) => switch (row.topic) {
+            SettingsTopic.theme => RowChoice(look.label(l10n)),
+            SettingsTopic.language => RowChoice(language.name, flag: language),
+            SettingsTopic.screenSleep => RowChoice(screenSleep.label(l10n)),
+            _ => null,
+          },
         ),
       ),
     );
   }
+}
+
+/// A screen of [SettingsRow]s under [title], the selected one kept in view
+/// near the middle. [value]: a row's own value, else it opens a screen or
+/// comes later.
+class SettingsList extends StatefulWidget {
+  const SettingsList({
+    super.key,
+    required this.title,
+    required this.state,
+    this.value,
+  });
+
+  final String title;
+  final SettingsUiState state;
+  final RowValue? Function(SettingsRow row)? value;
+
+  @override
+  State<SettingsList> createState() => _SettingsListState();
+}
+
+class _SettingsListState extends State<SettingsList> {
+  final _scroll = ScrollController();
+  final _rows = <int, GlobalKey>{};
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(SettingsList old) {
+    super.didUpdateWidget(old);
+    if (old.state.selected != widget.state.selected) {
+      _reveal(widget.state.selected);
+    }
+  }
+
+  /// Keeps the selected row in view, near the middle where it can be.
+  void _reveal(int index) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _rows[index]?.currentContext;
+      if (row == null || !mounted) return;
+      Scrollable.ensureVisible(
+        row,
+        alignment: 0.5,
+        duration: const Duration(milliseconds: 120),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = HelmaStyle.of(context);
+    final l10n = context.l10n;
+    final state = widget.state;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(widget.title, style: style.screenTitle),
+          const SizedBox(height: 12),
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _scroll,
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, row) in state.rows.indexed)
+                    KeyedSubtree(
+                      key: _rows.putIfAbsent(i, GlobalKey.new),
+                      child: style.listRow(
+                        icon: row.icon,
+                        label: row.topic.label(l10n),
+                        selected: i == state.selected,
+                        value:
+                            widget.value?.call(row) ??
+                            (row.route == null
+                                ? const RowLater()
+                                : const RowOpens()),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+extension on SettingsTopic {
+  String label(AppLocalizations l10n) => switch (this) {
+    SettingsTopic.theme => l10n.theme,
+    SettingsTopic.language => l10n.language,
+    SettingsTopic.screenSleep => l10n.screenTimeout,
+    SettingsTopic.parentMode => l10n.parentMode,
+    SettingsTopic.deviceInfo => l10n.deviceInfo,
+    SettingsTopic.manageLibrary => l10n.manageLibrary,
+    SettingsTopic.wifi => l10n.wifi,
+    SettingsTopic.bluetooth => l10n.bluetooth,
+    SettingsTopic.softwareUpdate => l10n.softwareUpdate,
+    SettingsTopic.changePin => l10n.changePin,
+  };
 }

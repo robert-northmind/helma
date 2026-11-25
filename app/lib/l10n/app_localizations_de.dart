@@ -248,4 +248,41 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get version => 'Version';
+
+  @override
+  String get enterParentPin => 'Eltern-PIN eingeben';
+
+  @override
+  String get chooseParentPin => 'Eltern-PIN festlegen';
+
+  @override
+  String get chooseParentPinNote =>
+      'Vier Ziffern, die den Elternmodus öffnen. Nicht den Kindern verraten.';
+
+  @override
+  String get newParentPin => 'Neue PIN festlegen';
+
+  @override
+  String get repeatPin => 'Noch einmal eingeben';
+
+  @override
+  String get wrongPin => 'Falsche PIN';
+
+  @override
+  String get pinsDontMatch =>
+      'Die beiden stimmen nicht überein. Noch einmal festlegen.';
+
+  @override
+  String pinWait(int seconds) {
+    return 'Zu viele Versuche. $seconds s warten.';
+  }
+
+  @override
+  String get changePin => 'PIN ändern';
+
+  @override
+  String get next => 'Weiter';
+
+  @override
+  String get ok => 'OK';
 }

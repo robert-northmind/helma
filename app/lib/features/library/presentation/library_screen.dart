@@ -150,18 +150,23 @@ class _Empty extends StatelessWidget {
               TextSpan(
                 text: '${context.l10n.addSome} ${context.l10n.settings}',
               ),
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 18,
-                    color: style.dim,
+              for (final step in [
+                context.l10n.parentMode,
+                context.l10n.manageLibrary,
+              ]) ...[
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 18,
+                      color: style.dim,
+                    ),
                   ),
                 ),
-              ),
-              TextSpan(text: context.l10n.manageLibrary),
+                TextSpan(text: step),
+              ],
             ],
           ),
           style: style.body,

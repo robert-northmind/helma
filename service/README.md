@@ -20,7 +20,7 @@ Kinds: `audiobook` is a story (audiobooks, radio plays), `album` is music (album
 
 ## Managing the library
 
-From a phone or computer on the same Wi-Fi: on the GPi, Settings → **Manage library** shows a QR code, an address (`<hostname>.local:8080`) and a 4-digit code. Scanning the QR code opens the upload page; on a computer, open the address and enter the code once (the browser keeps a cookie). On the page:
+From a phone or computer on the same Wi-Fi: on the GPi, Settings → Parent mode → **Manage library** shows a QR code, an address (`<hostname>.local:8080`) and a 4-digit code. Scanning the QR code opens the upload page; on a computer, open the address and enter the code once (the browser keeps a cookie). On the page:
 
 - create a story or a music album, optionally in a series, and upload audio files (`.mp3 .m4a .m4b .aac .ogg .opus .flac .wav`; any size, streamed to the data partition)
 - rename, change the kind or series, delete files or whole items, several items at once; rename or ungroup a series
@@ -45,6 +45,11 @@ The page listens on all interfaces, port 8080, and serves nothing without the to
 - Screen sleep: after `screen_sleep_s` seconds without a press (setting, default 120, 0 = never; set from the UI's Settings → Screen timeout over `GET`/`POST /api/screen-sleep`, applied at once) the UI is told `{"type": "screen", "on": false}` and draws black; music keeps playing. The first press while asleep only wakes the screen and isn't sent as a button.
 - Status bar: every 10 s while the screen is on (and when it wakes), Wi-Fi state and signal bars from NetworkManager, and whether the clock has synced this boot, sent as `{"type": "status", ...}` on change. Without a clock battery the time is only right after an NTP sync, so the UI hides it until then.
 - Power switch fallback: some pictures on the display (the Manage library QR code) make the switch line (GPIO26) flicker so fast while the switch is off that the kernel's power key never fires, and the case cuts power only after its own timeout. The service reads the pin's level through `/dev/gpiomem` (the `gpio` group) and powers off once it has read off for a second ([`switch.py`](gpi_service/switch.py)).
+- Parent PIN: Parent mode in the UI asks for a 4-digit PIN, checked here (`/api/parent-pin`, [`parent_pin.py`](gpi_service/parent_pin.py)). It is stored salted and hashed in the settings; after three wrong PINs in a row each try waits 30 s, then twice as long each time (at most 15 min), also across restarts. A forgotten PIN is reset over SSH, after which Parent mode asks for a new one:
+
+  ```sh
+  cd /opt/gpi/current/service && sudo -u gpi python3 -m gpi_service.parent_pin --data /var/lib/gpi reset
+  ```
 - Device info: `GET /api/device` reads free space on the data partition, memory, temperature, under-voltage (`vcgencmd get_throttled`), the Wi-Fi network and address (`nmcli`), uptime and the release's name, on request only, for the UI's Settings → Device info ([`device.py`](gpi_service/device.py)).
 - Gamepad presses and releases go to the UI as `{"type": "button", "pressed": …}` messages over the WebSocket, so the UI can tell taps from holds. `seek` moves within the current track.
 

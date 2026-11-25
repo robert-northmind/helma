@@ -28,6 +28,14 @@ HTTP
                             a press, 0 = never; POST /api/screen-sleep
                             {"seconds": n} sets it (0..MAX_SCREEN_SLEEP_S)
                             and restarts the countdown
+    GET /api/parent-pin     {set, wait}: whether a parent PIN is set, and
+                            seconds until the next try is allowed (0: now)
+    POST /api/parent-pin/check {"pin": "1234"} -> {ok, wait}; 400: not
+                            four digits, or no PIN set yet (see
+                            parent_pin.py)
+    POST /api/parent-pin    {"pin": new, "current": old} -> {ok, wait}: sets
+                            the PIN; "current" only once one is set (a
+                            wrong one: ok false, counted as a wrong try)
     GET /api/device         storage, memory, temperature, power, Wi-Fi,
                             address, uptime, version (see device.py)
 WebSocket /api/ws (JSON messages)
@@ -60,6 +68,7 @@ from pathlib import Path
 from aiohttp import WSCloseCode, WSMsgType, web
 
 from . import device
+from .parent_pin import ParentPin, Wait
 from .player import Player
 from .status import Status
 from .screen import Screen
@@ -71,6 +80,7 @@ from .upload import Uploads, info
 log = logging.getLogger(__name__)
 
 PLAYER = web.AppKey("player", Player)
+PARENT_PIN = web.AppKey("parent_pin", ParentPin)
 STORE = web.AppKey("store", Store)
 LOOK_FILE = web.AppKey("look_file", Path | None)
 COVERS = web.AppKey("covers", Path)
@@ -111,6 +121,7 @@ def make_app(
         app[STATUS] = status
     app[PLAYER] = player
     app[STORE] = store
+    app[PARENT_PIN] = ParentPin(store)
     app[COVERS] = cover_dir
     app[SOCKETS] = set()
     app.router.add_get("/api/library", _library)
@@ -120,6 +131,9 @@ def make_app(
     app.router.add_post("/api/language", _set_language)
     app.router.add_get("/api/screen-sleep", _screen_sleep)
     app.router.add_post("/api/screen-sleep", _set_screen_sleep)
+    app.router.add_get("/api/parent-pin", _parent_pin)
+    app.router.add_post("/api/parent-pin", _set_parent_pin)
+    app.router.add_post("/api/parent-pin/check", _check_parent_pin)
     app.router.add_get("/api/device", _device)
     app.router.add_get("/api/items/{id}/tracks", _tracks)
     app.router.add_get("/api/series", _series)
@@ -285,6 +299,45 @@ async def _set_screen_sleep(request: web.Request) -> web.Response:
     if SCREEN in request.app:
         request.app[SCREEN].set_sleep_after(seconds)
     return web.json_response({"seconds": seconds})
+
+
+async def _parent_pin(request: web.Request) -> web.Response:
+    pin = request.app[PARENT_PIN]
+    return web.json_response({"set": pin.is_set(), "wait": pin.wait_s()})
+
+
+async def _pin_body(request: web.Request, *keys: str) -> list[str | None]:
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest(text="expected an object")
+    values = [body.get(k) for k in keys]
+    if not all(v is None or isinstance(v, str) for v in values):
+        raise web.HTTPBadRequest(text="pins are strings")
+    return values
+
+
+async def _check_parent_pin(request: web.Request) -> web.Response:
+    [given] = await _pin_body(request, "pin")
+    pin = request.app[PARENT_PIN]
+    try:
+        ok = await pin.check(given or "")
+    except Wait as wait:
+        return web.json_response({"ok": False, "wait": wait.seconds})
+    except ValueError as err:
+        raise web.HTTPBadRequest(text=str(err)) from None
+    return web.json_response({"ok": ok, "wait": pin.wait_s()})
+
+
+async def _set_parent_pin(request: web.Request) -> web.Response:
+    new, current = await _pin_body(request, "pin", "current")
+    pin = request.app[PARENT_PIN]
+    try:
+        ok = await pin.set(new or "", current)
+    except Wait as wait:
+        return web.json_response({"ok": False, "wait": wait.seconds})
+    except ValueError as err:
+        raise web.HTTPBadRequest(text=str(err)) from None
+    return web.json_response({"ok": ok, "wait": pin.wait_s()})
 
 
 async def _device(request: web.Request) -> web.Response:

@@ -10,11 +10,13 @@ There are two shelves: Stories (audiobooks, radio plays; kind `audiobook`) and M
 - A series shows as a pile of covers with its name and "4 stories" or "4 albums" (music). A opens it: its episodes in title order, numbers counted as numbers ("Folge 2" before "Folge 10"). It opens on the episode played last, else the first.
 - The top of a shelf remembers its selected cover while the app runs. A series remembers it until B leaves the series.
 - A series' cover is its own if the parent set one, else its first episode's.
-- An empty shelf says "No stories yet" or "No music yet" and points to Settings → Manage library.
+- An empty shelf says "No stories yet" or "No music yet" and points to Settings → Parent mode → Manage library.
 
 The ordering and grouping live in `lib/features/library/domain/shelf.dart`. `ServiceBackend` reads `/api/library` and `/api/series` together: at start, when the service reports a change, and when the loaded item changes.
 
-Settings → Manage library is for a parent: it shows how to open the upload site the device service runs on the home network (`service/gpi_service/upload.py`). A phone scans the QR code, which opens the site signed in; a computer opens the address shown and types the 4-digit code. Y replaces the link and the code, so the old ones stop working. Without Wi-Fi the screen asks for it and shows the QR code once Wi-Fi is back.
+Settings has what kids may change (Theme, Language, Screen timeout), Device info, and **Parent mode**, which asks for a 4-digit parent PIN: up/down change the selected digit, left/right or A move along, A on the last digit tries it. Only the selected digit shows. The first time, it asks for a new PIN twice instead (there is no default). After three wrong PINs each try waits 30 s, then twice as long each time. Parent mode holds Manage library, Wi-Fi, Bluetooth, Software update and Change PIN, and locks again when the screen leaves it or sleeps. A forgotten PIN is reset over SSH (see [`service/`](../service/README.md#behaviour)).
+
+Settings → Parent mode → Manage library is for a parent: it shows how to open the upload site the device service runs on the home network (`service/gpi_service/upload.py`). A phone scans the QR code, which opens the site signed in; a computer opens the address shown and types the 4-digit code. Y replaces the link and the code, so the old ones stop working. Without Wi-Fi the screen asks for it and shows the QR code once Wi-Fi is back.
 
 The UI talks to the device service through `PlayerBackend` (`lib/core/backend/player_backend.dart`). `ServiceBackend` talks to the service over loopback HTTP/WebSocket and reconnects on its own; `FakeBackend` keeps an in-memory library (two story series, single stories, music with one artist) for running on the Mac without it.
 

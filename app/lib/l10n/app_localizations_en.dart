@@ -247,4 +247,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get version => 'Version';
+
+  @override
+  String get enterParentPin => 'Enter the parent PIN';
+
+  @override
+  String get chooseParentPin => 'Choose a parent PIN';
+
+  @override
+  String get chooseParentPinNote =>
+      'Four digits that open Parent mode. Keep them from the kids.';
+
+  @override
+  String get newParentPin => 'Choose a new PIN';
+
+  @override
+  String get repeatPin => 'Enter it again';
+
+  @override
+  String get wrongPin => 'Wrong PIN';
+
+  @override
+  String get pinsDontMatch => 'The two didn\'t match. Choose again.';
+
+  @override
+  String pinWait(int seconds) {
+    return 'Too many tries. Wait $seconds s.';
+  }
+
+  @override
+  String get changePin => 'Change PIN';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String get ok => 'OK';
 }

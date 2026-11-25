@@ -134,7 +134,7 @@ async def test_page_speaks_the_gpis_language(env, monkeypatch):
 
     monkeypatch.setattr("gpi_service.upload.OPEN_AFTER", 0)
     uploads.set_screen(False)
-    for language, words in [("sv", "Inställningar → Hantera bibliotek"), ("de", "Einstellungen → Mediathek verwalten"), ("en", "Settings → Manage library")]:
+    for language, words in [("sv", "Inställningar → Föräldraläge → Hantera bibliotek"), ("de", "Einstellungen → Elternmodus → Mediathek verwalten"), ("en", "Settings → Parent mode → Manage library")]:
         store.set_setting("language", language)
         page = await (await client.get("/")).text()
         assert f'<html lang="{language}">' in page and words in page

@@ -1,0 +1,87 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/input/pad_listener.dart';
+import '../../../core/l10n/language.dart';
+import '../../../core/router/app_router.dart';
+import '../../../core/widgets/themed_page.dart';
+import '../../settings/presentation/settings_screen.dart';
+import '../../settings/presentation/settings_view_model.dart';
+import '../domain/parent_lock.dart';
+import 'pin_pad.dart';
+import 'pin_view_model.dart';
+
+/// Settings for parents only: asks for the parent PIN (the first time,
+/// has one chosen), then lists Manage library, Wi-Fi, Bluetooth, Software
+/// update and Change PIN. Locks again on leaving it or when the screen
+/// sleeps.
+class ParentModeScreen extends ConsumerWidget {
+  const ParentModeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unlocked = ref.watch(parentLockProvider) != null;
+    return ThemedPage(
+      quiet: true,
+      child: unlocked
+          ? const _Menu()
+          : PinPad(
+              purpose: PinPurpose.unlock,
+              title: context.l10n.parentMode,
+              // The lock opening rebuilds this screen as the menu.
+              onDone: () {},
+            ),
+    );
+  }
+}
+
+class _Menu extends ConsumerWidget {
+  const _Menu();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(parentModeViewModelProvider);
+    final SettingsActions actions = ref.read(
+      parentModeViewModelProvider.notifier,
+    );
+
+    bool onAction(PadAction a) {
+      switch (a) {
+        case PadAction.up:
+          actions.moveSelection(-1);
+        case PadAction.down:
+          actions.moveSelection(1);
+        case PadAction.a when state.selectedRow.route != null:
+          context.go(state.selectedRow.route!);
+        case PadAction.b:
+          goBack(context);
+        case PadAction.home:
+          goToLibrary(context);
+        default:
+          return false;
+      }
+      return true;
+    }
+
+    return PadListener(
+      onAction: onAction,
+      child: SettingsList(title: context.l10n.parentMode, state: state),
+    );
+  }
+}
+
+/// Change PIN: a new one, twice; back to Parent mode once stored.
+class ChangePinScreen extends StatelessWidget {
+  const ChangePinScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => ThemedPage(
+    quiet: true,
+    child: PinPad(
+      purpose: PinPurpose.change,
+      title: context.l10n.changePin,
+      onDone: () => goBack(context),
+    ),
+  );
+}

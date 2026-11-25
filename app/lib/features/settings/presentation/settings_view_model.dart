@@ -6,15 +6,17 @@ import '../../../core/router/app_router.dart';
 
 /// What a row is about; the screen names it in the current language.
 enum SettingsTopic {
-  manageLibrary,
   theme,
   language,
   screenSleep,
+  parentMode,
+  deviceInfo,
+  // Parent mode's.
+  manageLibrary,
   wifi,
   bluetooth,
   softwareUpdate,
-  parentMode,
-  deviceInfo,
+  changePin,
 }
 
 class SettingsRow extends Equatable {
@@ -53,13 +55,50 @@ abstract interface class SettingsActions {
   void moveSelection(int delta);
 }
 
-/// Manage library and Device info open their screens; Theme, Language and
-/// Screen timeout switch in place. The other rows are placeholders until
-/// stage 4 (Wi-Fi, Bluetooth, updates, parent mode).
+/// Settings: what kids may change (Theme, Language and Screen timeout
+/// switch in place), Parent mode behind its PIN, and Device info.
 final settingsViewModelProvider =
     NotifierProvider<SettingsViewModel, SettingsUiState>(SettingsViewModel.new);
 
 class SettingsViewModel extends Notifier<SettingsUiState>
+    implements SettingsActions {
+  @override
+  SettingsUiState build() => const SettingsUiState(
+    rows: [
+      SettingsRow(Icons.palette_rounded, SettingsTopic.theme),
+      SettingsRow(Icons.translate_rounded, SettingsTopic.language),
+      SettingsRow(Icons.bedtime_rounded, SettingsTopic.screenSleep),
+      SettingsRow(
+        Icons.lock_rounded,
+        SettingsTopic.parentMode,
+        route: Routes.parentMode,
+      ),
+      SettingsRow(
+        Icons.info_outline_rounded,
+        SettingsTopic.deviceInfo,
+        route: Routes.deviceInfo,
+      ),
+    ],
+    selected: 0,
+  );
+
+  @override
+  void moveSelection(int delta) {
+    state = SettingsUiState(
+      rows: state.rows,
+      selected: (state.selected + delta).clamp(0, state.rows.length - 1),
+    );
+  }
+}
+
+/// Parent mode, once its PIN is entered. Wi-Fi, Bluetooth and Software
+/// update are placeholders until they are built.
+final parentModeViewModelProvider =
+    NotifierProvider<ParentModeViewModel, SettingsUiState>(
+      ParentModeViewModel.new,
+    );
+
+class ParentModeViewModel extends Notifier<SettingsUiState>
     implements SettingsActions {
   @override
   SettingsUiState build() => const SettingsUiState(
@@ -69,17 +108,13 @@ class SettingsViewModel extends Notifier<SettingsUiState>
         SettingsTopic.manageLibrary,
         route: Routes.manageLibrary,
       ),
-      SettingsRow(Icons.palette_rounded, SettingsTopic.theme),
-      SettingsRow(Icons.translate_rounded, SettingsTopic.language),
-      SettingsRow(Icons.bedtime_rounded, SettingsTopic.screenSleep),
       SettingsRow(Icons.wifi_rounded, SettingsTopic.wifi),
       SettingsRow(Icons.bluetooth_rounded, SettingsTopic.bluetooth),
       SettingsRow(Icons.system_update_rounded, SettingsTopic.softwareUpdate),
-      SettingsRow(Icons.lock_rounded, SettingsTopic.parentMode),
       SettingsRow(
-        Icons.info_outline_rounded,
-        SettingsTopic.deviceInfo,
-        route: Routes.deviceInfo,
+        Icons.password_rounded,
+        SettingsTopic.changePin,
+        route: Routes.changePin,
       ),
     ],
     selected: 0,

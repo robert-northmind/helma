@@ -63,6 +63,7 @@ class _LongNames extends FakeBackend {
 /// Nothing in the library, and no Wi-Fi.
 class _EmptyOffline extends FakeBackend {
   _EmptyOffline() {
+    parentPinValue = '1000';
     status.value = const DeviceStatus(
       wifi: WifiState.disconnected,
       bars: 0,
@@ -206,8 +207,7 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await shot('7-home-settings');
       await _press(tester, LogicalKeyboardKey.enter);
       expect(find.text(l10n.settings), findsOneWidget);
-      await _press(tester, LogicalKeyboardKey.arrowDown); // Theme
-      await shot('8-settings');
+      await shot('8-settings'); // Theme
       await _press(tester, LogicalKeyboardKey.arrowDown); // Language
       expect(find.text(language.name), findsOneWidget);
       await shot('8b-settings-language');
@@ -216,9 +216,8 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await _press(tester, LogicalKeyboardKey.arrowRight);
       expect(find.text(l10n.minutesShort(5)), findsOneWidget);
       await shot('8d-settings-screen-timeout');
-      for (var i = 0; i < 5; i++) {
-        await _press(tester, LogicalKeyboardKey.arrowDown); // scrolls
-      }
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Parent mode
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Device info
       await shot('8c-settings-end');
       await _press(tester, LogicalKeyboardKey.enter); // Device info
       expect(find.text(l10n.deviceInfo), findsOneWidget);
@@ -228,10 +227,23 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       }
       await shot('9c-device-info-end');
       await _press(tester, LogicalKeyboardKey.escape);
-      for (var i = 0; i < 8; i++) {
-        await _press(tester, LogicalKeyboardKey.arrowUp);
-      }
+      await _press(tester, LogicalKeyboardKey.arrowUp); // Parent mode
       await _press(tester, LogicalKeyboardKey.enter);
+      expect(find.text(l10n.chooseParentPin), findsOneWidget);
+      await _press(tester, LogicalKeyboardKey.arrowUp); // 1
+      await _press(tester, LogicalKeyboardKey.arrowRight);
+      await shot('9d-parent-pin-choose');
+      for (var i = 0; i < 3; i++) {
+        await _press(tester, LogicalKeyboardKey.enter); // 1000
+      }
+      expect(find.text(l10n.repeatPin), findsOneWidget);
+      await _press(tester, LogicalKeyboardKey.arrowUp);
+      for (var i = 0; i < 4; i++) {
+        await _press(tester, LogicalKeyboardKey.enter);
+      }
+      expect(find.text(l10n.manageLibrary), findsOneWidget);
+      await shot('9e-parent-mode');
+      await _press(tester, LogicalKeyboardKey.enter); // Manage library
       await shot('9-manage-library');
       await _end(tester, backend);
     });
@@ -251,13 +263,36 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await _press(tester, LogicalKeyboardKey.space); // home
       await _press(tester, LogicalKeyboardKey.arrowLeft); // Settings
       await _press(tester, LogicalKeyboardKey.enter);
+      for (var i = 0; i < 3; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown);
+      }
+      await _press(tester, LogicalKeyboardKey.enter); // Parent mode
+      expect(find.text(l10n.enterParentPin), findsOneWidget);
+      for (var i = 0; i < 4; i++) {
+        await _press(tester, LogicalKeyboardKey.enter); // 0000: wrong
+      }
+      expect(find.text(l10n.wrongPin), findsOneWidget);
+      await shot('12a-parent-pin-wrong');
+      for (final _ in [1, 2]) {
+        for (var i = 0; i < 4; i++) {
+          await _press(tester, LogicalKeyboardKey.enter);
+        }
+      }
+      expect(find.text(l10n.pinWait(30)), findsOneWidget);
+      await shot('12b-parent-pin-wait');
+      backend.parentPinWaitOver();
+      await _press(tester, LogicalKeyboardKey.escape);
+      await _press(tester, LogicalKeyboardKey.enter); // asks again
+      await _press(tester, LogicalKeyboardKey.arrowUp); // 1
+      for (var i = 0; i < 4; i++) {
+        await _press(tester, LogicalKeyboardKey.enter); // 1000
+      }
       await _press(tester, LogicalKeyboardKey.enter); // Manage library
       expect(find.text(l10n.connectWifi), findsOneWidget);
       await shot('12-manage-library-offline');
       await _press(tester, LogicalKeyboardKey.escape);
-      for (var i = 0; i < 8; i++) {
-        await _press(tester, LogicalKeyboardKey.arrowDown);
-      }
+      await _press(tester, LogicalKeyboardKey.escape); // locks
+      await _press(tester, LogicalKeyboardKey.arrowDown);
       await _press(tester, LogicalKeyboardKey.enter); // Device info
       expect(find.text(l10n.notConnected), findsOneWidget);
       await shot('13-device-info-offline');

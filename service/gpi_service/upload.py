@@ -12,7 +12,7 @@ whichever is later; a running upload isn't cut off. While closed, / says to
 open the screen and everything else answers 503.
 
 Access needs a token in a cookie, got one of two ways:
-- the QR code on the GPi (Settings -> Manage library) opens /?t=<token>, which
+- the QR code on the GPi (Settings -> Parent mode -> Manage library) opens /?t=<token>, which
   sets the cookie and redirects to /
 - the 4-digit code shown next to it, entered on the page: POST /api/pair
 Both stay the same until reset (POST /api/upload/reset on the loopback API).
@@ -604,9 +604,9 @@ _OPEN = {"/", "/api/pair", "/api/language"}
 # What / says while the site is closed, in each language. The page's own
 # language picker (localStorage "gpi-lang", see index.html) wins here too.
 CLOSED_TEXT = {
-    "en": "Open <b>Settings → Manage library</b> on the GPi, then reload this page.",
-    "sv": "Öppna <b>Inställningar → Hantera bibliotek</b> på GPi och ladda sedan om sidan.",
-    "de": "Öffne <b>Einstellungen → Mediathek verwalten</b> auf dem GPi und lade diese Seite dann neu.",
+    "en": "Open <b>Settings → Parent mode → Manage library</b> on the GPi, then reload this page.",
+    "sv": "Öppna <b>Inställningar → Föräldraläge → Hantera bibliotek</b> på GPi och ladda sedan om sidan.",
+    "de": "Öffne <b>Einstellungen → Elternmodus → Mediathek verwalten</b> auf dem GPi und lade diese Seite dann neu.",
 }
 assert set(CLOSED_TEXT) == set(LANGUAGES)
 
@@ -636,7 +636,7 @@ async def _auth(request: web.Request, handler):
         if request.path == "/":
             page = closed_page(current_language(uploads.store))
             return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-cache"})
-        raise _error(web.HTTPServiceUnavailable, "open Settings → Manage library on the GPi", "closed")
+        raise _error(web.HTTPServiceUnavailable, "open Settings → Parent mode → Manage library on the GPi", "closed")
     if request.path not in _OPEN and not uploads.allowed(request):
         raise _error(web.HTTPUnauthorized, "enter the code shown on the GPi", "needs_code")
     uploads.used()

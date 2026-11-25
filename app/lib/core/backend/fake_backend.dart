@@ -272,6 +272,57 @@ class FakeBackend implements PlayerBackend {
     await _writeSettings();
   }
 
+  /// The parent PIN as typed (the service keeps only a hash); null: none
+  /// chosen yet. Tests set it.
+  String? parentPinValue;
+  var _pinFails = 0;
+  DateTime _pinWaitUntil = DateTime(0);
+
+  int get _pinWait {
+    final left = _pinWaitUntil.difference(DateTime.now());
+    return left.isNegative ? 0 : (left.inMilliseconds / 1000).ceil();
+  }
+
+  /// As the service: three free tries, then 30 s, doubling.
+  ParentPinState _pinTried(bool ok) {
+    if (ok) {
+      _pinFails = 0;
+    } else if (++_pinFails >= 3) {
+      _pinWaitUntil = DateTime.now().add(
+        Duration(seconds: 30 << (_pinFails - 3).clamp(0, 5)),
+      );
+    }
+    return ParentPinState(ok: ok, wait: _pinWait);
+  }
+
+  /// Ends a wait after wrong PINs at once (for tests).
+  void parentPinWaitOver() => _pinWaitUntil = DateTime(0);
+
+  @override
+  Future<ParentPinState> parentPin() async {
+    await Future<void>.delayed(latency);
+    return ParentPinState(isSet: parentPinValue != null, wait: _pinWait);
+  }
+
+  @override
+  Future<ParentPinState> checkParentPin(String pin) async {
+    await Future<void>.delayed(latency);
+    if (_pinWait > 0) return ParentPinState(wait: _pinWait);
+    return _pinTried(pin == parentPinValue);
+  }
+
+  @override
+  Future<ParentPinState> setParentPin(String pin, {String? current}) async {
+    await Future<void>.delayed(latency);
+    if (parentPinValue != null) {
+      if (_pinWait > 0) return ParentPinState(wait: _pinWait);
+      final answer = _pinTried(current == parentPinValue);
+      if (!answer.ok) return answer;
+    }
+    parentPinValue = pin;
+    return const ParentPinState(ok: true);
+  }
+
   /// Made-up numbers like a Pi Zero 2 W's with a 64 GB card; tests change
   /// it.
   DeviceInfo device = const DeviceInfo(

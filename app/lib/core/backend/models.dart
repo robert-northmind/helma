@@ -285,3 +285,21 @@ class DeviceInfo extends Equatable {
     version,
   ];
 }
+
+/// The parent PIN's state, or the answer to a try (see
+/// `service/gpi_service/parent_pin.py`).
+class ParentPinState extends Equatable {
+  const ParentPinState({this.isSet = true, this.ok = false, this.wait = 0});
+
+  /// A PIN has been chosen. Before that, Parent mode asks for a new one.
+  final bool isSet;
+
+  /// The PIN tried was right (or the new one was stored).
+  final bool ok;
+
+  /// Seconds until the next try is allowed, after too many wrong ones.
+  final int wait;
+
+  @override
+  List<Object?> get props => [isSet, ok, wait];
+}

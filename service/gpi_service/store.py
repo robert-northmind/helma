@@ -48,6 +48,8 @@ DEFAULTS = {
     "upload_code": "",
     "theme": "pocket",  # the UI's look; THEMES in api.py
     "language": "en",  # the UI's and the upload page's; LANGUAGES below
+    "parent_pin": "",  # salted hash; "": none yet (parent_pin.py)
+    "parent_pin_fails": "0",  # wrong PINs in a row
 }
 
 LANGUAGES = ("en", "sv", "de")  # English, Swedish, German

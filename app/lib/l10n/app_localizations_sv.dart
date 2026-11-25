@@ -246,4 +246,40 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get version => 'Version';
+
+  @override
+  String get enterParentPin => 'Ange föräldrakoden';
+
+  @override
+  String get chooseParentPin => 'Välj en föräldrakod';
+
+  @override
+  String get chooseParentPinNote =>
+      'Fyra siffror som öppnar Föräldraläge. Håll dem hemliga för barnen.';
+
+  @override
+  String get newParentPin => 'Välj en ny kod';
+
+  @override
+  String get repeatPin => 'Ange den igen';
+
+  @override
+  String get wrongPin => 'Fel kod';
+
+  @override
+  String get pinsDontMatch => 'Koderna var olika. Välj igen.';
+
+  @override
+  String pinWait(int seconds) {
+    return 'För många försök. Vänta $seconds s.';
+  }
+
+  @override
+  String get changePin => 'Byt kod';
+
+  @override
+  String get next => 'Nästa';
+
+  @override
+  String get ok => 'OK';
 }

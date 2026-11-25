@@ -133,8 +133,7 @@ void main() {
     expect(label('Stories'), findsOneWidget);
     await press(LogicalKeyboardKey.arrowLeft); // Settings (wraps)
     await press(LogicalKeyboardKey.enter);
-    await press(LogicalKeyboardKey.arrowDown); // Theme
-    await press(LogicalKeyboardKey.arrowDown); // Language
+    await press(LogicalKeyboardKey.arrowDown); // Theme → Language
     expect(find.text('English'), findsOneWidget);
 
     await press(LogicalKeyboardKey.arrowRight);

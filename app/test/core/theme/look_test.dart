@@ -116,8 +116,7 @@ void main() {
 
     expect(shown(), Look.pocket);
     await press(LogicalKeyboardKey.arrowLeft); // Stories → Settings (wraps)
-    await press(LogicalKeyboardKey.enter);
-    await press(LogicalKeyboardKey.arrowDown); // Theme
+    await press(LogicalKeyboardKey.enter); // on Theme
     expect(find.text('Pocket'), findsOneWidget);
 
     await press(LogicalKeyboardKey.arrowRight);

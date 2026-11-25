@@ -8,6 +8,8 @@ import '../../features/manage_library/presentation/manage_library_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/library/presentation/library_screen.dart';
 import '../../features/now_playing/presentation/now_playing_screen.dart';
+import '../../features/parent_mode/domain/parent_lock.dart';
+import '../../features/parent_mode/presentation/parent_mode_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/songs/presentation/songs_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
@@ -23,7 +25,9 @@ abstract final class Routes {
   static const stories = '/home/stories';
   static const music = '/home/music';
   static const settings = '/home/settings';
-  static const manageLibrary = '/home/settings/manage-library';
+  static const parentMode = '/home/settings/parent';
+  static const manageLibrary = '/home/settings/parent/manage-library';
+  static const changePin = '/home/settings/parent/change-pin';
   static const deviceInfo = '/home/settings/device-info';
   static const nowPlaying = '/now-playing';
 
@@ -130,10 +134,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 
+  // Parent mode's screens need it open; when it locks (the screen slept)
+  // they go back to its PIN.
+  final lockChanges = ValueNotifier(0);
+  ref.listen(parentLockProvider, (_, _) => lockChanges.value++);
+  ref.onDispose(lockChanges.dispose);
+  String? needsParent(BuildContext _, GoRouterState _) =>
+      ref.read(parentLockProvider) == null ? Routes.parentMode : null;
+
   // Pages are named by their path template (`/home/stories/item/:id`), so
   // telemetry sees screens without item ids.
   final router = GoRouter(
     initialLocation: Routes.splash,
+    refreshListenable: lockChanges,
     observers: [if (faroCollectorUrl != null) FaroNavigationObserver()],
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
@@ -156,8 +169,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             pageBuilder: slide((_) => const SettingsScreen()),
             routes: [
               GoRoute(
-                path: 'manage-library',
-                pageBuilder: slide((_) => const ManageLibraryScreen()),
+                path: 'parent',
+                pageBuilder: slide((_) => const ParentModeScreen()),
+                routes: [
+                  GoRoute(
+                    path: 'manage-library',
+                    redirect: needsParent,
+                    pageBuilder: slide((_) => const ManageLibraryScreen()),
+                  ),
+                  GoRoute(
+                    path: 'change-pin',
+                    redirect: needsParent,
+                    pageBuilder: slide((_) => const ChangePinScreen()),
+                  ),
+                ],
               ),
               GoRoute(
                 path: 'device-info',
@@ -177,7 +202,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
-  ref.onDispose(router.dispose);
+  // Leaving Parent mode (B, Home, Start, X) locks it.
+  void lockOutside() {
+    final path = router.routerDelegate.currentConfiguration.uri.path;
+    if (path == Routes.parentMode || path.startsWith('${Routes.parentMode}/')) {
+      return;
+    }
+    // Not while the router notifies (it may be building).
+    if (ref.read(parentLockProvider) != null) {
+      Future.microtask(() => ref.read(parentLockProvider.notifier).lock());
+    }
+  }
+
+  router.routerDelegate.addListener(lockOutside);
+  ref.onDispose(() {
+    router.routerDelegate.removeListener(lockOutside);
+    router.dispose();
+  });
   return router;
 });
 

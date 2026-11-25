@@ -196,7 +196,7 @@ abstract class AppLocalizations {
   /// **'No music yet'**
   String get noMusicYet;
 
-  /// Before 'Settings → Manage library' on an empty shelf
+  /// Before 'Settings → Parent mode → Manage library' on an empty shelf
   ///
   /// In en, this message translates to:
   /// **'Add some:'**
@@ -465,6 +465,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version'**
   String get version;
+
+  /// Parent mode: asks for the PIN
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the parent PIN'**
+  String get enterParentPin;
+
+  /// Parent mode, the first time: choose a 4-digit PIN
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a parent PIN'**
+  String get chooseParentPin;
+
+  /// Under 'Choose a parent PIN'
+  ///
+  /// In en, this message translates to:
+  /// **'Four digits that open Parent mode. Keep them from the kids.'**
+  String get chooseParentPinNote;
+
+  /// Change PIN: the new one
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new PIN'**
+  String get newParentPin;
+
+  /// Choosing a PIN: the second time, to check
+  ///
+  /// In en, this message translates to:
+  /// **'Enter it again'**
+  String get repeatPin;
+
+  /// A wrong parent PIN
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN'**
+  String get wrongPin;
+
+  /// Choosing a PIN: the second entry differed
+  ///
+  /// In en, this message translates to:
+  /// **'The two didn\'t match. Choose again.'**
+  String get pinsDontMatch;
+
+  /// After several wrong PINs
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait {seconds} s.'**
+  String pinWait(int seconds);
+
+  /// Parent mode row and screen title
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN'**
+  String get changePin;
+
+  /// Button hint: A goes to the next digit
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// Button hint: A confirms
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
 }
 
 class _AppLocalizationsDelegate

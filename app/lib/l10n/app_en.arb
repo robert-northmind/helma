@@ -66,7 +66,7 @@
   },
   "addSome": "Add some:",
   "@addSome": {
-    "description": "Before 'Settings → Manage library' on an empty shelf"
+    "description": "Before 'Settings → Parent mode → Manage library' on an empty shelf"
   },
   "nothingPlayedYet": "Nothing played yet",
   "@nothingPlayedYet": {
@@ -330,5 +330,54 @@
   "version": "Version",
   "@version": {
     "description": "Device info: the installed software's date and commit"
+  },
+  "enterParentPin": "Enter the parent PIN",
+  "@enterParentPin": {
+    "description": "Parent mode: asks for the PIN"
+  },
+  "chooseParentPin": "Choose a parent PIN",
+  "@chooseParentPin": {
+    "description": "Parent mode, the first time: choose a 4-digit PIN"
+  },
+  "chooseParentPinNote": "Four digits that open Parent mode. Keep them from the kids.",
+  "@chooseParentPinNote": {
+    "description": "Under 'Choose a parent PIN'"
+  },
+  "newParentPin": "Choose a new PIN",
+  "@newParentPin": {
+    "description": "Change PIN: the new one"
+  },
+  "repeatPin": "Enter it again",
+  "@repeatPin": {
+    "description": "Choosing a PIN: the second time, to check"
+  },
+  "wrongPin": "Wrong PIN",
+  "@wrongPin": {
+    "description": "A wrong parent PIN"
+  },
+  "pinsDontMatch": "The two didn't match. Choose again.",
+  "@pinsDontMatch": {
+    "description": "Choosing a PIN: the second entry differed"
+  },
+  "pinWait": "Too many tries. Wait {seconds} s.",
+  "@pinWait": {
+    "description": "After several wrong PINs",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "changePin": "Change PIN",
+  "@changePin": {
+    "description": "Parent mode row and screen title"
+  },
+  "next": "Next",
+  "@next": {
+    "description": "Button hint: A goes to the next digit"
+  },
+  "ok": "OK",
+  "@ok": {
+    "description": "Button hint: A confirms"
   }
 }

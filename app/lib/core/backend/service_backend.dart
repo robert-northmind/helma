@@ -217,6 +217,42 @@ class ServiceBackend implements PlayerBackend {
       _post('/api/screen-sleep', {'seconds': seconds});
 
   @override
+  Future<ParentPinState> parentPin() async {
+    final j = await _getJson('/api/parent-pin');
+    // A service without the PIN yet: nothing to ask, no way to set one.
+    if (j == null) return const ParentPinState(isSet: false);
+    return ParentPinState(
+      isSet: j['set'] as bool? ?? false,
+      wait: j['wait'] as int? ?? 0,
+    );
+  }
+
+  @override
+  Future<ParentPinState> checkParentPin(String pin) =>
+      _pinAnswer('/api/parent-pin/check', {'pin': pin});
+
+  @override
+  Future<ParentPinState> setParentPin(String pin, {String? current}) =>
+      _pinAnswer('/api/parent-pin', {'pin': pin, 'current': ?current});
+
+  Future<ParentPinState> _pinAnswer(
+    String path,
+    Map<String, Object?> body,
+  ) async {
+    final req = await _http.postUrl(base.replace(path: path));
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode(body));
+    final resp = await req.close();
+    final text = await resp.transform(utf8.decoder).join();
+    if (resp.statusCode != 200) throw HttpException('${resp.statusCode}');
+    final j = jsonDecode(text) as Map<String, Object?>;
+    return ParentPinState(
+      ok: j['ok'] as bool? ?? false,
+      wait: j['wait'] as int? ?? 0,
+    );
+  }
+
+  @override
   Future<DeviceInfo> deviceInfo() async {
     final req = await _http.getUrl(base.replace(path: '/api/device'));
     final resp = await req.close();

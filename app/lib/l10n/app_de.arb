@@ -60,5 +60,16 @@
   "uptimeDays": "{days} Tg. {hours} Std.",
   "uptimeHours": "{hours} Std. {minutes} Min.",
   "uptimeMinutes": "{minutes} Min.",
-  "version": "Version"
+  "version": "Version",
+  "enterParentPin": "Eltern-PIN eingeben",
+  "chooseParentPin": "Eltern-PIN festlegen",
+  "chooseParentPinNote": "Vier Ziffern, die den Elternmodus öffnen. Nicht den Kindern verraten.",
+  "newParentPin": "Neue PIN festlegen",
+  "repeatPin": "Noch einmal eingeben",
+  "wrongPin": "Falsche PIN",
+  "pinsDontMatch": "Die beiden stimmen nicht überein. Noch einmal festlegen.",
+  "pinWait": "Zu viele Versuche. {seconds} s warten.",
+  "changePin": "PIN ändern",
+  "next": "Weiter",
+  "ok": "OK"
 }

@@ -60,5 +60,16 @@
   "uptimeDays": "{days} d {hours} tim",
   "uptimeHours": "{hours} tim {minutes} min",
   "uptimeMinutes": "{minutes} min",
-  "version": "Version"
+  "version": "Version",
+  "enterParentPin": "Ange föräldrakoden",
+  "chooseParentPin": "Välj en föräldrakod",
+  "chooseParentPinNote": "Fyra siffror som öppnar Föräldraläge. Håll dem hemliga för barnen.",
+  "newParentPin": "Välj en ny kod",
+  "repeatPin": "Ange den igen",
+  "wrongPin": "Fel kod",
+  "pinsDontMatch": "Koderna var olika. Välj igen.",
+  "pinWait": "För många försök. Vänta {seconds} s.",
+  "changePin": "Byt kod",
+  "next": "Nästa",
+  "ok": "OK"
 }
