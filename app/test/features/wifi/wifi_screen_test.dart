@@ -1,0 +1,164 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gpi_player/app.dart';
+import 'package:gpi_player/core/backend/backend_providers.dart';
+import 'package:gpi_player/core/backend/fake_backend.dart';
+import 'package:gpi_player/core/backend/models.dart';
+import 'package:gpi_player/core/router/app_router.dart';
+import 'package:gpi_player/features/parent_mode/domain/parent_lock.dart';
+import 'package:gpi_player/features/splash/domain/app_ready_provider.dart';
+import 'package:gpi_player/features/wifi/presentation/wifi_view_model.dart';
+
+import '../../support/fonts.dart';
+
+/// Opens Parent mode → Wi-Fi (unlocked) and waits for the first search.
+Future<FakeBackend> _open(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(640, 480);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await loadRealFonts();
+  final backend = FakeBackend()
+    ..parentPinValue = '1234'
+    ..wifiConnectTime = const Duration(milliseconds: 300);
+  addTearDown(backend.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        playerBackendProvider.overrideWithValue(backend),
+        splashMinTimeProvider.overrideWithValue(Duration.zero),
+        screenTransitionProvider.overrideWithValue(Duration.zero),
+        wifiRefreshProvider.overrideWithValue(const Duration(hours: 1)),
+      ],
+      child: const GpiApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(GpiApp)),
+  );
+  container.read(parentLockProvider.notifier).unlock('1234');
+  container.read(appRouterProvider).go(Routes.wifi);
+  await _settle(tester);
+  return backend;
+}
+
+/// Past the fake's delays (search, connect).
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _press(WidgetTester tester, LogicalKeyboardKey k) async {
+  await tester.sendKeyEvent(k);
+  await tester.pump(const Duration(milliseconds: 50)); // fake latency
+  await tester.pumpAndSettle();
+}
+
+Finder _status(String text) => find.byWidgetPredicate(
+  (w) => w is Text && w.key == const ValueKey('wifi-status') && w.data == text,
+);
+
+void main() {
+  testWidgets('saved networks first, then others nearby', (tester) async {
+    await _open(tester);
+    expect(_status('Connected to Home'), findsOneWidget);
+    expect(find.text('Saved networks'), findsOneWidget);
+    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('Not in range'), findsOneWidget); // Cabin
+    expect(find.text('Other networks nearby'), findsOneWidget);
+    expect(find.text('Café Lumen'), findsOneWidget);
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.text('Not supported'), findsOneWidget); // Office
+    expect(tester.takeException(), isNull);
+    await _end(tester);
+  });
+
+  testWidgets('A joins a saved network and shows why it failed', (
+    tester,
+  ) async {
+    await _open(tester);
+    await _press(tester, LogicalKeyboardKey.arrowDown); // Home
+    await _press(tester, LogicalKeyboardKey.arrowDown); // Grandma
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(_status('Connecting to Grandma…'), findsOneWidget);
+    expect(find.text('Connecting…'), findsOneWidget);
+    await _settle(tester);
+    expect(_status('Not connected'), findsOneWidget);
+    expect(find.text('Check the password'), findsOneWidget);
+
+    await _press(tester, LogicalKeyboardKey.arrowUp); // Home
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(_status('Connected to Home'), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('an open network nearby joins; one with a password waits '
+      'for the phone', (tester) async {
+    final backend = await _open(tester);
+    for (var i = 0; i < 5; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Neighbour 5G
+    }
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(find.textContaining('added from a phone'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowUp); // Café Lumen
+    expect(find.textContaining('added from a phone'), findsNothing);
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(_status('Connected to Café Lumen'), findsOneWidget);
+    expect(backend.wifiInfo.saved.map((n) => n.name), contains('Café Lumen'));
+    await _end(tester);
+  });
+
+  testWidgets('X forgets after asking; the last one stays', (tester) async {
+    final backend = await _open(tester);
+    for (var i = 0; i < 3; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Cabin
+    }
+    await _press(tester, LogicalKeyboardKey.keyX);
+    expect(find.text('Forget Cabin?'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowUp); // ignored while asking
+    await _press(tester, LogicalKeyboardKey.escape); // keeps it
+    expect(find.text('Forget Cabin?'), findsNothing);
+    expect(find.text('Cabin'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.keyX);
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(find.text('Cabin'), findsNothing);
+
+    // Grandma, then Home, the last one.
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    await _press(tester, LogicalKeyboardKey.keyX);
+    expect(find.text('Forget Grandma?'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _settle(tester);
+    await _press(tester, LogicalKeyboardKey.arrowUp); // Home
+    await _press(tester, LogicalKeyboardKey.keyX);
+    expect(find.textContaining('only saved network'), findsOneWidget);
+    expect(backend.wifiInfo.saved.single.name, 'Home');
+    await _end(tester);
+  });
+
+  testWidgets('Wi-Fi off and on again', (tester) async {
+    final backend = await _open(tester);
+    await _press(tester, LogicalKeyboardKey.arrowLeft);
+    await _settle(tester);
+    expect(_status('Wi-Fi is off'), findsOneWidget);
+    expect(find.text('Off'), findsOneWidget);
+    expect(find.text('Café Lumen'), findsNothing);
+    expect(backend.status.value.wifi, WifiState.off);
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(_status('Connected to Home'), findsOneWidget);
+    await _end(tester);
+  });
+}
+
+/// Lets the fake's last answers arrive before the test ends.
+Future<void> _end(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+}

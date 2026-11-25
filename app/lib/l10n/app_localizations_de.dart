@@ -285,4 +285,104 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get ok => 'OK';
+
+  @override
+  String get on => 'An';
+
+  @override
+  String get off => 'Aus';
+
+  @override
+  String get savedNetworks => 'Gespeicherte Netzwerke';
+
+  @override
+  String get otherNetworks => 'Andere Netzwerke in der Nähe';
+
+  @override
+  String get connected => 'Verbunden';
+
+  @override
+  String get connecting => 'Verbinde…';
+
+  @override
+  String get notInRange => 'Nicht in Reichweite';
+
+  @override
+  String get checkPassword => 'Passwort prüfen';
+
+  @override
+  String get networkNotFound => 'Nicht gefunden';
+
+  @override
+  String get couldNotConnect => 'Verbindung fehlgeschlagen';
+
+  @override
+  String get openNetwork => 'Offen';
+
+  @override
+  String get needsPassword => 'Passwort';
+
+  @override
+  String get notSupported => 'Nicht unterstützt';
+
+  @override
+  String wifiConnectedTo(String name) {
+    return 'Verbunden mit $name';
+  }
+
+  @override
+  String wifiConnectingTo(String name) {
+    return 'Verbinde mit $name…';
+  }
+
+  @override
+  String get wifiIsOff => 'WLAN ist aus';
+
+  @override
+  String get wifiUnavailable => 'WLAN ist gerade nicht verfügbar';
+
+  @override
+  String get connect => 'Verbinden';
+
+  @override
+  String get switchOnOff => 'An/Aus';
+
+  @override
+  String get forget => 'Entfernen';
+
+  @override
+  String get search => 'Suchen';
+
+  @override
+  String get cancel => 'Abbrechen';
+
+  @override
+  String forgetNetwork(String name) {
+    return '$name entfernen?';
+  }
+
+  @override
+  String get forgetCurrentNote =>
+      'Der GPi ist offline, bis er sich mit einem anderen Netzwerk verbindet.';
+
+  @override
+  String get forgetForgetNote =>
+      'Um es wieder zu nutzen, muss es neu hinzugefügt werden.';
+
+  @override
+  String get lastNetworkNote =>
+      'Das ist das einzige gespeicherte Netzwerk. Füge zuerst ein weiteres hinzu.';
+
+  @override
+  String get addWithPhoneSoon =>
+      'Netzwerke mit Passwort werden per Handy hinzugefügt. Das kommt als Nächstes.';
+
+  @override
+  String get enterpriseNote => 'Der GPi kann keinem Firmennetzwerk beitreten.';
+
+  @override
+  String get turnWifiOnFirst => 'Schalte zuerst WLAN ein.';
+
+  @override
+  String get only24GhzNote => 'Der GPi sieht nur 2,4-GHz-Netzwerke.';
 }

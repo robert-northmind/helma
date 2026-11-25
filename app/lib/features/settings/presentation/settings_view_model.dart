@@ -91,8 +91,8 @@ class SettingsViewModel extends Notifier<SettingsUiState>
   }
 }
 
-/// Parent mode, once its PIN is entered. Wi-Fi, Bluetooth and Software
-/// update are placeholders until they are built.
+/// Parent mode, once its PIN is entered. Bluetooth and Software update are
+/// placeholders until they are built.
 final parentModeViewModelProvider =
     NotifierProvider<ParentModeViewModel, SettingsUiState>(
       ParentModeViewModel.new,
@@ -108,7 +108,7 @@ class ParentModeViewModel extends Notifier<SettingsUiState>
         SettingsTopic.manageLibrary,
         route: Routes.manageLibrary,
       ),
-      SettingsRow(Icons.wifi_rounded, SettingsTopic.wifi),
+      SettingsRow(Icons.wifi_rounded, SettingsTopic.wifi, route: Routes.wifi),
       SettingsRow(Icons.bluetooth_rounded, SettingsTopic.bluetooth),
       SettingsRow(Icons.system_update_rounded, SettingsTopic.softwareUpdate),
       SettingsRow(

@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/backend/models.dart';
 import '../../../core/input/pad_listener.dart';
 import '../../../core/l10n/language.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/themed_page.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../settings/presentation/settings_view_model.dart';
+import '../../wifi/presentation/wifi_view_model.dart';
 import '../domain/parent_lock.dart';
 import 'pin_pad.dart';
 import 'pin_view_model.dart';
@@ -45,6 +48,8 @@ class _Menu extends ConsumerWidget {
     final SettingsActions actions = ref.read(
       parentModeViewModelProvider.notifier,
     );
+    final wifi = ref.watch(wifiInfoProvider).value;
+    final l10n = context.l10n;
 
     bool onAction(PadAction a) {
       switch (a) {
@@ -66,7 +71,19 @@ class _Menu extends ConsumerWidget {
 
     return PadListener(
       onAction: onAction,
-      child: SettingsList(title: context.l10n.parentMode, state: state),
+      child: SettingsList(
+        title: l10n.parentMode,
+        state: state,
+        value: (row) => switch (row.topic) {
+          SettingsTopic.wifi when wifi != null => RowDetail(switch (wifi) {
+            WifiInfo(enabled: false) => l10n.off,
+            WifiInfo(link: WifiLink.connected, :final network?) => network,
+            WifiInfo(link: WifiLink.connecting) => l10n.connecting,
+            _ => l10n.notConnected,
+          }),
+          _ => null,
+        },
+      ),
     );
   }
 }

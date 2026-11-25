@@ -36,6 +36,22 @@ HTTP
     POST /api/parent-pin    {"pin": new, "current": old} -> {ok, wait}: sets
                             the PIN; "current" only once one is set (a
                             wrong one: ok false, counted as a wrong try)
+    GET /api/wifi           {enabled, state, network, connectingTo, saved,
+                            nearby} for Parent mode -> Wi-Fi (see wifi.py):
+                            state: connected | connecting | disconnected |
+                            off | unavailable; network: the connected one's
+                            name; saved: [{id, name, current, connecting,
+                            inRange, bars, secure, neverConnected, error}]
+                            (error: wrong_password | not_found | timeout |
+                            failed | null, from the last try); nearby:
+                            [{ssid, bars, secure, enterprise}], not saved
+    POST /api/wifi/enabled  {"on": bool}: Wi-Fi on/off, kept across restarts
+    POST /api/wifi/scan     204: looks again; {"type": "wifi"} follows
+    POST /api/wifi/connect  {"id": uuid} (saved) | {"ssid": name} (an open
+                            one nearby) -> 202; 409 while Wi-Fi is off.
+                            {"type": "wifi"} as it starts and ends
+    DELETE /api/wifi/networks/<id>   forget a saved network -> 204; 404;
+                            409 {"error": "last"} for the last one
     GET /api/device         storage, memory, temperature, power, Wi-Fi,
                             address, uptime, version (see device.py)
 WebSocket /api/ws (JSON messages)
@@ -47,6 +63,8 @@ WebSocket /api/ws (JSON messages)
                    {"type": "screen", "on": bool}   on connect and on change;
                     off: draw black (the first press after it only wakes and
                     isn't sent as a button)
+                   {"type": "wifi"}   Wi-Fi changed (a connect started or
+                    ended, on/off, a scan finished): GET /api/wifi again
                    {"type": "status", "wifi": "connected"|"searching"|
                     "disconnected"|"off", "bars": 0-4, "clock": bool}
                     on connect and on change; clock: the time is right
@@ -76,6 +94,7 @@ from .library import item_cover_url, series_list
 from .store import DEFAULTS, LANGUAGES, Store, current_language
 from .telemetry import TELEMETRY, trace_requests
 from .upload import Uploads, info
+from .wifi import Wifi
 
 log = logging.getLogger(__name__)
 
@@ -88,6 +107,7 @@ SOCKETS = web.AppKey("sockets", set)
 SCREEN = web.AppKey("screen", Screen)
 STATUS = web.AppKey("status", Status)
 UPLOADS = web.AppKey("uploads", Uploads)
+WIFI = web.AppKey("wifi", Wifi)
 LIBRARY = web.AppKey("library", Path)
 
 _SAFE_ID = re.compile(r"^[^/\\\x00]+$")
@@ -102,6 +122,7 @@ def make_app(
     uploads: Uploads | None = None,
     library_dir: Path | None = None,
     look_file: Path | None = None,
+    wifi: Wifi | None = None,
 ) -> web.Application:
     """library_dir: for series' own covers (none without it). look_file:
     kept in step with the theme setting (see write_look_file)."""
@@ -115,6 +136,13 @@ def make_app(
         app.router.add_get("/api/upload", _upload_info)
         app.router.add_post("/api/upload/reset", _upload_reset)
         app.router.add_post("/api/upload/open", _upload_open)
+    if wifi is not None:
+        app[WIFI] = wifi
+        app.router.add_get("/api/wifi", _wifi)
+        app.router.add_post("/api/wifi/enabled", _wifi_enabled)
+        app.router.add_post("/api/wifi/scan", _wifi_scan)
+        app.router.add_post("/api/wifi/connect", _wifi_connect)
+        app.router.add_delete("/api/wifi/networks/{id}", _wifi_forget)
     if screen is not None:
         app[SCREEN] = screen
     if status is not None:
@@ -338,6 +366,52 @@ async def _set_parent_pin(request: web.Request) -> web.Response:
     except ValueError as err:
         raise web.HTTPBadRequest(text=str(err)) from None
     return web.json_response({"ok": ok, "wait": pin.wait_s()})
+
+
+async def _wifi(request: web.Request) -> web.Response:
+    return web.json_response(await request.app[WIFI].state())
+
+
+async def _wifi_enabled(request: web.Request) -> web.Response:
+    body = await request.json()
+    on = body.get("on") if isinstance(body, dict) else None
+    if not isinstance(on, bool):
+        raise web.HTTPBadRequest(text="on must be true or false")
+    await request.app[WIFI].set_enabled(on)
+    return web.json_response({"enabled": on})
+
+
+_scans: set[asyncio.Task] = set()
+
+
+async def _wifi_scan(request: web.Request) -> web.Response:
+    task = asyncio.create_task(request.app[WIFI].scan())
+    _scans.add(task)
+    task.add_done_callback(_scans.discard)
+    return web.Response(status=204)
+
+
+async def _wifi_connect(request: web.Request) -> web.Response:
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest(text="expected an object")
+    network_id, ssid = body.get("id"), body.get("ssid")
+    if not (isinstance(network_id, str) and network_id) and not (isinstance(ssid, str) and ssid):
+        raise web.HTTPBadRequest(text="give id or ssid")
+    started = request.app[WIFI].connect(network_id if isinstance(network_id, str) else None,
+                                        ssid if isinstance(ssid, str) else None)
+    if not started:
+        return web.json_response({"error": "off"}, status=409)
+    return web.Response(status=202)
+
+
+async def _wifi_forget(request: web.Request) -> web.Response:
+    why = await request.app[WIFI].forget(request.match_info["id"])
+    if why is None:
+        return web.Response(status=204)
+    if why == "unknown":
+        raise web.HTTPNotFound()
+    return web.json_response({"error": why}, status=409 if why == "last" else 500)
 
 
 async def _device(request: web.Request) -> web.Response:

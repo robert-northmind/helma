@@ -379,5 +379,140 @@
   "ok": "OK",
   "@ok": {
     "description": "Button hint: A confirms"
+  },
+  "on": "On",
+  "@on": {
+    "description": "Wi-Fi switched on"
+  },
+  "off": "Off",
+  "@off": {
+    "description": "Wi-Fi switched off"
+  },
+  "savedNetworks": "Saved networks",
+  "@savedNetworks": {
+    "description": "Wi-Fi: heading over the saved networks"
+  },
+  "otherNetworks": "Other networks nearby",
+  "@otherNetworks": {
+    "description": "Wi-Fi: heading over networks in range that aren't saved"
+  },
+  "connected": "Connected",
+  "@connected": {
+    "description": "Wi-Fi: the network the GPi is on"
+  },
+  "connecting": "Connecting…",
+  "@connecting": {
+    "description": "Wi-Fi: joining this network"
+  },
+  "notInRange": "Not in range",
+  "@notInRange": {
+    "description": "Wi-Fi: a saved network that isn't around"
+  },
+  "checkPassword": "Check the password",
+  "@checkPassword": {
+    "description": "Wi-Fi: the last try failed, likely a wrong password"
+  },
+  "networkNotFound": "Not found",
+  "@networkNotFound": {
+    "description": "Wi-Fi: the last try didn't find the network"
+  },
+  "couldNotConnect": "Couldn't connect",
+  "@couldNotConnect": {
+    "description": "Wi-Fi: the last try failed"
+  },
+  "openNetwork": "Open",
+  "@openNetwork": {
+    "description": "Wi-Fi: a network without a password"
+  },
+  "needsPassword": "Password",
+  "@needsPassword": {
+    "description": "Wi-Fi: a network with a password"
+  },
+  "notSupported": "Not supported",
+  "@notSupported": {
+    "description": "Wi-Fi: a company network the GPi can't join"
+  },
+  "wifiConnectedTo": "Connected to {name}",
+  "@wifiConnectedTo": {
+    "description": "Wi-Fi: status line",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wifiConnectingTo": "Connecting to {name}…",
+  "@wifiConnectingTo": {
+    "description": "Wi-Fi: status line while joining",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wifiIsOff": "Wi-Fi is off",
+  "@wifiIsOff": {
+    "description": "Wi-Fi: status line"
+  },
+  "wifiUnavailable": "Wi-Fi isn't available right now",
+  "@wifiUnavailable": {
+    "description": "Wi-Fi: NetworkManager isn't answering"
+  },
+  "connect": "Connect",
+  "@connect": {
+    "description": "Button hint: A joins the selected network"
+  },
+  "switchOnOff": "On/Off",
+  "@switchOnOff": {
+    "description": "Button hint: A switches Wi-Fi"
+  },
+  "forget": "Forget",
+  "@forget": {
+    "description": "Button hint: X forgets the selected network"
+  },
+  "search": "Search",
+  "@search": {
+    "description": "Button hint: Y looks for networks again"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Button hint: B cancels"
+  },
+  "forgetNetwork": "Forget {name}?",
+  "@forgetNetwork": {
+    "description": "Wi-Fi: asks before forgetting a saved network",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "forgetCurrentNote": "The GPi goes offline until it joins another network.",
+  "@forgetCurrentNote": {
+    "description": "Under 'Forget …?' for the network the GPi is on"
+  },
+  "forgetForgetNote": "To join it again, it has to be added again.",
+  "@forgetForgetNote": {
+    "description": "Under 'Forget …?'"
+  },
+  "lastNetworkNote": "This is the only saved network. Add another one before forgetting it.",
+  "@lastNetworkNote": {
+    "description": "Wi-Fi: the last network can't be forgotten"
+  },
+  "addWithPhoneSoon": "Networks with a password are added from a phone. That comes next.",
+  "@addWithPhoneSoon": {
+    "description": "Wi-Fi: picked a secured network nearby before adding from a phone exists"
+  },
+  "enterpriseNote": "The GPi can't join company networks.",
+  "@enterpriseNote": {
+    "description": "Wi-Fi: picked a company (802.1X) network"
+  },
+  "turnWifiOnFirst": "Turn Wi-Fi on first.",
+  "@turnWifiOnFirst": {
+    "description": "Wi-Fi: tried to connect while Wi-Fi is off"
+  },
+  "only24GhzNote": "The GPi sees only 2.4 GHz networks.",
+  "@only24GhzNote": {
+    "description": "Wi-Fi: after 'Not found'"
   }
 }

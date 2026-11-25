@@ -303,3 +303,106 @@ class ParentPinState extends Equatable {
   @override
   List<Object?> get props => [isSet, ok, wait];
 }
+
+/// Wi-Fi as Parent mode → Wi-Fi shows it (`GET /api/wifi`).
+enum WifiLink { connected, connecting, disconnected, off, unavailable }
+
+/// Why the last try to join a saved network failed.
+enum WifiError { wrongPassword, notFound, timeout, failed }
+
+class SavedNetwork extends Equatable {
+  const SavedNetwork({
+    required this.id,
+    required this.name,
+    this.current = false,
+    this.connecting = false,
+    this.inRange = false,
+    this.bars = 0,
+    this.secure = true,
+    this.neverConnected = false,
+    this.error,
+  });
+
+  /// NetworkManager's profile id.
+  final String id;
+  final String name;
+
+  /// The GPi is on it now.
+  final bool current;
+  final bool connecting;
+  final bool inRange;
+
+  /// Signal 1–4 when in range.
+  final int bars;
+  final bool secure;
+  final bool neverConnected;
+  final WifiError? error;
+
+  @override
+  List<Object?> get props => [
+    id,
+    name,
+    current,
+    connecting,
+    inRange,
+    bars,
+    secure,
+    neverConnected,
+    error,
+  ];
+}
+
+/// A network in range that isn't saved.
+class NearbyNetwork extends Equatable {
+  const NearbyNetwork({
+    required this.ssid,
+    this.bars = 0,
+    this.secure = true,
+    this.enterprise = false,
+  });
+
+  final String ssid;
+  final int bars;
+  final bool secure;
+
+  /// A company network (802.1X): the GPi can't join it.
+  final bool enterprise;
+
+  @override
+  List<Object?> get props => [ssid, bars, secure, enterprise];
+}
+
+class WifiInfo extends Equatable {
+  const WifiInfo({
+    this.enabled = true,
+    this.link = WifiLink.unavailable,
+    this.network,
+    this.connectingTo,
+    this.saved = const [],
+    this.nearby = const [],
+  });
+
+  final bool enabled;
+  final WifiLink link;
+
+  /// The connected network's name.
+  final String? network;
+
+  /// The saved network being joined.
+  final String? connectingTo;
+  final List<SavedNetwork> saved;
+  final List<NearbyNetwork> nearby;
+
+  @override
+  List<Object?> get props => [
+    enabled,
+    link,
+    network,
+    connectingTo,
+    saved,
+    nearby,
+  ];
+}
+
+/// How forgetting a network went.
+enum ForgetResult { done, last, failed }

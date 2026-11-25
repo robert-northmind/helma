@@ -283,4 +283,103 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ok => 'OK';
+
+  @override
+  String get on => 'On';
+
+  @override
+  String get off => 'Off';
+
+  @override
+  String get savedNetworks => 'Saved networks';
+
+  @override
+  String get otherNetworks => 'Other networks nearby';
+
+  @override
+  String get connected => 'Connected';
+
+  @override
+  String get connecting => 'Connecting…';
+
+  @override
+  String get notInRange => 'Not in range';
+
+  @override
+  String get checkPassword => 'Check the password';
+
+  @override
+  String get networkNotFound => 'Not found';
+
+  @override
+  String get couldNotConnect => 'Couldn\'t connect';
+
+  @override
+  String get openNetwork => 'Open';
+
+  @override
+  String get needsPassword => 'Password';
+
+  @override
+  String get notSupported => 'Not supported';
+
+  @override
+  String wifiConnectedTo(String name) {
+    return 'Connected to $name';
+  }
+
+  @override
+  String wifiConnectingTo(String name) {
+    return 'Connecting to $name…';
+  }
+
+  @override
+  String get wifiIsOff => 'Wi-Fi is off';
+
+  @override
+  String get wifiUnavailable => 'Wi-Fi isn\'t available right now';
+
+  @override
+  String get connect => 'Connect';
+
+  @override
+  String get switchOnOff => 'On/Off';
+
+  @override
+  String get forget => 'Forget';
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String forgetNetwork(String name) {
+    return 'Forget $name?';
+  }
+
+  @override
+  String get forgetCurrentNote =>
+      'The GPi goes offline until it joins another network.';
+
+  @override
+  String get forgetForgetNote => 'To join it again, it has to be added again.';
+
+  @override
+  String get lastNetworkNote =>
+      'This is the only saved network. Add another one before forgetting it.';
+
+  @override
+  String get addWithPhoneSoon =>
+      'Networks with a password are added from a phone. That comes next.';
+
+  @override
+  String get enterpriseNote => 'The GPi can\'t join company networks.';
+
+  @override
+  String get turnWifiOnFirst => 'Turn Wi-Fi on first.';
+
+  @override
+  String get only24GhzNote => 'The GPi sees only 2.4 GHz networks.';
 }

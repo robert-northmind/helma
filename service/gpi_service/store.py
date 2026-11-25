@@ -50,6 +50,7 @@ DEFAULTS = {
     "language": "en",  # the UI's and the upload page's; LANGUAGES below
     "parent_pin": "",  # salted hash; "": none yet (parent_pin.py)
     "parent_pin_fails": "0",  # wrong PINs in a row
+    "wifi_enabled": "1",  # "0": Wi-Fi off (wifi.py)
 }
 
 LANGUAGES = ("en", "sv", "de")  # English, Swedish, German

@@ -272,6 +272,197 @@ class FakeBackend implements PlayerBackend {
     await _writeSettings();
   }
 
+  final _wifiChanges = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get wifiChanges => _wifiChanges.stream;
+
+  /// Three saved networks: Home (connected; joins again in 2 s), Grandma
+  /// (fails: wrong password), Cabin (out of range); nearby an open café,
+  /// a neighbour's and a company network. Tests change it.
+  WifiInfo wifiInfo = const WifiInfo(
+    link: WifiLink.connected,
+    network: 'Home',
+    saved: [
+      SavedNetwork(
+        id: 'home',
+        name: 'Home',
+        current: true,
+        inRange: true,
+        bars: 3,
+      ),
+      SavedNetwork(id: 'grandma', name: 'Grandma', inRange: true, bars: 2),
+      SavedNetwork(id: 'cabin', name: 'Cabin'),
+    ],
+    nearby: [
+      NearbyNetwork(ssid: 'Café Lumen', bars: 3, secure: false),
+      NearbyNetwork(ssid: 'Neighbour 5G', bars: 2),
+      NearbyNetwork(ssid: 'Office', bars: 1, enterprise: true),
+    ],
+  );
+
+  /// How long a fake connect takes.
+  Duration wifiConnectTime = const Duration(seconds: 2);
+
+  var _disposed = false;
+
+  void _setWifi(WifiInfo info) {
+    if (_disposed) return;
+    wifiInfo = info;
+    status.value = DeviceStatus(
+      wifi: switch (info.link) {
+        WifiLink.connected => WifiState.connected,
+        WifiLink.connecting => WifiState.searching,
+        WifiLink.disconnected => WifiState.disconnected,
+        WifiLink.off || WifiLink.unavailable => WifiState.off,
+      },
+      bars: info.saved.where((n) => n.current).firstOrNull?.bars ?? 0,
+      clockSet: status.value.clockSet,
+    );
+    if (!_wifiChanges.isClosed) _wifiChanges.add(null);
+  }
+
+  @override
+  Future<WifiInfo> wifi() async {
+    await Future<void>.delayed(latency);
+    return wifiInfo;
+  }
+
+  @override
+  Future<void> setWifiEnabled(bool on) async {
+    await Future<void>.delayed(latency);
+    final w = wifiInfo;
+    _setWifi(
+      WifiInfo(
+        enabled: on,
+        link: on ? WifiLink.disconnected : WifiLink.off,
+        saved: [
+          for (final n in w.saved)
+            SavedNetwork(
+              id: n.id,
+              name: n.name,
+              inRange: n.inRange,
+              bars: n.bars,
+              secure: n.secure,
+              error: n.error,
+            ),
+        ],
+        nearby: w.nearby,
+      ),
+    );
+    // Back on: joins Home by itself, as NetworkManager does.
+    if (on) unawaited(connectWifi(id: 'home'));
+  }
+
+  @override
+  Future<void> scanWifi() async {
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    if (!_wifiChanges.isClosed) _wifiChanges.add(null);
+  }
+
+  @override
+  Future<bool> connectWifi({String? id, String? ssid}) async {
+    await Future<void>.delayed(latency);
+    if (!wifiInfo.enabled) return false;
+    final w = wifiInfo;
+    var saved = w.saved;
+    if (ssid != null) {
+      final near = w.nearby.firstWhere((n) => n.ssid == ssid);
+      saved = [
+        ...saved,
+        SavedNetwork(
+          id: ssid,
+          name: ssid,
+          inRange: true,
+          bars: near.bars,
+          secure: false,
+        ),
+      ];
+      id = ssid;
+    }
+    final target = saved.firstWhere((n) => n.id == id);
+    SavedNetwork with_(
+      SavedNetwork n, {
+      bool current = false,
+      bool connecting = false,
+      WifiError? error,
+    }) => SavedNetwork(
+      id: n.id,
+      name: n.name,
+      current: current,
+      connecting: connecting,
+      inRange: n.inRange,
+      bars: n.bars,
+      secure: n.secure,
+      error: error,
+    );
+    _setWifi(
+      WifiInfo(
+        link: WifiLink.connecting,
+        connectingTo: target.name,
+        saved: [
+          for (final n in saved)
+            n.id == id ? with_(n, connecting: true) : with_(n, error: n.error),
+        ],
+        nearby: [
+          for (final n in w.nearby)
+            if (n.ssid != ssid) n,
+        ],
+      ),
+    );
+    await Future<void>.delayed(wifiConnectTime);
+    final error = !target.inRange
+        ? WifiError.notFound
+        : target.id == 'grandma'
+        ? WifiError.wrongPassword
+        : null;
+    // A failed try leaves the GPi offline (NetworkManager would go back to
+    // another saved network after a while).
+    _setWifi(
+      WifiInfo(
+        link: error == null ? WifiLink.connected : WifiLink.disconnected,
+        network: error == null ? target.name : null,
+        saved: [
+          for (final n in wifiInfo.saved)
+            n.id == id
+                ? with_(n, current: error == null, error: error)
+                : with_(n, error: n.error),
+        ],
+        nearby: wifiInfo.nearby,
+      ),
+    );
+    return true;
+  }
+
+  @override
+  Future<ForgetResult> forgetWifi(String id) async {
+    await Future<void>.delayed(latency);
+    final w = wifiInfo;
+    if (w.saved.length <= 1) return ForgetResult.last;
+    final gone = w.saved.firstWhere((n) => n.id == id);
+    _setWifi(
+      WifiInfo(
+        enabled: w.enabled,
+        link: gone.current ? WifiLink.disconnected : w.link,
+        network: gone.current ? null : w.network,
+        saved: [
+          for (final n in w.saved)
+            if (n.id != id) n,
+        ],
+        nearby: [
+          ...w.nearby,
+          if (gone.inRange)
+            NearbyNetwork(
+              ssid: gone.name,
+              bars: gone.bars,
+              secure: gone.secure,
+            ),
+        ],
+      ),
+    );
+    return ForgetResult.done;
+  }
+
   /// The parent PIN as typed (the service keeps only a hash); null: none
   /// chosen yet. Tests set it.
   String? parentPinValue;
@@ -516,6 +707,8 @@ class FakeBackend implements PlayerBackend {
 
   @override
   void dispose() {
+    _disposed = true;
+    _wifiChanges.close();
     _trackEnd?.cancel();
     _state.dispose();
     screenOn.dispose();

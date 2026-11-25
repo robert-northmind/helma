@@ -1,0 +1,349 @@
+"""Wi-Fi for Settings -> Parent mode -> Wi-Fi, through NetworkManager's
+`nmcli`: saved networks and the ones nearby, connect, forget, Wi-Fi on/off.
+
+Saved networks are NetworkManager's Wi-Fi profiles, kept on the data
+partition (see scripts/setup_device.sh); the gpi user may change them
+(system/polkit/50-gpi.rules). Wi-Fi on/off is the `wifi_enabled` setting,
+applied again when the service starts (NetworkManager's own memory of it is
+on the read-only root).
+
+Network names (SSIDs) say where a family lives or who they are, so they stay
+out of logs and telemetry: log lines name a profile by its UUID. Passwords
+never go on a command line (other users can read those in /proc).
+
+Every call copes with nmcli failing or missing (the Mac, or NetworkManager
+still starting at boot).
+"""
+
+import asyncio
+import logging
+import os
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+
+from .status import bars
+from .store import Store
+
+log = logging.getLogger(__name__)
+
+# How long a connect may take before it counts as failed.
+CONNECT_TIMEOUT_S = 30
+# Nearby networks shown besides the saved ones.
+MAX_NEARBY = 8
+
+# The profile of the hotspot for adding a network from a phone; never
+# listed as a saved network.
+HOTSPOT_NAME = "gpi-hotspot"
+
+# NetworkManager device states (NM_DEVICE_STATE_*).
+_UNAVAILABLE = 20
+_DISCONNECTED = 30
+_CONNECTED = 100
+
+
+@dataclass(frozen=True)
+class Result:
+    code: int
+    out: str
+    err: str
+
+    @property
+    def ok(self) -> bool:
+        return self.code == 0
+
+
+Runner = Callable[..., Awaitable[Result]]
+
+
+async def run_nmcli(*args: str, stdin: str | None = None) -> Result:
+    """`nmcli <args>` in the C locale (messages are matched in English)."""
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "nmcli",
+            *args,
+            stdin=asyncio.subprocess.PIPE if stdin is not None else asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            env={**os.environ, "LC_ALL": "C"},
+        )
+        out, err = await proc.communicate(stdin.encode() if stdin is not None else None)
+    except OSError as e:
+        return Result(127, "", str(e))
+    return Result(proc.returncode or 0, out.decode(errors="replace"), err.decode(errors="replace"))
+
+
+def fields(line: str) -> list[str]:
+    """One line of `nmcli -t` output split at its colons; a colon or
+    backslash inside a value comes escaped with a backslash."""
+    out, cur, escaped = [], [], False
+    for c in line:
+        if escaped:
+            cur.append(c)
+            escaped = False
+        elif c == "\\":
+            escaped = True
+        elif c == ":":
+            out.append("".join(cur))
+            cur = []
+        else:
+            cur.append(c)
+    out.append("".join(cur))
+    return out
+
+
+def failure(err: str) -> str:
+    """Why a connect failed, from nmcli's message: wrong_password,
+    not_found (out of range, or a 5 GHz network the Pi can't see),
+    timeout or failed."""
+    text = err.lower()
+    if "secrets were required" in text or "supplicant" in text or "802.1x" in text or "password" in text:
+        return "wrong_password"
+    if "could not be found" in text or "no network with ssid" in text or "not available because" in text:
+        return "not_found"
+    if "timeout" in text or "timed out" in text:
+        return "timeout"
+    return "failed"
+
+
+@dataclass
+class Saved:
+    id: str  # the profile's UUID
+    name: str
+    ssid: str
+    secure: bool
+    never_connected: bool
+
+
+@dataclass
+class Nearby:
+    ssid: str
+    signal: int  # 0-100
+    secure: bool
+    enterprise: bool
+    in_use: bool
+
+
+class Wifi:
+    def __init__(self, store: Store, changed: Callable[[], None], run: Runner = run_nmcli):
+        """changed(): something the Wi-Fi screen shows changed (a connect
+        ended, Wi-Fi switched): the UI is told to ask again."""
+        self._store = store
+        self._changed = changed
+        self._run = run
+        self._ssids: dict[str, tuple[str, bool]] = {}  # uuid -> (ssid, secure)
+        self._errors: dict[str, str] = {}  # uuid -> why its last connect failed
+        self._connecting: str | None = None  # uuid
+        self._connect_task: asyncio.Task | None = None
+        self._lock = asyncio.Lock()
+
+    def enabled(self) -> bool:
+        return self._store.setting("wifi_enabled") != "0"
+
+    async def apply_setting(self, attempts: int = 45, every: float = 2.0):
+        """At start: Wi-Fi as the setting says. NetworkManager starts after
+        the service at boot (and comes up with Wi-Fi on): retries for a
+        while."""
+        for _ in range(attempts):
+            r = await self._run("radio", "wifi", "on" if self.enabled() else "off")
+            if r.ok:
+                return
+            await asyncio.sleep(every)
+        log.info("wifi: couldn't apply on/off at start (%d)", r.code)
+
+    async def set_enabled(self, on: bool):
+        self._store.set_setting("wifi_enabled", "1" if on else "0")
+        r = await self._run("radio", "wifi", "on" if on else "off")
+        if not r.ok:
+            log.warning("wifi: radio %s failed (%d)", "on" if on else "off", r.code)
+        log.info("wifi: %s", "on" if on else "off")
+        self._changed()
+
+    async def state(self) -> dict:
+        """What the Wi-Fi screen shows (GET /api/wifi)."""
+        device, saved, nearby = await asyncio.gather(self._device(), self._saved(), self._nearby())
+        state, current = device
+        if not self.enabled():
+            state = "off"
+        elif self._connecting is not None:
+            state = "connecting"
+        in_air = {}
+        for n in nearby:
+            if n.ssid not in in_air or n.signal > in_air[n.ssid].signal:
+                in_air[n.ssid] = n
+        saved_ssids = {s.ssid for s in saved}
+        current_ssid = next((s.ssid for s in saved if s.id == current), None)
+
+        def saved_entry(s: Saved) -> dict:
+            air = in_air.get(s.ssid)
+            return {
+                "id": s.id,
+                "name": s.name,
+                "current": s.id == current and state == "connected",
+                "connecting": s.id == self._connecting,
+                "inRange": air is not None,
+                "bars": bars_of(air.signal) if air else 0,
+                "secure": s.secure,
+                "neverConnected": s.never_connected,
+                "error": self._errors.get(s.id),
+            }
+
+        def rank(s: dict):
+            return (not s["current"], not s["connecting"], not s["inRange"], -s["bars"], s["name"].lower())
+
+        others = sorted(
+            (n for n in in_air.values() if n.ssid and n.ssid not in saved_ssids),
+            key=lambda n: -n.signal,
+        )[:MAX_NEARBY]
+        return {
+            "enabled": self.enabled(),
+            "state": state,
+            "network": current_ssid if state == "connected" else None,
+            "connectingTo": next((s.name for s in saved if s.id == self._connecting), None),
+            "saved": sorted((saved_entry(s) for s in saved), key=rank),
+            "nearby": [
+                {"ssid": n.ssid, "bars": bars_of(n.signal), "secure": n.secure, "enterprise": n.enterprise}
+                for n in others
+            ],
+        }
+
+    async def scan(self):
+        """Look for networks again (takes a few seconds), then tell the UI."""
+        r = await self._run("device", "wifi", "rescan", "ifname", "wlan0")
+        if not r.ok:
+            log.info("wifi: rescan refused (%d)", r.code)  # e.g. scanned moments ago
+        await asyncio.sleep(4)
+        self._changed()
+
+    def connect(self, network_id: str | None = None, ssid: str | None = None) -> bool:
+        """Starts connecting to a saved network, or to an open one nearby
+        by name; the UI hears when it ends. False while Wi-Fi is off."""
+        if not self.enabled():
+            return False
+        if self._connect_task is not None and not self._connect_task.done():
+            self._connect_task.cancel()
+        self._connect_task = asyncio.create_task(self._connect(network_id, ssid))
+        return True
+
+    async def _connect(self, network_id: str | None, ssid: str | None):
+        async with self._lock:
+            target = network_id or "new"
+            self._connecting = network_id or ""  # "": a new, open one
+            self._changed()
+            try:
+                if network_id is not None:
+                    self._errors.pop(network_id, None)
+                    r = await self._run("--wait", str(CONNECT_TIMEOUT_S), "connection", "up", "uuid", network_id)
+                else:
+                    r = await self._run(
+                        "--wait", str(CONNECT_TIMEOUT_S), "device", "wifi", "connect", ssid or "", "ifname", "wlan0"
+                    )
+                if r.ok:
+                    log.info("wifi: connected (%s)", target)
+                    if network_id is not None:
+                        # Joins by itself from now on.
+                        await self._run("connection", "modify", "uuid", network_id, "connection.autoconnect", "yes")
+                else:
+                    reason = failure(r.err)
+                    log.info("wifi: connect failed (%s): %s", target, reason)
+                    if network_id is not None:
+                        self._errors[network_id] = reason
+            finally:
+                self._connecting = None
+                self._changed()
+
+    async def forget(self, network_id: str) -> str | None:
+        """Deletes a saved network. None when done, else why not:
+        "unknown", or "last" (the last saved network can't go until the
+        GPi can add one without it)."""
+        saved = await self._saved()
+        if not any(s.id == network_id for s in saved):
+            return "unknown"
+        if len(saved) == 1:
+            return "last"
+        r = await self._run("connection", "delete", "uuid", network_id)
+        if not r.ok:
+            log.warning("wifi: forget failed (%d)", r.code)
+            return "failed"
+        self._errors.pop(network_id, None)
+        self._ssids.pop(network_id, None)
+        log.info("wifi: forgot %s", network_id)
+        self._changed()
+        return None
+
+    async def _device(self) -> tuple[str, str | None]:
+        """(connected | connecting | disconnected | unavailable, the active
+        profile's UUID)."""
+        r = await self._run("-t", "-f", "GENERAL.STATE,GENERAL.CON-UUID", "device", "show", "wlan0")
+        if not r.ok:
+            return "unavailable", None
+        values = dict(line.split(":", 1) for line in r.out.splitlines() if ":" in line)
+        try:
+            state = int(values.get("GENERAL.STATE", "").split()[0])
+        except (IndexError, ValueError):
+            return "unavailable", None
+        uuid = values.get("GENERAL.CON-UUID") or None
+        if state == _CONNECTED:
+            return "connected", uuid
+        if state <= _UNAVAILABLE:
+            return "unavailable", None
+        if state == _DISCONNECTED:
+            return "disconnected", None
+        return "connecting", uuid
+
+    async def _saved(self) -> list[Saved]:
+        r = await self._run("-t", "-f", "NAME,UUID,TYPE,TIMESTAMP", "connection", "show")
+        if not r.ok:
+            return []
+        out = []
+        for line in r.out.splitlines():
+            f = fields(line)
+            if len(f) < 4 or f[2] != "802-11-wireless":
+                continue
+            name, uuid, _, timestamp = f[:4]
+            if uuid not in self._ssids:
+                self._ssids[uuid] = await self._ssid_of(uuid, name)
+            ssid, secure = self._ssids[uuid]
+            if name == HOTSPOT_NAME:
+                continue
+            out.append(Saved(uuid, name, ssid, secure, timestamp in ("", "0")))
+        return out
+
+    async def _ssid_of(self, uuid: str, name: str) -> tuple[str, bool]:
+        r = await self._run(
+            "-t", "-f", "802-11-wireless.ssid,802-11-wireless-security.key-mgmt", "connection", "show", "uuid", uuid
+        )
+        values = dict(line.split(":", 1) for line in r.out.splitlines() if ":" in line) if r.ok else {}
+        key_mgmt = values.get("802-11-wireless-security.key-mgmt", "")
+        return values.get("802-11-wireless.ssid", name), key_mgmt not in ("", "none")
+
+    async def _nearby(self) -> list[Nearby]:
+        r = await self._run("-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", "no")
+        if not r.ok:
+            return []
+        out = []
+        for line in r.out.splitlines():
+            f = fields(line)
+            if len(f) < 4 or not f[1]:
+                continue  # hidden networks have no name
+            security = f[3].strip()
+            try:
+                signal = int(f[2])
+            except ValueError:
+                signal = 0
+            out.append(
+                Nearby(
+                    ssid=f[1],
+                    signal=signal,
+                    secure=security not in ("", "--"),
+                    enterprise="802.1X" in security,
+                    in_use=f[0].strip() == "*",
+                )
+            )
+        return out
+
+
+
+def bars_of(signal: int) -> int:
+    """NetworkManager's signal (0-100 %) as 1-4 bars, like the status bar
+    (whose dBm it roughly matches: % ≈ 2 x (dBm + 100))."""
+    return bars(signal / 2 - 100)

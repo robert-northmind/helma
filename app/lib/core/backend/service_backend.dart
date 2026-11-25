@@ -21,6 +21,7 @@ class ServiceBackend implements PlayerBackend {
   final _state = ValueNotifier(PlayerState.idle());
   final _buttons = StreamController<PadEvent>.broadcast();
   final _libraryChanges = StreamController<void>.broadcast();
+  final _wifiChanges = StreamController<void>.broadcast();
   final _screenOn = ValueNotifier(true);
   final _status = ValueNotifier(const DeviceStatus.unknown());
   final _http = HttpClient()..connectionTimeout = const Duration(seconds: 2);
@@ -79,6 +80,8 @@ class ServiceBackend implements PlayerBackend {
         );
       case 'library':
         _libraryChanges.add(null);
+      case 'wifi':
+        _wifiChanges.add(null);
       case 'screen':
         _screenOn.value = msg['on']! as bool;
       case 'status':
@@ -253,6 +256,87 @@ class ServiceBackend implements PlayerBackend {
   }
 
   @override
+  Stream<void> get wifiChanges => _wifiChanges.stream;
+
+  @override
+  Future<WifiInfo> wifi() async {
+    final j = await _getJson('/api/wifi');
+    if (j == null) return const WifiInfo(); // a service without Wi-Fi
+    return WifiInfo(
+      enabled: j['enabled'] as bool? ?? true,
+      link: WifiLink.values.asNameMap()[j['state']] ?? WifiLink.unavailable,
+      network: j['network'] as String?,
+      connectingTo: j['connectingTo'] as String?,
+      saved: [
+        for (final n
+            in (j['saved'] as List<Object?>? ?? const [])
+                .cast<Map<String, Object?>>())
+          SavedNetwork(
+            id: n['id']! as String,
+            name: n['name']! as String,
+            current: n['current'] as bool? ?? false,
+            connecting: n['connecting'] as bool? ?? false,
+            inRange: n['inRange'] as bool? ?? false,
+            bars: n['bars'] as int? ?? 0,
+            secure: n['secure'] as bool? ?? true,
+            neverConnected: n['neverConnected'] as bool? ?? false,
+            error: switch (n['error']) {
+              'wrong_password' => WifiError.wrongPassword,
+              'not_found' => WifiError.notFound,
+              'timeout' => WifiError.timeout,
+              null => null,
+              _ => WifiError.failed,
+            },
+          ),
+      ],
+      nearby: [
+        for (final n
+            in (j['nearby'] as List<Object?>? ?? const [])
+                .cast<Map<String, Object?>>())
+          NearbyNetwork(
+            ssid: n['ssid']! as String,
+            bars: n['bars'] as int? ?? 0,
+            secure: n['secure'] as bool? ?? true,
+            enterprise: n['enterprise'] as bool? ?? false,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<void> setWifiEnabled(bool on) =>
+      _post('/api/wifi/enabled', {'on': on});
+
+  @override
+  Future<void> scanWifi() => _post('/api/wifi/scan', const {});
+
+  @override
+  Future<bool> connectWifi({String? id, String? ssid}) async {
+    final req = await _http.postUrl(base.replace(path: '/api/wifi/connect'));
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode({'id': ?id, 'ssid': ?ssid}));
+    final resp = await req.close();
+    await resp.drain<void>();
+    if (resp.statusCode == HttpStatus.conflict) return false;
+    if (resp.statusCode >= 300) throw HttpException('${resp.statusCode}');
+    return true;
+  }
+
+  @override
+  Future<ForgetResult> forgetWifi(String id) async {
+    final req = await _http.deleteUrl(
+      base.replace(path: '/api/wifi/networks/${Uri.encodeComponent(id)}'),
+    );
+    final resp = await req.close();
+    await resp.drain<void>();
+    return switch (resp.statusCode) {
+      204 => ForgetResult.done,
+      409 => ForgetResult.last,
+      _ => ForgetResult.failed,
+    };
+  }
+
+  @override
   Future<DeviceInfo> deviceInfo() async {
     final req = await _http.getUrl(base.replace(path: '/api/device'));
     final resp = await req.close();
@@ -372,6 +456,7 @@ class ServiceBackend implements PlayerBackend {
     _http.close(force: true);
     _buttons.close();
     _libraryChanges.close();
+    _wifiChanges.close();
     _state.dispose();
     _screenOn.dispose();
     _status.dispose();

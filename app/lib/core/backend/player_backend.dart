@@ -79,6 +79,26 @@ abstract class PlayerBackend {
   /// Stores a new parent PIN. Once one is set, [current] must be it.
   Future<ParentPinState> setParentPin(String pin, {String? current});
 
+  /// Wi-Fi for Parent mode → Wi-Fi: on/off, saved networks, others nearby.
+  Future<WifiInfo> wifi();
+
+  /// Fires when Wi-Fi changed (a connect started or ended, a search
+  /// finished): ask [wifi] again.
+  Stream<void> get wifiChanges;
+
+  /// Wi-Fi on or off; kept across restarts.
+  Future<void> setWifiEnabled(bool on);
+
+  /// Looks for networks again; [wifiChanges] fires when done.
+  Future<void> scanWifi();
+
+  /// Joins a saved network ([id]) or an open one nearby ([ssid]); false
+  /// while Wi-Fi is off. [wifiChanges] fires as it starts and ends.
+  Future<bool> connectWifi({String? id, String? ssid});
+
+  /// Forgets a saved network. The last one stays.
+  Future<ForgetResult> forgetWifi(String id);
+
   /// Storage, memory, temperature and the like, for Device info.
   Future<DeviceInfo> deviceInfo();
 

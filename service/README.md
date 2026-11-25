@@ -50,6 +50,7 @@ The page listens on all interfaces, port 8080, and serves nothing without the to
   ```sh
   cd /opt/gpi/current/service && sudo -u gpi python3 -m gpi_service.parent_pin --data /var/lib/gpi reset
   ```
+- Wi-Fi: Parent mode → Wi-Fi lists saved networks (NetworkManager's Wi-Fi profiles, kept on the data partition) and others nearby, joins one, forgets one (never the last) and switches Wi-Fi off and on (`wifi_enabled` setting, applied again at start) over `/api/wifi` ([`wifi.py`](gpi_service/wifi.py)). The UI hears `{"type": "wifi"}` when a connect starts or ends. Network names stay out of logs and telemetry; passwords never go on a command line.
 - Device info: `GET /api/device` reads free space on the data partition, memory, temperature, under-voltage (`vcgencmd get_throttled`), the Wi-Fi network and address (`nmcli`), uptime and the release's name, on request only, for the UI's Settings → Device info ([`device.py`](gpi_service/device.py)).
 - Gamepad presses and releases go to the UI as `{"type": "button", "pressed": …}` messages over the WebSocket, so the UI can tell taps from holds. `seek` moves within the current track.
 

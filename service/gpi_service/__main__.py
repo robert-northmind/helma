@@ -18,6 +18,7 @@ from .screen import Screen
 from .status import Status, clock_synced
 from .store import Store
 from .upload import Uploads, make_upload_app
+from .wifi import Wifi
 
 log = logging.getLogger("gpi_service")
 
@@ -64,7 +65,13 @@ async def serve(args):
             await player.forget_missing()
 
     uploads = Uploads(store, data / "library", covers, rescan)
-    app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env")
+
+    def wifi_changed():
+        send({"type": "wifi"})
+        status.wake()  # the status bar follows at once
+
+    wifi = Wifi(store, wifi_changed)
+    app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env", wifi)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", args.port).start()
@@ -88,6 +95,7 @@ async def serve(args):
         asyncio.create_task(status.run(lambda: screen.on)),
         asyncio.create_task(switch.watch()),
     ]
+    wifi_start = asyncio.create_task(wifi.apply_setting())
     # Not in `tasks`, which run until the service stops: this one ends once
     # telemetry is on (or at once when it's off). After the API is up:
     # loading the SDK takes a while on the Pi.
@@ -109,7 +117,7 @@ async def serve(args):
         if task.exception():
             log.error("task failed", exc_info=task.exception())
 
-    for task in (*tasks, telemetry_start):
+    for task in (*tasks, telemetry_start, wifi_start):
         task.cancel()
     screen.close()
     await player.stop()

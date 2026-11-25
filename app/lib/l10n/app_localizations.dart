@@ -531,6 +531,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OK'**
   String get ok;
+
+  /// Wi-Fi switched on
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get on;
+
+  /// Wi-Fi switched off
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get off;
+
+  /// Wi-Fi: heading over the saved networks
+  ///
+  /// In en, this message translates to:
+  /// **'Saved networks'**
+  String get savedNetworks;
+
+  /// Wi-Fi: heading over networks in range that aren't saved
+  ///
+  /// In en, this message translates to:
+  /// **'Other networks nearby'**
+  String get otherNetworks;
+
+  /// Wi-Fi: the network the GPi is on
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get connected;
+
+  /// Wi-Fi: joining this network
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get connecting;
+
+  /// Wi-Fi: a saved network that isn't around
+  ///
+  /// In en, this message translates to:
+  /// **'Not in range'**
+  String get notInRange;
+
+  /// Wi-Fi: the last try failed, likely a wrong password
+  ///
+  /// In en, this message translates to:
+  /// **'Check the password'**
+  String get checkPassword;
+
+  /// Wi-Fi: the last try didn't find the network
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get networkNotFound;
+
+  /// Wi-Fi: the last try failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect'**
+  String get couldNotConnect;
+
+  /// Wi-Fi: a network without a password
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openNetwork;
+
+  /// Wi-Fi: a network with a password
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get needsPassword;
+
+  /// Wi-Fi: a company network the GPi can't join
+  ///
+  /// In en, this message translates to:
+  /// **'Not supported'**
+  String get notSupported;
+
+  /// Wi-Fi: status line
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to {name}'**
+  String wifiConnectedTo(String name);
+
+  /// Wi-Fi: status line while joining
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to {name}…'**
+  String wifiConnectingTo(String name);
+
+  /// Wi-Fi: status line
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi is off'**
+  String get wifiIsOff;
+
+  /// Wi-Fi: NetworkManager isn't answering
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi isn\'t available right now'**
+  String get wifiUnavailable;
+
+  /// Button hint: A joins the selected network
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connect;
+
+  /// Button hint: A switches Wi-Fi
+  ///
+  /// In en, this message translates to:
+  /// **'On/Off'**
+  String get switchOnOff;
+
+  /// Button hint: X forgets the selected network
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get forget;
+
+  /// Button hint: Y looks for networks again
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
+
+  /// Button hint: B cancels
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// Wi-Fi: asks before forgetting a saved network
+  ///
+  /// In en, this message translates to:
+  /// **'Forget {name}?'**
+  String forgetNetwork(String name);
+
+  /// Under 'Forget …?' for the network the GPi is on
+  ///
+  /// In en, this message translates to:
+  /// **'The GPi goes offline until it joins another network.'**
+  String get forgetCurrentNote;
+
+  /// Under 'Forget …?'
+  ///
+  /// In en, this message translates to:
+  /// **'To join it again, it has to be added again.'**
+  String get forgetForgetNote;
+
+  /// Wi-Fi: the last network can't be forgotten
+  ///
+  /// In en, this message translates to:
+  /// **'This is the only saved network. Add another one before forgetting it.'**
+  String get lastNetworkNote;
+
+  /// Wi-Fi: picked a secured network nearby before adding from a phone exists
+  ///
+  /// In en, this message translates to:
+  /// **'Networks with a password are added from a phone. That comes next.'**
+  String get addWithPhoneSoon;
+
+  /// Wi-Fi: picked a company (802.1X) network
+  ///
+  /// In en, this message translates to:
+  /// **'The GPi can\'t join company networks.'**
+  String get enterpriseNote;
+
+  /// Wi-Fi: tried to connect while Wi-Fi is off
+  ///
+  /// In en, this message translates to:
+  /// **'Turn Wi-Fi on first.'**
+  String get turnWifiOnFirst;
+
+  /// Wi-Fi: after 'Not found'
+  ///
+  /// In en, this message translates to:
+  /// **'The GPi sees only 2.4 GHz networks.'**
+  String get only24GhzNote;
 }
 
 class _AppLocalizationsDelegate

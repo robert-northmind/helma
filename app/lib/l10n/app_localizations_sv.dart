@@ -282,4 +282,104 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get ok => 'OK';
+
+  @override
+  String get on => 'På';
+
+  @override
+  String get off => 'Av';
+
+  @override
+  String get savedNetworks => 'Sparade nätverk';
+
+  @override
+  String get otherNetworks => 'Andra nätverk i närheten';
+
+  @override
+  String get connected => 'Ansluten';
+
+  @override
+  String get connecting => 'Ansluter…';
+
+  @override
+  String get notInRange => 'Inte i närheten';
+
+  @override
+  String get checkPassword => 'Kontrollera lösenordet';
+
+  @override
+  String get networkNotFound => 'Hittades inte';
+
+  @override
+  String get couldNotConnect => 'Kunde inte ansluta';
+
+  @override
+  String get openNetwork => 'Öppet';
+
+  @override
+  String get needsPassword => 'Lösenord';
+
+  @override
+  String get notSupported => 'Stöds inte';
+
+  @override
+  String wifiConnectedTo(String name) {
+    return 'Ansluten till $name';
+  }
+
+  @override
+  String wifiConnectingTo(String name) {
+    return 'Ansluter till $name…';
+  }
+
+  @override
+  String get wifiIsOff => 'Wi-Fi är av';
+
+  @override
+  String get wifiUnavailable => 'Wi-Fi är inte tillgängligt just nu';
+
+  @override
+  String get connect => 'Anslut';
+
+  @override
+  String get switchOnOff => 'På/Av';
+
+  @override
+  String get forget => 'Glöm';
+
+  @override
+  String get search => 'Sök';
+
+  @override
+  String get cancel => 'Avbryt';
+
+  @override
+  String forgetNetwork(String name) {
+    return 'Glömma $name?';
+  }
+
+  @override
+  String get forgetCurrentNote =>
+      'GPi kopplas från tills den ansluter till ett annat nätverk.';
+
+  @override
+  String get forgetForgetNote =>
+      'För att ansluta igen måste det läggas till på nytt.';
+
+  @override
+  String get lastNetworkNote =>
+      'Det här är det enda sparade nätverket. Lägg till ett till innan du glömmer det.';
+
+  @override
+  String get addWithPhoneSoon =>
+      'Nätverk med lösenord läggs till från en telefon. Det kommer härnäst.';
+
+  @override
+  String get enterpriseNote => 'GPi kan inte ansluta till företagsnätverk.';
+
+  @override
+  String get turnWifiOnFirst => 'Slå på Wi-Fi först.';
+
+  @override
+  String get only24GhzNote => 'GPi ser bara 2,4 GHz-nätverk.';
 }

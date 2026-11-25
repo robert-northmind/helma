@@ -243,6 +243,25 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       }
       expect(find.text(l10n.manageLibrary), findsOneWidget);
       await shot('9e-parent-mode');
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      await _press(tester, LogicalKeyboardKey.enter); // Wi-Fi
+      await tester.pump(const Duration(seconds: 1)); // the first search
+      await shot('9f-wifi');
+      for (var i = 0; i < 2; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown); // Grandma
+      }
+      await _press(tester, LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(seconds: 3)); // fails
+      await shot('9g-wifi-wrong-password');
+      await _press(tester, LogicalKeyboardKey.keyX);
+      await shot('9h-wifi-forget');
+      await _press(tester, LogicalKeyboardKey.escape); // keeps it
+      for (var i = 0; i < 6; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown); // scrolls
+      }
+      await shot('9i-wifi-nearby');
+      await _press(tester, LogicalKeyboardKey.escape);
+      await _press(tester, LogicalKeyboardKey.arrowUp);
       await _press(tester, LogicalKeyboardKey.enter); // Manage library
       await shot('9-manage-library');
       await _end(tester, backend);

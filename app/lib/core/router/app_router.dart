@@ -13,6 +13,7 @@ import '../../features/parent_mode/presentation/parent_mode_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/songs/presentation/songs_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
+import '../../features/wifi/presentation/wifi_screen.dart';
 import '../backend/backend_providers.dart';
 import '../backend/models.dart';
 import '../telemetry/faro_setup.dart';
@@ -28,6 +29,7 @@ abstract final class Routes {
   static const parentMode = '/home/settings/parent';
   static const manageLibrary = '/home/settings/parent/manage-library';
   static const changePin = '/home/settings/parent/change-pin';
+  static const wifi = '/home/settings/parent/wifi';
   static const deviceInfo = '/home/settings/device-info';
   static const nowPlaying = '/now-playing';
 
@@ -176,6 +178,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'manage-library',
                     redirect: needsParent,
                     pageBuilder: slide((_) => const ManageLibraryScreen()),
+                  ),
+                  GoRoute(
+                    path: 'wifi',
+                    redirect: needsParent,
+                    pageBuilder: slide((_) => const WifiScreen()),
                   ),
                   GoRoute(
                     path: 'change-pin',
