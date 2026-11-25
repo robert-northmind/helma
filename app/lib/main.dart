@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/debug/screenshot_extension.dart';
+import 'core/telemetry/faro_setup.dart';
 
 /// `--dart-define=GPI_FRAME_LOG=true` prints frame build/raster times, to
 /// check animations on the device.
@@ -15,7 +16,7 @@ void main() {
     SchedulerBinding.instance.addTimingsCallback(_logFrames);
   }
   registerScreenshotExtension();
-  runApp(const ProviderScope(child: GpiApp()));
+  runWithTelemetry(const ProviderScope(child: GpiApp()));
 }
 
 void _logFrames(List<FrameTiming> timings) {

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'player_backend.dart';
 import '../input/pad_action.dart';
+import '../telemetry/faro_setup.dart';
 import 'models.dart';
 
 /// Client for the device service's loopback API (`service/gpi_service/api.py`).
@@ -100,7 +101,12 @@ class ServiceBackend implements PlayerBackend {
   static Duration _seconds(Object? v) =>
       Duration(milliseconds: ((v! as num) * 1000).round());
 
-  void _send(Map<String, Object?> msg) => _ws?.add(jsonEncode(msg));
+  void _send(Map<String, Object?> msg) {
+    final ws = _ws;
+    if (ws == null) return;
+    final traceparent = commandTraceparent(msg['type']! as String);
+    ws.add(jsonEncode({...msg, 'traceparent': ?traceparent}));
+  }
 
   /// Waits for the service while it starts (the splash screen covers this).
   @override

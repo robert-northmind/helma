@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:faro/faro.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/manage_library/presentation/manage_library_screen.dart';
@@ -11,6 +12,7 @@ import '../../features/songs/presentation/songs_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../backend/backend_providers.dart';
 import '../backend/models.dart';
+import '../telemetry/faro_setup.dart';
 import '../widgets/status_bar.dart';
 
 /// Screen paths. The path is the back stack: B pops to its parent.
@@ -80,6 +82,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   }) =>
       (_, state) => CustomTransitionPage<void>(
         key: state.pageKey,
+        name: state.fullPath,
         child: _belowStatusBar(screen(state)),
         transitionDuration: duration,
         reverseTransitionDuration: duration,
@@ -125,8 +128,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 
+  // Pages are named by their path template (`/home/stories/item/:id`), so
+  // telemetry sees screens without item ids.
   final router = GoRouter(
     initialLocation: Routes.splash,
+    observers: [if (faroCollectorUrl != null) FaroNavigationObserver()],
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(
@@ -134,6 +140,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // Fades in over the splash.
         pageBuilder: (_, state) => CustomTransitionPage<void>(
           key: state.pageKey,
+          name: state.fullPath,
           child: _belowStatusBar(const HomeScreen()),
           transitionDuration: duration,
           transitionsBuilder: (_, animation, _, child) =>
