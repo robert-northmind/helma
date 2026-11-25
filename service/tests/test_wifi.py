@@ -300,6 +300,7 @@ async def test_hotspot_while_adding(tmp_path):
     assert await wifi.set_hotspot(True) is None
     add = next(c for c in nm.calls if c[:2] == ("connection", "add") and "gpi-hotspot" in c)
     assert add[2:4] == ("save", "no") and "ap" in add and "shared" in add
+    assert add[add.index("wifi-sec.pmf") + 1] == "disable"  # no WPA3: iPhones failed
     assert nm.stdin[-1].endswith("\nsave temporary\nquit\n")  # never on disk
     password = nm.stdin[-1].split()[2]
     assert len(password) == 8 and password.isdigit()

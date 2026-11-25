@@ -462,10 +462,16 @@ class Wifi:
         ssid, password = self._name(), f"{secrets.randbelow(10**8):08}"
         r = await self._run(
             "connection", "add", "save", "no", "type", "wifi", "ifname", "wlan0", "con-name", HOTSPOT_NAME,
-            "autoconnect", "no", "ssid", ssid, "mode", "ap", "802-11-wireless.band", "bg",
+            "autoconnect", "no", "ssid", ssid, "mode", "ap",
+            # Channel 1: every phone sees it (12 and 13 aren't allowed everywhere).
+            "802-11-wireless.band", "bg", "802-11-wireless.channel", "1",
             "ipv4.method", "shared", "ipv6.method", "disabled",
             "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.proto", "rsn",
             "wifi-sec.pairwise", "ccmp", "wifi-sec.group", "ccmp",
+            # Plain WPA2: with PMF NetworkManager offers WPA3 (SAE) too, which
+            # the Pi's Wi-Fi firmware gets wrong as an access point; iPhones
+            # then fail to join.
+            "wifi-sec.pmf", "disable",
         )  # fmt: skip
         if r.ok:
             r = await self._run(
