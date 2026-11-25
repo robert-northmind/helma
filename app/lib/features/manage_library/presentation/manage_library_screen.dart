@@ -9,7 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/button_hint.dart';
 import '../../../core/widgets/themed_page.dart';
 import 'manage_library_view_model.dart';
-import 'widgets/qr_code.dart';
+import '../../../core/widgets/qr_code.dart';
 
 /// For a parent: how to open the upload site the GPi runs on the home
 /// network. A phone scans the QR code; a computer types the address and

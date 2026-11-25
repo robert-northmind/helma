@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import 'package:gpi_player/core/backend/models.dart';
 import 'package:gpi_player/core/router/app_router.dart';
 import 'package:gpi_player/features/parent_mode/domain/parent_lock.dart';
 import 'package:gpi_player/features/splash/domain/app_ready_provider.dart';
+import 'package:gpi_player/features/wifi/presentation/add_network_screen.dart';
 import 'package:gpi_player/features/wifi/presentation/wifi_view_model.dart';
 
 import '../../support/fonts.dart';
@@ -30,6 +33,9 @@ Future<FakeBackend> _open(WidgetTester tester) async {
         splashMinTimeProvider.overrideWithValue(Duration.zero),
         screenTransitionProvider.overrideWithValue(Duration.zero),
         wifiRefreshProvider.overrideWithValue(const Duration(hours: 1)),
+        addNetworkDoneDelayProvider.overrideWithValue(
+          const Duration(milliseconds: 500),
+        ),
       ],
       child: const GpiApp(),
     ),
@@ -95,20 +101,63 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets('an open network nearby joins; one with a password waits '
-      'for the phone', (tester) async {
+  testWidgets('an open network nearby joins at once', (tester) async {
+    final backend = await _open(tester);
+    for (var i = 0; i < 4; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Café Lumen
+    }
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(_status('Connected to Café Lumen'), findsOneWidget);
+    expect(backend.wifiInfo.saved.map((n) => n.name), contains('Café Lumen'));
+    await _end(tester);
+  });
+
+  testWidgets('one with a password is added from a phone', (tester) async {
     final backend = await _open(tester);
     for (var i = 0; i < 5; i++) {
       await _press(tester, LogicalKeyboardKey.arrowDown); // Neighbour 5G
     }
     await _press(tester, LogicalKeyboardKey.enter);
-    expect(find.textContaining('added from a phone'), findsOneWidget);
-    await _press(tester, LogicalKeyboardKey.arrowUp); // Café Lumen
-    expect(find.textContaining('added from a phone'), findsNothing);
+    await _settle(tester);
+    expect(find.text('Add network'), findsOneWidget);
+    expect(find.text('Waiting for the password…'), findsOneWidget);
+    expect(find.textContaining('gpi-music.local:8080/wifi'), findsOneWidget);
+    expect(backend.uploadOpen, isTrue);
+    expect(backend.wifiInfo.adding?.ssid, 'Neighbour 5G');
+
+    unawaited(backend.phoneSendsPassword('wrong one'));
+    await _settle(tester);
+    expect(find.textContaining("password didn't work"), findsOneWidget);
+
+    unawaited(backend.phoneSendsPassword('right one'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Connecting to Neighbour 5G…'), findsWidgets);
+    await tester.pump(const Duration(milliseconds: 300)); // wifiConnectTime
+    expect(find.text('Connected to Neighbour 5G'), findsWidgets);
+    // Back to the list on its own, the new network on top.
+    await tester.pump(const Duration(milliseconds: 600));
+    await _settle(tester);
+    expect(find.text('Add network'), findsNothing);
+    expect(_status('Connected to Neighbour 5G'), findsOneWidget);
+    expect(backend.wifiInfo.adding, isNull);
+    expect(backend.uploadOpen, isFalse);
+    await _end(tester);
+  });
+
+  testWidgets('B leaves Add network and stops waiting', (tester) async {
+    final backend = await _open(tester);
+    for (var i = 0; i < 5; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Neighbour 5G
+    }
     await _press(tester, LogicalKeyboardKey.enter);
     await _settle(tester);
-    expect(_status('Connected to Café Lumen'), findsOneWidget);
-    expect(backend.wifiInfo.saved.map((n) => n.name), contains('Café Lumen'));
+    expect(find.text('Add network'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(find.text('Add network'), findsNothing);
+    expect(_status('Connected to Home'), findsOneWidget);
+    expect(backend.wifiInfo.adding, isNull);
     await _end(tester);
   });
 

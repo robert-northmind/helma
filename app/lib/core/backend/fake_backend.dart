@@ -208,6 +208,10 @@ class FakeBackend implements PlayerBackend {
           : null,
       address: 'gpi-music.local:8080',
       code: code,
+      wifiUrl: status.value.wifi == WifiState.connected
+          ? 'http://192.168.1.50:8080/wifi?t=fake-token-$code'
+          : null,
+      wifiAddress: 'gpi-music.local:8080/wifi',
     );
   }
 
@@ -306,9 +310,20 @@ class FakeBackend implements PlayerBackend {
 
   var _disposed = false;
 
+  /// The network being added; kept over every [_setWifi].
+  AddingNetwork? _adding;
+
   void _setWifi(WifiInfo info) {
     if (_disposed) return;
-    wifiInfo = info;
+    wifiInfo = WifiInfo(
+      enabled: info.enabled,
+      link: info.link,
+      network: info.network,
+      connectingTo: info.connectingTo,
+      saved: info.saved,
+      nearby: info.nearby,
+      adding: _adding,
+    );
     status.value = DeviceStatus(
       wifi: switch (info.link) {
         WifiLink.connected => WifiState.connected,
@@ -461,6 +476,91 @@ class FakeBackend implements PlayerBackend {
       ),
     );
     return ForgetResult.done;
+  }
+
+  @override
+  Future<bool> startAddingWifi(String ssid) async {
+    await Future<void>.delayed(latency);
+    final ok =
+        wifiInfo.enabled &&
+        wifiInfo.nearby.any((n) => n.ssid == ssid && n.secure && !n.enterprise);
+    if (ok) {
+      _adding = AddingNetwork(ssid: ssid);
+      _setWifi(wifiInfo);
+    }
+    return ok;
+  }
+
+  @override
+  Future<void> stopAddingWifi() async {
+    _adding = null;
+    _setWifi(wifiInfo);
+  }
+
+  /// Tests: a phone sends [password] for the network being added. One
+  /// starting with "wrong" fails; others join after [wifiConnectTime].
+  Future<void> phoneSendsPassword(String password) async {
+    final adding = _adding;
+    if (adding == null) return;
+    _adding = AddingNetwork(ssid: adding.ssid, state: AddingState.connecting);
+    final w = wifiInfo;
+    _setWifi(
+      WifiInfo(
+        link: WifiLink.connecting,
+        connectingTo: adding.ssid,
+        saved: w.saved,
+        nearby: w.nearby,
+      ),
+    );
+    await Future<void>.delayed(wifiConnectTime);
+    if (password.startsWith('wrong')) {
+      _adding = AddingNetwork(
+        ssid: adding.ssid,
+        state: AddingState.failed,
+        error: WifiError.wrongPassword,
+      );
+      _setWifi(
+        WifiInfo(
+          link: WifiLink.connected,
+          network: w.network,
+          saved: w.saved,
+          nearby: w.nearby,
+        ),
+      );
+      return;
+    }
+    if (_adding != null) {
+      _adding = AddingNetwork(ssid: adding.ssid, state: AddingState.connected);
+    }
+    final near = w.nearby.firstWhere((n) => n.ssid == adding.ssid);
+    _setWifi(
+      WifiInfo(
+        link: WifiLink.connected,
+        network: adding.ssid,
+        saved: [
+          SavedNetwork(
+            id: adding.ssid,
+            name: adding.ssid,
+            current: true,
+            inRange: true,
+            bars: near.bars,
+          ),
+          for (final n in w.saved)
+            SavedNetwork(
+              id: n.id,
+              name: n.name,
+              inRange: n.inRange,
+              bars: n.bars,
+              secure: n.secure,
+              error: n.error,
+            ),
+        ],
+        nearby: [
+          for (final n in w.nearby)
+            if (n.ssid != adding.ssid) n,
+        ],
+      ),
+    );
   }
 
   /// The parent PIN as typed (the service keeps only a hash); null: none

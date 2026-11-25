@@ -1,0 +1,294 @@
+<!doctype html>
+<!--
+  The password of a Wi-Fi network the GPi is adding (Parent mode -> Wi-Fi,
+  a network nearby). The GPi picked the network; only the password is typed
+  here. Served by upload.py as /wifi (API: GET/POST /api/network, POST
+  /api/pair); same colours and code entry as index.html.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>GPi Wi-Fi</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #1b1f3b; --surface: #262b52; --edge: #7a81b8; --text: #fdf6e3;
+  --dim: #a9abc6; --accent: #ffc857; --on-accent: #1b1f3b; --ink: #ffc857;
+  --focus: #ffc857; --danger: #ff9a8f; --ok: #81b29a;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #eef0f8; --surface: #ffffff; --edge: #7379a6; --text: #1b1f3b;
+    --dim: #5d6182; --ink: #8a5a00; --focus: #8a5a00; --danger: #b3261e; --ok: #1f6b4c;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 17px/1.4 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main {
+  max-width: 380px; margin: 6vh auto 0;
+  padding: 16px calc(16px + env(safe-area-inset-right)) 48px calc(16px + env(safe-area-inset-left));
+}
+h1 { font-size: 26px; line-height: 1.2; margin: 18px 0 8px; }
+p { margin: 0 0 12px; }
+b { color: var(--ink); overflow-wrap: anywhere; }
+.dim { color: var(--dim); }
+.logo { width: 72px; height: 72px; padding: 16px; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 4px var(--accent); }
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+input {
+  display: block; width: 100%; min-height: 52px; margin: 18px 0 10px; padding: 10px 14px;
+  border: 1.5px solid var(--edge); border-radius: 14px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 20px;
+}
+input:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
+input.code { font-size: 40px; font-weight: 700; text-align: center; letter-spacing: .35em; padding-left: calc(14px + .35em); font-variant-numeric: tabular-nums; }
+label.show { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--dim); }
+label.show input { width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--accent); }
+.btn {
+  display: flex; align-items: center; justify-content: center; width: 100%;
+  min-height: 52px; margin-top: 14px; padding: 8px 18px; border: 0; border-radius: 14px;
+  background: var(--accent); color: var(--on-accent); font: inherit; font-size: 20px; font-weight: 700;
+  cursor: pointer; touch-action: manipulation;
+}
+.btn[disabled] { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.error { color: var(--danger); font-weight: 600; min-height: 1.4em; margin-top: 12px; }
+.ok { color: var(--ok); font-weight: 700; }
+.lang { max-width: 380px; margin: 24px auto; padding: 0 16px; color: var(--dim); font-size: 15px; }
+.lang select { min-height: 44px; padding: 6px 12px; border: 1.5px solid var(--edge); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<div class="lang"><label><span id="lang-label"></span> <select id="lang">
+  <option value="en">English</option><option value="sv">Svenska</option><option value="de">Deutsch</option>
+</select></label></div>
+<script>
+'use strict';
+const TEXT = {
+  en: {
+    language: 'Language',
+    title: 'Wi-Fi password',
+    pairText: 'Type the 4-digit code shown on the GPi.',
+    continue: 'Continue',
+    wrongCode: 'That code is wrong. Look at the GPi and try again.',
+    tooMany: 'Too many tries. Wait a minute.',
+    joinText: (ssid) => `The GPi wants to join <b>${ssid}</b>. Type that network's password.`,
+    password: 'Password',
+    show: 'Show password',
+    join: 'Join',
+    badPassword: 'A Wi-Fi password has 8 to 63 characters.',
+    joining: (ssid) => `The GPi is joining <b>${ssid}</b>…`,
+    away: (ssid) => `The GPi is joining <b>${ssid}</b>. It may have left this network for a moment: look at its screen.`,
+    joined: (ssid) => `The GPi joined <b>${ssid}</b>. You can close this page.`,
+    errors: {
+      wrong_password: 'That password didn\'t work. Check it and try again.',
+      not_found: 'The GPi can\'t find this network any more. It only sees 2.4 GHz Wi-Fi.',
+      timeout: 'Joining took too long. Try again.',
+      failed: 'Joining didn\'t work. Try again.',
+    },
+    notAdding: 'On the GPi, open Settings → Parent mode → Wi-Fi and pick the network you want to add. Then reload this page.',
+    closed: 'The GPi isn\'t showing its Wi-Fi screen. Open Settings → Parent mode → Wi-Fi on it, then reload this page.',
+    unreachable: 'Can\'t reach the GPi. Is this phone on the same Wi-Fi?',
+    reload: 'Reload',
+  },
+  sv: {
+    language: 'Språk',
+    title: 'Wi-Fi-lösenord',
+    pairText: 'Skriv den fyrsiffriga koden som visas på GPi.',
+    continue: 'Fortsätt',
+    wrongCode: 'Fel kod. Titta på GPi och försök igen.',
+    tooMany: 'För många försök. Vänta en minut.',
+    joinText: (ssid) => `GPi vill ansluta till <b>${ssid}</b>. Skriv nätverkets lösenord.`,
+    password: 'Lösenord',
+    show: 'Visa lösenordet',
+    join: 'Anslut',
+    badPassword: 'Ett Wi-Fi-lösenord har 8 till 63 tecken.',
+    joining: (ssid) => `GPi ansluter till <b>${ssid}</b>…`,
+    away: (ssid) => `GPi ansluter till <b>${ssid}</b>. Den kan ha lämnat det här nätverket en stund: titta på dess skärm.`,
+    joined: (ssid) => `GPi är ansluten till <b>${ssid}</b>. Du kan stänga sidan.`,
+    errors: {
+      wrong_password: 'Lösenordet fungerade inte. Kontrollera det och försök igen.',
+      not_found: 'GPi hittar inte nätverket längre. Den ser bara 2,4 GHz-Wi-Fi.',
+      timeout: 'Det tog för lång tid. Försök igen.',
+      failed: 'Det gick inte att ansluta. Försök igen.',
+    },
+    notAdding: 'Öppna Inställningar → Föräldraläge → Wi-Fi på GPi och välj nätverket du vill lägga till. Ladda sedan om sidan.',
+    closed: 'GPi visar inte sin Wi-Fi-skärm. Öppna Inställningar → Föräldraläge → Wi-Fi på den och ladda sedan om sidan.',
+    unreachable: 'Kommer inte åt GPi. Är telefonen på samma Wi-Fi?',
+    reload: 'Ladda om',
+  },
+  de: {
+    language: 'Sprache',
+    title: 'WLAN-Passwort',
+    pairText: 'Gib den 4-stelligen Code ein, den der GPi anzeigt.',
+    continue: 'Weiter',
+    wrongCode: 'Der Code stimmt nicht. Schau auf den GPi und versuch es noch einmal.',
+    tooMany: 'Zu viele Versuche. Warte eine Minute.',
+    joinText: (ssid) => `Der GPi möchte sich mit <b>${ssid}</b> verbinden. Gib das Passwort dieses Netzwerks ein.`,
+    password: 'Passwort',
+    show: 'Passwort zeigen',
+    join: 'Verbinden',
+    badPassword: 'Ein WLAN-Passwort hat 8 bis 63 Zeichen.',
+    joining: (ssid) => `Der GPi verbindet sich mit <b>${ssid}</b>…`,
+    away: (ssid) => `Der GPi verbindet sich mit <b>${ssid}</b>. Er hat dieses Netzwerk vielleicht kurz verlassen: Schau auf seinen Bildschirm.`,
+    joined: (ssid) => `Der GPi ist mit <b>${ssid}</b> verbunden. Du kannst diese Seite schließen.`,
+    errors: {
+      wrong_password: 'Das Passwort hat nicht funktioniert. Prüfe es und versuch es noch einmal.',
+      not_found: 'Der GPi findet dieses Netzwerk nicht mehr. Er sieht nur 2,4-GHz-WLAN.',
+      timeout: 'Das hat zu lange gedauert. Versuch es noch einmal.',
+      failed: 'Das Verbinden hat nicht geklappt. Versuch es noch einmal.',
+    },
+    notAdding: 'Öffne auf dem GPi Einstellungen → Elternmodus → WLAN und wähle das Netzwerk, das du hinzufügen willst. Lade diese Seite dann neu.',
+    closed: 'Der GPi zeigt seinen WLAN-Bildschirm nicht. Öffne dort Einstellungen → Elternmodus → WLAN und lade diese Seite dann neu.',
+    unreachable: 'Der GPi ist nicht erreichbar. Ist dieses Telefon im selben WLAN?',
+    reload: 'Neu laden',
+  },
+};
+
+let lang = document.documentElement.lang in TEXT ? document.documentElement.lang : 'en';
+try {
+  const own = JSON.parse(localStorage.getItem('gpi-lang'));
+  if (own in TEXT) lang = own;
+} catch (_) { /* none stored */ }
+let W = TEXT[lang];
+
+const app = document.getElementById('app');
+const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const LOGO = '<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/></svg>';
+
+// What is on screen: redrawn as is in another language.
+let view = { name: 'loading' };
+let typed = '';
+
+async function api(method, path, body) {
+  let resp;
+  try {
+    resp = await fetch(path, {
+      method, credentials: 'same-origin',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch (_) {
+    return { status: 0, body: null };
+  }
+  let json = null;
+  try { json = await resp.json(); } catch (_) { /* no body */ }
+  return { status: resp.status, body: json };
+}
+
+async function load() {
+  const r = await api('GET', '/api/network');
+  if (r.status === 200) show(r.body);
+  else if (r.status === 401) draw({ name: 'pair' });
+  else if (r.status === 404) draw({ name: 'message', text: 'notAdding' });
+  else if (r.status === 503) draw({ name: 'message', text: 'closed' });
+  else draw({ name: 'message', text: 'unreachable' });
+}
+
+/** A network's state from the GPi. */
+function show(net, away) {
+  if (net.state === 'connecting') {
+    draw({ name: 'joining', ssid: net.ssid, away });
+    setTimeout(poll, 1500);
+  } else if (net.state === 'connected') {
+    draw({ name: 'joined', ssid: net.ssid });
+  } else {
+    draw({ name: 'password', ssid: net.ssid, error: net.state === 'failed' ? W.errors[net.error] || W.errors.failed : '' });
+  }
+}
+
+/** While joining: the GPi may be away on the other network for a while. */
+async function poll() {
+  const r = await api('GET', '/api/network');
+  if (r.status === 200) show(r.body);
+  else if (r.status === 404) draw({ name: 'message', text: 'notAdding' });
+  else { show({ ...view, state: 'connecting' }, true); }
+}
+
+function draw(next) {
+  view = next;
+  document.documentElement.lang = lang;
+  document.getElementById('lang-label').textContent = W.language;
+  document.getElementById('lang').value = lang;
+  switch (view.name) {
+    case 'loading':
+      app.innerHTML = '';
+      break;
+    case 'message':
+      app.innerHTML = `${LOGO}<h1>${W.title}</h1><p>${esc(W[view.text])}</p><button class="btn" id="again">${W.reload}</button>`;
+      document.getElementById('again').onclick = () => location.reload();
+      break;
+    case 'pair': {
+      app.innerHTML = `${LOGO}<h1>${W.title}</h1><form id="f"><label for="code" class="dim">${W.pairText}</label>
+        <input class="code" id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="····">
+        <button class="btn" id="go">${W.continue}</button><p class="error" role="alert" id="err">${view.error || ''}</p></form>`;
+      const input = document.getElementById('code');
+      const submit = async (e) => {
+        if (e) e.preventDefault();
+        if (input.value.length !== 4) return;
+        document.getElementById('go').disabled = true;
+        const r = await api('POST', '/api/pair', { code: input.value });
+        if (r.status >= 200 && r.status < 300) return load();
+        draw({ name: 'pair', error: r.status === 403 ? W.wrongCode : r.status === 429 ? W.tooMany : W.unreachable });
+      };
+      input.oninput = () => {
+        input.value = input.value.replace(/\D/g, '').slice(0, 4);
+        if (input.value.length === 4) submit();
+      };
+      document.getElementById('f').onsubmit = submit;
+      input.focus();
+      break;
+    }
+    case 'password': {
+      app.innerHTML = `${LOGO}<h1>${W.title}</h1><form id="f"><p>${W.joinText(esc(view.ssid))}</p>
+        <label for="pw" class="dim">${W.password}</label>
+        <input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64">
+        <label class="show"><input type="checkbox" id="show"> ${W.show}</label>
+        <button class="btn" id="go">${W.join}</button><p class="error" role="alert" id="err"></p></form>`;
+      const pw = document.getElementById('pw');
+      const err = document.getElementById('err');
+      pw.value = typed;
+      err.textContent = view.error || '';
+      pw.oninput = () => { typed = pw.value; err.textContent = ''; };
+      document.getElementById('show').onchange = (e) => { pw.type = e.target.checked ? 'text' : 'password'; };
+      document.getElementById('f').onsubmit = async (e) => {
+        e.preventDefault();
+        const ok = /^[\x20-\x7e]{8,63}$/.test(pw.value) || /^[0-9a-fA-F]{64}$/.test(pw.value);
+        if (!ok) { err.textContent = W.badPassword; return; }
+        document.getElementById('go').disabled = true;
+        const r = await api('POST', '/api/network', { password: pw.value });
+        if (r.status === 202) { typed = ''; return show(r.body); }
+        if (r.status === 400) { draw({ ...view, error: W.badPassword }); return; }
+        load();
+      };
+      pw.focus();
+      break;
+    }
+    case 'joining':
+      app.innerHTML = `${LOGO}<h1>${W.title}</h1><p>${(view.away ? W.away : W.joining)(esc(view.ssid))}</p>`;
+      break;
+    case 'joined':
+      app.innerHTML = `${LOGO}<h1>${W.title}</h1><p class="ok">${W.joined(esc(view.ssid))}</p>`;
+      break;
+  }
+}
+
+document.getElementById('lang').onchange = (e) => {
+  lang = e.target.value;
+  W = TEXT[lang];
+  try { localStorage.setItem('gpi-lang', JSON.stringify(lang)); } catch (_) { /* private mode */ }
+  draw(view);
+};
+draw(view);
+load();
+</script>
+</body>
+</html>

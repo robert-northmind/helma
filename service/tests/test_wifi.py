@@ -3,7 +3,8 @@ import asyncio
 from gpi_service.api import make_app
 from gpi_service.player import Player
 from gpi_service.store import Store
-from gpi_service.wifi import Result, Wifi, failure, fields
+from gpi_service.upload import COOKIE, Uploads, make_upload_app
+from gpi_service.wifi import Result, Wifi, failure, fields, valid_password
 
 HOME = "11111111-1111-1111-1111-111111111111"
 CABIN = "22222222-2222-2222-2222-222222222222"
@@ -24,9 +25,11 @@ class FakeNM:
             CABIN: ["Cabin: lake", "Cabin: lake", "wpa-psk", "0"],
         }
         self.air = [("*", "Home", 80, "WPA2"), (" ", "Home", 40, "WPA2"), (" ", "Café\\Free", 55, ""),
-                    (" ", "Neighbour", 30, "WPA2"), (" ", "", 70, "WPA2"), (" ", "Office", 66, "WPA2 802.1X")]
+                    (" ", "Neighbour", 30, "WPA2"), (" ", "", 70, "WPA2"), (" ", "Office", 66, "WPA2 802.1X"),
+                    (" ", "Attic", 20, "WPA3"), (" ", "Old", 10, "WEP")]
         self.up_result: dict[str, Result] = {}
         self.delay = 0.0
+        self.stdin: list[str] = []
 
     async def __call__(self, *args, stdin=None):
         self.calls.append(args)
@@ -47,6 +50,13 @@ class FakeNM:
         if "wifi" in a and "list" in a:
             esc = lambda v: v.replace("\\", "\\\\").replace(":", "\\:")
             return Result(0, "".join(f"{u}:{esc(s)}:{sig}:{sec}\n" for u, s, sig, sec in self.air), "")
+        if a[:2] == ["connection", "add"]:
+            ssid = a[a.index("ssid") + 1]
+            self.profiles[NEW] = [a[a.index("con-name") + 1], ssid, a[a.index("wifi-sec.key-mgmt") + 1], "0"]
+            return Result(0, f"Connection '{ssid}' ({NEW}) successfully added.\n", "")
+        if a[:2] == ["connection", "edit"]:
+            self.stdin.append(stdin)
+            return Result(0, "nmcli> " + stdin, "")
         if "up" in a:
             await asyncio.sleep(self.delay)
             return self.up_result.get(a[-1], Result(0, "", ""))
@@ -80,7 +90,8 @@ async def test_state_lists_saved_and_nearby(tmp_path):
     assert not cabin["inRange"] and cabin["neverConnected"] and cabin["error"] is None
     # Not saved, named, strongest first; the enterprise one marked.
     assert [(n["ssid"], n["secure"], n["enterprise"]) for n in s["nearby"]] == [
-        ("Office", True, True), ("Café\\Free", False, False), ("Neighbour", True, False)]
+        ("Office", True, True), ("Café\\Free", False, False), ("Neighbour", True, False), ("Attic", True, False),
+        ("Old", True, True)]
 
 
 async def test_connect_reports_and_remembers_failures(tmp_path):
@@ -164,3 +175,94 @@ async def test_api(tmp_path, aiohttp_client):
     assert (await client.post("/api/wifi/enabled", json={"on": False})).status == 200
     assert (await client.post("/api/wifi/connect", json={"id": HOME})).status == 409
     await asyncio.sleep(0.05)
+
+
+def test_valid_password():
+    assert valid_password("12345678") and valid_password("a b\\c\"d'e#f") and valid_password("x" * 63)
+    assert valid_password("xyz" * 21 + "q") is False  # 64 characters, not hex
+    assert valid_password("0123456789abcdef" * 4)
+    assert not valid_password("short") and not valid_password("x" * 65) and not valid_password("tab\there!")
+    assert not valid_password("räksmörgås")
+
+
+async def test_add_from_a_phone(tmp_path):
+    nm = FakeNM()
+    told = []
+    store = Store(tmp_path / "gpi.db")
+    wifi = Wifi(store, lambda: told.append(1), nm)
+    assert wifi.add("password1") == "not_adding"
+    assert await wifi.start_adding("Café\\Free") == "unknown"  # open: joins without
+    assert await wifi.start_adding("Office") == "unknown"
+    assert await wifi.start_adding("Old") == "unknown"
+    assert await wifi.start_adding("Gone") == "unknown"
+    assert await wifi.start_adding("Neighbour") is None
+    assert (await wifi.state())["adding"] == {"ssid": "Neighbour", "state": "waiting", "error": None}
+    assert wifi.add("short") == "bad_password"
+
+    # A wrong password: the profile goes again, and the phone may try again.
+    nm.up_result[NEW] = Result(4, "", "Error: Connection activation failed: Secrets were required, but not provided")
+    nm.delay = 0.05
+    assert wifi.add("wrong pass") is None
+    assert wifi.add("again123") == "busy"
+    await asyncio.sleep(0.01)
+    s = await wifi.state()
+    assert s["state"] == "connecting" and s["connectingTo"] == "Neighbour"
+    await asyncio.sleep(0.1)
+    assert wifi.adding() == {"ssid": "Neighbour", "state": "failed", "error": "wrong_password"}
+    assert NEW not in nm.profiles
+
+    nm.up_result.pop(NEW)
+    assert wifi.add("right pass") is None
+    await asyncio.sleep(0.1)
+    assert wifi.adding()["state"] == "connected"
+    assert nm.profiles[NEW][:3] == ["Neighbour", "Neighbour", "wpa-psk"]
+    assert ("connection", "modify", "uuid", NEW, "connection.autoconnect", "yes") in nm.calls
+    assert nm.stdin[-1] == "set 802-11-wireless-security.psk right pass\nsave\nquit\n"
+    # Never on a command line.
+    assert not any("pass" in arg for call in nm.calls for arg in call)
+    wifi.stop_adding()
+    assert (await wifi.state())["adding"] is None
+
+    # WPA3 only: SAE.
+    assert await wifi.start_adding("Attic") is None
+    await wifi.set_enabled(False)
+    assert await wifi.start_adding("Attic") == "off"
+
+
+async def test_add_through_the_sites(tmp_path, aiohttp_client):
+    nm = FakeNM()
+    store = Store(tmp_path / "gpi.db")
+    wifi = Wifi(store, lambda: None, nm)
+
+    async def rescan():
+        pass
+
+    uploads = Uploads(store, tmp_path / "library", tmp_path / "covers", rescan)
+    gpi = await aiohttp_client(make_app(Player(None, store, lambda m: None), store, tmp_path, wifi=wifi))
+    phone = await aiohttp_client(make_upload_app(uploads, wifi))
+
+    # Closed until the GPi shows a screen for it.
+    resp = await phone.get("/wifi")
+    assert resp.status == 200 and "Parent mode → Wi-Fi" in await resp.text()
+    uploads.set_screen(True)
+
+    assert (await gpi.post("/api/wifi/add", json={"ssid": "Nope"})).status == 404
+    assert (await gpi.post("/api/wifi/add", json={})).status == 400
+    assert (await phone.get("/api/network")).status == 401
+    resp = await phone.get(f"/wifi?t={uploads.token()}", allow_redirects=False)
+    assert resp.status == 302 and resp.headers["Location"] == "/wifi" and COOKIE in resp.cookies
+    resp = await phone.get("/wifi")
+    assert "Wi-Fi password" in await resp.text()
+
+    assert (await phone.get("/api/network")).status == 404
+    assert (await gpi.post("/api/wifi/add", json={"ssid": "Neighbour"})).status == 204
+    assert await (await phone.get("/api/network")).json() == {"ssid": "Neighbour", "state": "waiting", "error": None}
+    resp = await phone.post("/api/network", json={"password": "1234"})
+    assert resp.status == 400 and (await resp.json())["code"] == "bad_password"
+    resp = await phone.post("/api/network", json={"password": "right pass"})
+    assert resp.status == 202 and (await resp.json())["state"] == "connecting"
+    await asyncio.sleep(0.05)
+    assert (await (await gpi.get("/api/wifi")).json())["adding"]["state"] == "connected"
+    assert (await gpi.delete("/api/wifi/add")).status == 204
+    resp = await phone.post("/api/network", json={"password": "right pass"})
+    assert resp.status == 409 and (await resp.json())["code"] == "not_adding"

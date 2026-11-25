@@ -499,13 +499,9 @@
   "@lastNetworkNote": {
     "description": "Wi-Fi: the last network can't be forgotten"
   },
-  "addWithPhoneSoon": "Networks with a password are added from a phone. That comes next.",
-  "@addWithPhoneSoon": {
-    "description": "Wi-Fi: picked a secured network nearby before adding from a phone exists"
-  },
-  "enterpriseNote": "The GPi can't join company networks.",
+  "enterpriseNote": "The GPi can't join this kind of network.",
   "@enterpriseNote": {
-    "description": "Wi-Fi: picked a company (802.1X) network"
+    "description": "Wi-Fi: picked a company (802.1X) or old WEP network"
   },
   "turnWifiOnFirst": "Turn Wi-Fi on first.",
   "@turnWifiOnFirst": {
@@ -514,5 +510,55 @@
   "only24GhzNote": "The GPi sees only 2.4 GHz networks.",
   "@only24GhzNote": {
     "description": "Wi-Fi: after 'Not found'"
+  },
+  "addNetwork": "Add network",
+  "@addNetwork": {
+    "description": "Title of the screen where a phone sends a network's password"
+  },
+  "typePasswordThere": "Then type the password for {name} there.",
+  "@typePasswordThere": {
+    "description": "Add network: under 'Scan with a phone'; name is the network",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orOpenAddress": "or open {address}",
+  "@orOpenAddress": {
+    "description": "Add network: the page's address to type instead of scanning",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "addSameWifiNote": "The phone must be on the same Wi-Fi as the GPi.",
+  "@addSameWifiNote": {
+    "description": "Add network: note at the bottom"
+  },
+  "waitingForPassword": "Waiting for the password…",
+  "@waitingForPassword": {
+    "description": "Add network: before the phone sent a password"
+  },
+  "passwordDidntWork": "That password didn't work. Try again on the phone.",
+  "@passwordDidntWork": {
+    "description": "Add network: wrong password"
+  },
+  "addNotFound": "The GPi can't find the network any more. It sees only 2.4 GHz networks.",
+  "@addNotFound": {
+    "description": "Add network: the network went out of range"
+  },
+  "addFailed": "Couldn't join it. Try again on the phone.",
+  "@addFailed": {
+    "description": "Add network: joining failed for another reason"
+  },
+  "addNeedsWifi": "To add a network from a phone, the GPi has to be on Wi-Fi.",
+  "@addNeedsWifi": {
+    "description": "Add network: the GPi is offline"
+  },
+  "cantAddNetwork": "This network can't be added right now.",
+  "@cantAddNetwork": {
+    "description": "Add network: Wi-Fi went off or the network is gone"
   }
 }

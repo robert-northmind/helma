@@ -99,6 +99,15 @@ abstract class PlayerBackend {
   /// Forgets a saved network. The last one stays.
   Future<ForgetResult> forgetWifi(String id);
 
+  /// Waits for a phone to send the password of [ssid], a network nearby
+  /// that needs one (the upload site's Wi-Fi page; [UploadInfo.wifiUrl]).
+  /// [WifiInfo.adding] says how it goes. False when it can't be added
+  /// (Wi-Fi off, or the network gone).
+  Future<bool> startAddingWifi(String ssid);
+
+  /// No more passwords: the Add network screen closed.
+  Future<void> stopAddingWifi();
+
   /// Storage, memory, temperature and the like, for Device info.
   Future<DeviceInfo> deviceInfo();
 

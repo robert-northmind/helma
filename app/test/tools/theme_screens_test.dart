@@ -260,6 +260,16 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
         await _press(tester, LogicalKeyboardKey.arrowDown); // scrolls
       }
       await shot('9i-wifi-nearby');
+      unawaited(backend.connectWifi(id: 'home')); // back online
+      await tester.pump(const Duration(seconds: 3));
+      await _press(tester, LogicalKeyboardKey.arrowUp); // Neighbour 5G
+      await _press(tester, LogicalKeyboardKey.enter); // Add network
+      await tester.pump(const Duration(milliseconds: 300));
+      await shot('9j-add-network');
+      unawaited(backend.phoneSendsPassword('wrong'));
+      await tester.pump(const Duration(seconds: 3));
+      await shot('9k-add-network-wrong-password');
+      await _press(tester, LogicalKeyboardKey.escape); // the Wi-Fi list
       await _press(tester, LogicalKeyboardKey.escape);
       await _press(tester, LogicalKeyboardKey.arrowUp);
       await _press(tester, LogicalKeyboardKey.enter); // Manage library

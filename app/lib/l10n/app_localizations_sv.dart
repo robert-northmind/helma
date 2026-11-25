@@ -371,15 +371,50 @@ class AppLocalizationsSv extends AppLocalizations {
       'Det här är det enda sparade nätverket. Lägg till ett till innan du glömmer det.';
 
   @override
-  String get addWithPhoneSoon =>
-      'Nätverk med lösenord läggs till från en telefon. Det kommer härnäst.';
-
-  @override
-  String get enterpriseNote => 'GPi kan inte ansluta till företagsnätverk.';
+  String get enterpriseNote =>
+      'GPi kan inte ansluta till den här sortens nätverk.';
 
   @override
   String get turnWifiOnFirst => 'Slå på Wi-Fi först.';
 
   @override
   String get only24GhzNote => 'GPi ser bara 2,4 GHz-nätverk.';
+
+  @override
+  String get addNetwork => 'Lägg till nätverk';
+
+  @override
+  String typePasswordThere(String name) {
+    return 'Skriv sedan lösenordet för $name där.';
+  }
+
+  @override
+  String orOpenAddress(String address) {
+    return 'eller öppna $address';
+  }
+
+  @override
+  String get addSameWifiNote => 'Telefonen måste vara på samma Wi-Fi som GPi.';
+
+  @override
+  String get waitingForPassword => 'Väntar på lösenordet…';
+
+  @override
+  String get passwordDidntWork =>
+      'Lösenordet fungerade inte. Försök igen på telefonen.';
+
+  @override
+  String get addNotFound =>
+      'GPi hittar inte nätverket längre. Den ser bara 2,4 GHz-nätverk.';
+
+  @override
+  String get addFailed =>
+      'Det gick inte att ansluta. Försök igen på telefonen.';
+
+  @override
+  String get addNeedsWifi =>
+      'För att lägga till ett nätverk från en telefon måste GPi vara på Wi-Fi.';
+
+  @override
+  String get cantAddNetwork => 'Nätverket kan inte läggas till just nu.';
 }

@@ -13,6 +13,7 @@ import '../../features/parent_mode/presentation/parent_mode_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/songs/presentation/songs_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
+import '../../features/wifi/presentation/add_network_screen.dart';
 import '../../features/wifi/presentation/wifi_screen.dart';
 import '../backend/backend_providers.dart';
 import '../backend/models.dart';
@@ -30,6 +31,10 @@ abstract final class Routes {
   static const manageLibrary = '/home/settings/parent/manage-library';
   static const changePin = '/home/settings/parent/change-pin';
   static const wifi = '/home/settings/parent/wifi';
+
+  /// Add network nearby [ssid] from a phone, over the Wi-Fi list.
+  static String addNetwork(String ssid) =>
+      '$wifi/add?ssid=${Uri.encodeQueryComponent(ssid)}';
   static const deviceInfo = '/home/settings/device-info';
   static const nowPlaying = '/now-playing';
 
@@ -183,6 +188,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'wifi',
                     redirect: needsParent,
                     pageBuilder: slide((_) => const WifiScreen()),
+                    routes: [
+                      GoRoute(
+                        path: 'add',
+                        redirect: needsParent,
+                        pageBuilder: slide(
+                          (s) => AddNetworkScreen(
+                            ssid: s.uri.queryParameters['ssid'] ?? '',
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'change-pin',

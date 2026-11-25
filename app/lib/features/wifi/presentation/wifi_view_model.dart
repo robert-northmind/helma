@@ -43,7 +43,7 @@ class NearbyRow extends WifiRow {
 }
 
 /// A short line under the list after a press that did nothing.
-enum WifiNote { lastNetwork, addWithPhone, enterprise, turnOnFirst, failed }
+enum WifiNote { lastNetwork, enterprise, turnOnFirst, failed }
 
 class WifiUiState extends Equatable {
   const WifiUiState({
@@ -98,7 +98,8 @@ abstract interface class WifiActions {
   void moveSelection(int delta);
 
   /// A: switch Wi-Fi, join the selected network, or (asking to forget)
-  /// forget it.
+  /// forget it. A network nearby with a password is added from a phone
+  /// instead: the screen opens Add network for it.
   Future<void> activate();
 
   /// Left/right on the switch row.
@@ -181,7 +182,7 @@ class WifiViewModel extends Notifier<WifiUiState> implements WifiActions {
       case NearbyRow(:final network) when network.enterprise:
         _note(WifiNote.enterprise);
       case NearbyRow(:final network) when network.secure:
-        _note(WifiNote.addWithPhone);
+        break; // added from a phone: Add network
       case NearbyRow(:final network):
         await _connect(ssid: network.ssid);
     }

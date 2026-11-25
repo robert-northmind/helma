@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:qr/qr.dart';
 
-import '../../../../core/l10n/language.dart';
+import '../l10n/language.dart';
 
 /// [data] as a QR code: black on a white square of [size], for a phone's
 /// camera to read off the panel. Modules are whole pixels, so they stay

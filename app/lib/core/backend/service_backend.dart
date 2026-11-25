@@ -188,6 +188,8 @@ class ServiceBackend implements PlayerBackend {
       url: j['url'] as String?,
       address: j['address']! as String,
       code: j['code']! as String,
+      wifiUrl: j['wifiUrl'] as String?,
+      wifiAddress: j['wifiAddress'] as String? ?? '',
     );
   }
 
@@ -280,13 +282,7 @@ class ServiceBackend implements PlayerBackend {
             bars: n['bars'] as int? ?? 0,
             secure: n['secure'] as bool? ?? true,
             neverConnected: n['neverConnected'] as bool? ?? false,
-            error: switch (n['error']) {
-              'wrong_password' => WifiError.wrongPassword,
-              'not_found' => WifiError.notFound,
-              'timeout' => WifiError.timeout,
-              null => null,
-              _ => WifiError.failed,
-            },
+            error: _wifiError(n['error']),
           ),
       ],
       nearby: [
@@ -300,8 +296,25 @@ class ServiceBackend implements PlayerBackend {
             enterprise: n['enterprise'] as bool? ?? false,
           ),
       ],
+      adding: switch (j['adding']) {
+        final Map<String, Object?> a => AddingNetwork(
+          ssid: a['ssid']! as String,
+          state:
+              AddingState.values.asNameMap()[a['state']] ?? AddingState.waiting,
+          error: _wifiError(a['error']),
+        ),
+        _ => null,
+      },
     );
   }
+
+  static WifiError? _wifiError(Object? code) => switch (code) {
+    'wrong_password' => WifiError.wrongPassword,
+    'not_found' => WifiError.notFound,
+    'timeout' => WifiError.timeout,
+    null => null,
+    _ => WifiError.failed,
+  };
 
   @override
   Future<void> setWifiEnabled(bool on) =>
@@ -334,6 +347,25 @@ class ServiceBackend implements PlayerBackend {
       409 => ForgetResult.last,
       _ => ForgetResult.failed,
     };
+  }
+
+  @override
+  Future<bool> startAddingWifi(String ssid) async {
+    final req = await _http.postUrl(base.replace(path: '/api/wifi/add'));
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode({'ssid': ssid}));
+    final resp = await req.close();
+    await resp.drain<void>();
+    if (resp.statusCode == 404 || resp.statusCode == 409) return false;
+    if (resp.statusCode >= 300) throw HttpException('${resp.statusCode}');
+    return true;
+  }
+
+  @override
+  Future<void> stopAddingWifi() async {
+    final req = await _http.deleteUrl(base.replace(path: '/api/wifi/add'));
+    final resp = await req.close();
+    await resp.drain<void>();
   }
 
   @override

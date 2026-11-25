@@ -374,15 +374,52 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das ist das einzige gespeicherte Netzwerk. Füge zuerst ein weiteres hinzu.';
 
   @override
-  String get addWithPhoneSoon =>
-      'Netzwerke mit Passwort werden per Handy hinzugefügt. Das kommt als Nächstes.';
-
-  @override
-  String get enterpriseNote => 'Der GPi kann keinem Firmennetzwerk beitreten.';
+  String get enterpriseNote =>
+      'Der GPi kann sich mit dieser Art von Netzwerk nicht verbinden.';
 
   @override
   String get turnWifiOnFirst => 'Schalte zuerst WLAN ein.';
 
   @override
   String get only24GhzNote => 'Der GPi sieht nur 2,4-GHz-Netzwerke.';
+
+  @override
+  String get addNetwork => 'Netzwerk hinzufügen';
+
+  @override
+  String typePasswordThere(String name) {
+    return 'Gib dort dann das Passwort für $name ein.';
+  }
+
+  @override
+  String orOpenAddress(String address) {
+    return 'oder öffne $address';
+  }
+
+  @override
+  String get addSameWifiNote =>
+      'Das Handy muss im selben WLAN wie der GPi sein.';
+
+  @override
+  String get waitingForPassword => 'Warte auf das Passwort…';
+
+  @override
+  String get passwordDidntWork =>
+      'Das Passwort hat nicht funktioniert. Versuch es auf dem Handy noch einmal.';
+
+  @override
+  String get addNotFound =>
+      'Der GPi findet das Netzwerk nicht mehr. Er sieht nur 2,4-GHz-Netzwerke.';
+
+  @override
+  String get addFailed =>
+      'Das Verbinden hat nicht geklappt. Versuch es auf dem Handy noch einmal.';
+
+  @override
+  String get addNeedsWifi =>
+      'Um ein Netzwerk per Handy hinzuzufügen, muss der GPi im WLAN sein.';
+
+  @override
+  String get cantAddNetwork =>
+      'Dieses Netzwerk kann gerade nicht hinzugefügt werden.';
 }

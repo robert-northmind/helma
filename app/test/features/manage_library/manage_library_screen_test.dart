@@ -9,7 +9,7 @@ import 'package:gpi_player/core/backend/models.dart';
 import 'package:gpi_player/core/theme/app_theme.dart';
 import 'package:gpi_player/features/manage_library/presentation/manage_library_screen.dart';
 import 'package:gpi_player/features/manage_library/presentation/manage_library_view_model.dart';
-import 'package:gpi_player/features/manage_library/presentation/widgets/qr_code.dart';
+import 'package:gpi_player/core/widgets/qr_code.dart';
 
 import '../../support/fonts.dart';
 

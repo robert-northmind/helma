@@ -371,15 +371,49 @@ class AppLocalizationsEn extends AppLocalizations {
       'This is the only saved network. Add another one before forgetting it.';
 
   @override
-  String get addWithPhoneSoon =>
-      'Networks with a password are added from a phone. That comes next.';
-
-  @override
-  String get enterpriseNote => 'The GPi can\'t join company networks.';
+  String get enterpriseNote => 'The GPi can\'t join this kind of network.';
 
   @override
   String get turnWifiOnFirst => 'Turn Wi-Fi on first.';
 
   @override
   String get only24GhzNote => 'The GPi sees only 2.4 GHz networks.';
+
+  @override
+  String get addNetwork => 'Add network';
+
+  @override
+  String typePasswordThere(String name) {
+    return 'Then type the password for $name there.';
+  }
+
+  @override
+  String orOpenAddress(String address) {
+    return 'or open $address';
+  }
+
+  @override
+  String get addSameWifiNote =>
+      'The phone must be on the same Wi-Fi as the GPi.';
+
+  @override
+  String get waitingForPassword => 'Waiting for the password…';
+
+  @override
+  String get passwordDidntWork =>
+      'That password didn\'t work. Try again on the phone.';
+
+  @override
+  String get addNotFound =>
+      'The GPi can\'t find the network any more. It sees only 2.4 GHz networks.';
+
+  @override
+  String get addFailed => 'Couldn\'t join it. Try again on the phone.';
+
+  @override
+  String get addNeedsWifi =>
+      'To add a network from a phone, the GPi has to be on Wi-Fi.';
+
+  @override
+  String get cantAddNetwork => 'This network can\'t be added right now.';
 }

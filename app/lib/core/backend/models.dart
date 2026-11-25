@@ -175,7 +175,13 @@ class PlayerState extends Equatable {
 /// Where a parent adds music from a phone or computer: the upload site the
 /// device service runs on the home network.
 class UploadInfo extends Equatable {
-  const UploadInfo({this.url, required this.address, required this.code});
+  const UploadInfo({
+    this.url,
+    required this.address,
+    required this.code,
+    this.wifiUrl,
+    this.wifiAddress = '',
+  });
 
   /// Opens the site signed in, for the QR code. Null without Wi-Fi.
   final String? url;
@@ -186,8 +192,15 @@ class UploadInfo extends Equatable {
   /// 4 digits the site asks for when opened without [url].
   final String code;
 
+  /// The page where a phone types a Wi-Fi password, signed in (the QR code
+  /// of Add network). Null without Wi-Fi.
+  final String? wifiUrl;
+
+  /// The same page to type, e.g. `gpi-music.local:8080/wifi`.
+  final String wifiAddress;
+
   @override
-  List<Object?> get props => [url, address, code];
+  List<Object?> get props => [url, address, code, wifiUrl, wifiAddress];
 }
 
 enum WifiState { connected, searching, disconnected, off }
@@ -365,11 +378,33 @@ class NearbyNetwork extends Equatable {
   final int bars;
   final bool secure;
 
-  /// A company network (802.1X): the GPi can't join it.
+  /// A company network (802.1X) or an old WEP one: the GPi can't join it.
   final bool enterprise;
 
   @override
   List<Object?> get props => [ssid, bars, secure, enterprise];
+}
+
+/// How adding a network from a phone goes.
+enum AddingState { waiting, connecting, connected, failed }
+
+/// A network nearby being added: the GPi waits for a phone to send its
+/// password.
+class AddingNetwork extends Equatable {
+  const AddingNetwork({
+    required this.ssid,
+    this.state = AddingState.waiting,
+    this.error,
+  });
+
+  final String ssid;
+  final AddingState state;
+
+  /// Why the last password didn't work ([AddingState.failed]).
+  final WifiError? error;
+
+  @override
+  List<Object?> get props => [ssid, state, error];
 }
 
 class WifiInfo extends Equatable {
@@ -380,6 +415,7 @@ class WifiInfo extends Equatable {
     this.connectingTo,
     this.saved = const [],
     this.nearby = const [],
+    this.adding,
   });
 
   final bool enabled;
@@ -393,6 +429,9 @@ class WifiInfo extends Equatable {
   final List<SavedNetwork> saved;
   final List<NearbyNetwork> nearby;
 
+  /// The network being added from a phone, if any.
+  final AddingNetwork? adding;
+
   @override
   List<Object?> get props => [
     enabled,
@@ -401,6 +440,7 @@ class WifiInfo extends Equatable {
     connectingTo,
     saved,
     nearby,
+    adding,
   ];
 }
 

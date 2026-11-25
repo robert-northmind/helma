@@ -17,10 +17,17 @@ Access needs a token in a cookie, got one of two ways:
 - the 4-digit code shown next to it, entered on the page: POST /api/pair
 Both stay the same until reset (POST /api/upload/reset on the loopback API).
 
+The same site, cookie and code also take the password of a Wi-Fi network
+the GPi is adding (Parent mode -> Wi-Fi, a network nearby): /wifi, whose QR
+code the GPi shows then. Only the password crosses the network; the GPi
+picked the network itself (see wifi.py, "Adding").
+
 Upload site (http://<gpi>:8080)
     GET  /                        the page (without the cookie it asks for
                                   the code)
     GET  /?t=<token>              sets the cookie, redirects to /
+    GET  /wifi, /wifi?t=<token>   the same for the Wi-Fi password page
+                                  (web/wifi.html)
     GET  /api/language            {"language": "en" | "sv" | "de"}: the
                                   GPi's language (store.current_language),
                                   which the page uses unless its own picker
@@ -30,6 +37,12 @@ Upload site (http://<gpi>:8080)
     POST /api/pair                {"code": "1234"} -> 204 + cookie | 403;
                                   429 after 5 wrong codes in a minute
     --- cookie required below (401 without) ---
+    GET  /api/network             {ssid, state, error} of the network being
+                                  added (see Wifi.adding) | 404 not_adding
+    POST /api/network             {"password"} -> 202, then GET above until
+                                  it's connected or failed; 409 not_adding |
+                                  busy; 400 bad_password (WPA: 8-63
+                                  characters or 64 hex digits)
     GET  /api/items               [{id, title, kind, series, cover,
                                    lastPlayed, files: [{name, title,
                                    duration}]}]   by title; lastPlayed:
@@ -143,6 +156,7 @@ from .library import (
 )
 from .store import LANGUAGES, Store, current_language
 from .telemetry import TELEMETRY, trace_requests
+from .wifi import Wifi
 
 log = logging.getLogger(__name__)
 
@@ -156,6 +170,7 @@ COVER_MAX = 1000  # px; library.py makes the 240 px copy the UI shows
 WEB = Path(__file__).parent / "web"
 
 UPLOADS = web.AppKey("uploads", "Uploads")
+WIFI = web.AppKey("wifi", Wifi)
 
 Fetch = Callable[[str, dict | None], Awaitable[bytes | dict | None]]
 
@@ -193,11 +208,15 @@ def info(uploads: "Uploads", port: int = PORT, ip: str | None = None) -> dict:
     import socket
 
     ip = ip if ip is not None else local_ip()
+    address = f"{socket.gethostname()}.local:{port}"
     return {
         "open": uploads.is_open(),
         "url": f"http://{ip}:{port}/?t={uploads.token()}" if ip else None,
-        "address": f"{socket.gethostname()}.local:{port}",
+        "address": address,
         "code": uploads.code(),
+        # The Wi-Fi password page (Parent mode -> Wi-Fi -> a network nearby)
+        "wifiUrl": f"http://{ip}:{port}/wifi?t={uploads.token()}" if ip else None,
+        "wifiAddress": f"{address}/wifi",
     }
 
 
@@ -570,10 +589,15 @@ def _error(cls, message: str, code: str | None = None, **kwargs) -> web.HTTPExce
 # The site
 
 
-def make_upload_app(uploads: Uploads) -> web.Application:
+def make_upload_app(uploads: Uploads, wifi: Wifi | None = None) -> web.Application:
     app = web.Application(middlewares=[trace_requests, _auth], client_max_size=1024**2)
     app[UPLOADS] = uploads
     app.router.add_get("/", _page)
+    if wifi is not None:
+        app[WIFI] = wifi
+        app.router.add_get("/wifi", _page)
+        app.router.add_get("/api/network", _network)
+        app.router.add_post("/api/network", _send_password)
     app.router.add_post("/api/pair", _pair)
     app.router.add_get("/api/language", _language)
     app.router.add_get("/api/items", _items)
@@ -599,7 +623,7 @@ def make_upload_app(uploads: Uploads) -> web.Application:
     return app
 
 
-_OPEN = {"/", "/api/pair", "/api/language"}
+_OPEN = {"/", "/wifi", "/api/pair", "/api/language"}
 
 # What / says while the site is closed, in each language. The page's own
 # language picker (localStorage "gpi-lang", see index.html) wins here too.
@@ -608,19 +632,24 @@ CLOSED_TEXT = {
     "sv": "Öppna <b>Inställningar → Föräldraläge → Hantera bibliotek</b> på GPi och ladda sedan om sidan.",
     "de": "Öffne <b>Einstellungen → Elternmodus → Mediathek verwalten</b> auf dem GPi und lade diese Seite dann neu.",
 }
-assert set(CLOSED_TEXT) == set(LANGUAGES)
+CLOSED_WIFI_TEXT = {
+    "en": "Pick the network under <b>Settings → Parent mode → Wi-Fi</b> on the GPi, then reload this page.",
+    "sv": "Välj nätverket under <b>Inställningar → Föräldraläge → Wi-Fi</b> på GPi och ladda sedan om sidan.",
+    "de": "Wähle das Netzwerk unter <b>Einstellungen → Elternmodus → WLAN</b> auf dem GPi und lade diese Seite dann neu.",
+}
+assert set(CLOSED_TEXT) == set(CLOSED_WIFI_TEXT) == set(LANGUAGES)
 
 
-def closed_page(language: str) -> str:
+def closed_page(language: str, texts: dict[str, str] = CLOSED_TEXT) -> str:
     return f"""<!doctype html><html lang="{language}"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GPi</title>
 <body style="font: 20px system-ui, sans-serif; margin: 3em 1.5em; text-align: center">
-<p id="m">{CLOSED_TEXT[language]}</p>
+<p id="m">{texts[language]}</p>
 <script>
 try {{
   const lang = JSON.parse(localStorage.getItem("gpi-lang"));
-  const text = {json.dumps(CLOSED_TEXT, ensure_ascii=False)};
+  const text = {json.dumps(texts, ensure_ascii=False)};
   if (text[lang]) {{
     document.documentElement.lang = lang;
     document.getElementById("m").innerHTML = text[lang];
@@ -633,8 +662,9 @@ try {{
 async def _auth(request: web.Request, handler):
     uploads = request.app[UPLOADS]
     if not uploads.is_open():
-        if request.path == "/":
-            page = closed_page(current_language(uploads.store))
+        if request.path in ("/", "/wifi"):
+            texts = CLOSED_WIFI_TEXT if request.path == "/wifi" else CLOSED_TEXT
+            page = closed_page(current_language(uploads.store), texts)
             return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-cache"})
         raise _error(web.HTTPServiceUnavailable, "open Settings → Parent mode → Manage library on the GPi", "closed")
     if request.path not in _OPEN and not uploads.allowed(request):
@@ -656,10 +686,11 @@ async def _page(request: web.Request) -> web.StreamResponse:
     token = request.query.get("t")
     if token is not None:
         if secrets.compare_digest(token, uploads.token()):
-            raise _with_cookie(web.HTTPFound("/"), uploads)
-        raise web.HTTPFound("/")  # an old link: the page asks for the code
+            raise _with_cookie(web.HTTPFound(request.path), uploads)
+        raise web.HTTPFound(request.path)  # an old link: the page asks for the code
     # The GPi's language from the first paint, also for the code entry.
-    page = (WEB / "index.html").read_text(encoding="utf-8")
+    name = "wifi.html" if request.path == "/wifi" else "index.html"
+    page = (WEB / name).read_text(encoding="utf-8")
     page = page.replace('<html lang="en">', f'<html lang="{current_language(uploads.store)}">', 1)
     faro_url = os.environ.get("GPI_FARO_WEB_URL", "").strip()
     if faro_url:
@@ -720,6 +751,26 @@ async def _pair(request: web.Request) -> web.Response:
             raise _error(web.HTTPForbidden, "wrong code", "wrong_code")
         case None:
             raise _error(web.HTTPTooManyRequests, "too many tries: wait a minute", "too_many_tries")
+
+
+async def _network(request: web.Request) -> web.Response:
+    adding = request.app[WIFI].adding()
+    if adding is None:
+        raise _error(web.HTTPNotFound, "pick the network on the GPi first", "not_adding")
+    return web.json_response(adding)
+
+
+async def _send_password(request: web.Request) -> web.Response:
+    body = await _json(request)
+    password = body.get("password")
+    why = request.app[WIFI].add(password if isinstance(password, str) else "")
+    match why:
+        case None:
+            return web.json_response(request.app[WIFI].adding(), status=202)
+        case "bad_password":
+            raise _error(web.HTTPBadRequest, "a Wi-Fi password has 8 to 63 characters", why)
+        case _:
+            raise _error(web.HTTPConflict, "the GPi isn't waiting for a password", why)
 
 
 async def _items(request: web.Request) -> web.Response:

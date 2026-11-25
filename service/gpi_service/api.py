@@ -13,8 +13,9 @@ HTTP
                             else its first episode's (title order), else null
     GET /covers/<id>.jpg    pre-sized cover (240x240 JPEG)
     GET /covers/series/<slug>.jpg   a series' own cover (240x240)
-    GET /api/upload         {open, url, address, code} for the Manage library
-                            screen; POST /api/upload/reset: new link and
+    GET /api/upload         {open, url, address, code, wifiUrl, wifiAddress}
+                            for the Manage library and add-network
+                            screens; POST /api/upload/reset: new link and
                             code; POST /api/upload/open {"open": bool}: the
                             screen opened/closed (see upload.py)
     GET /api/theme          {theme}: the UI's look, one of THEMES;
@@ -44,7 +45,9 @@ HTTP
                             inRange, bars, secure, neverConnected, error}]
                             (error: wrong_password | not_found | timeout |
                             failed | null, from the last try); nearby:
-                            [{ssid, bars, secure, enterprise}], not saved
+                            [{ssid, bars, secure, enterprise}], not saved;
+                            adding: {ssid, state: waiting | connecting |
+                            connected | failed, error} | null
     POST /api/wifi/enabled  {"on": bool}: Wi-Fi on/off, kept across restarts
     POST /api/wifi/scan     204: looks again; {"type": "wifi"} follows
     POST /api/wifi/connect  {"id": uuid} (saved) | {"ssid": name} (an open
@@ -52,6 +55,11 @@ HTTP
                             {"type": "wifi"} as it starts and ends
     DELETE /api/wifi/networks/<id>   forget a saved network -> 204; 404;
                             409 {"error": "last"} for the last one
+    POST /api/wifi/add      {"ssid": name} (one nearby that needs a
+                            password) -> 204: the upload site's /wifi page
+                            takes its password (see upload.py); 404 not
+                            nearby; 409 {"error": "off"}. DELETE: stop
+                            waiting for it (the screen closed)
     GET /api/device         storage, memory, temperature, power, Wi-Fi,
                             address, uptime, version (see device.py)
 WebSocket /api/ws (JSON messages)
@@ -143,6 +151,8 @@ def make_app(
         app.router.add_post("/api/wifi/scan", _wifi_scan)
         app.router.add_post("/api/wifi/connect", _wifi_connect)
         app.router.add_delete("/api/wifi/networks/{id}", _wifi_forget)
+        app.router.add_post("/api/wifi/add", _wifi_start_adding)
+        app.router.add_delete("/api/wifi/add", _wifi_stop_adding)
     if screen is not None:
         app[SCREEN] = screen
     if status is not None:
@@ -412,6 +422,24 @@ async def _wifi_forget(request: web.Request) -> web.Response:
     if why == "unknown":
         raise web.HTTPNotFound()
     return web.json_response({"error": why}, status=409 if why == "last" else 500)
+
+
+async def _wifi_start_adding(request: web.Request) -> web.Response:
+    body = await request.json()
+    ssid = body.get("ssid") if isinstance(body, dict) else None
+    if not isinstance(ssid, str) or not ssid:
+        raise web.HTTPBadRequest(text="give ssid")
+    why = await request.app[WIFI].start_adding(ssid)
+    if why is None:
+        return web.Response(status=204)
+    if why == "unknown":
+        raise web.HTTPNotFound()
+    return web.json_response({"error": why}, status=409)
+
+
+async def _wifi_stop_adding(request: web.Request) -> web.Response:
+    request.app[WIFI].stop_adding()
+    return web.Response(status=204)
 
 
 async def _device(request: web.Request) -> web.Response:

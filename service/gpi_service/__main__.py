@@ -79,7 +79,7 @@ async def serve(args):
     upload_runner = None
     if args.upload_port:
         # The home network: only the upload page, behind its code.
-        upload_runner = web.AppRunner(make_upload_app(uploads), access_log=None)
+        upload_runner = web.AppRunner(make_upload_app(uploads, wifi), access_log=None)
         await upload_runner.setup()
         await web.TCPSite(upload_runner, None, args.upload_port).start()
         log.info("upload page on port %d", args.upload_port)

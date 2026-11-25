@@ -1,5 +1,6 @@
 """Wi-Fi for Settings -> Parent mode -> Wi-Fi, through NetworkManager's
-`nmcli`: saved networks and the ones nearby, connect, forget, Wi-Fi on/off.
+`nmcli`: saved networks and the ones nearby, connect, forget, Wi-Fi on/off,
+and adding a network whose password a phone sends (see "Adding" below).
 
 Saved networks are NetworkManager's Wi-Fi profiles, kept on the data
 partition (see scripts/setup_device.sh); the gpi user may change them
@@ -18,6 +19,7 @@ still starting at boot).
 import asyncio
 import logging
 import os
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
@@ -114,13 +116,21 @@ class Saved:
     never_connected: bool
 
 
+def valid_password(password: str) -> bool:
+    """A WPA password: 8-63 printable ASCII characters, or 64 hex digits."""
+    if len(password) == 64:
+        return all(c in "0123456789abcdefABCDEF" for c in password)
+    return 8 <= len(password) <= 63 and all(" " <= c <= "~" for c in password)
+
+
 @dataclass
 class Nearby:
     ssid: str
     signal: int  # 0-100
-    secure: bool
-    enterprise: bool
+    secure: bool  # needs a password
+    enterprise: bool  # can't be added (802.1X or WEP)
     in_use: bool
+    key_mgmt: str = ""  # for adding it: wpa-psk or sae (WPA3 only)
 
 
 class Wifi:
@@ -132,7 +142,10 @@ class Wifi:
         self._run = run
         self._ssids: dict[str, tuple[str, bool]] = {}  # uuid -> (ssid, secure)
         self._errors: dict[str, str] = {}  # uuid -> why its last connect failed
-        self._connecting: str | None = None  # uuid
+        self._connecting: str | None = None  # uuid; "": a new network
+        self._joining: str | None = None  # a new network's name, while joining
+        self._adding: dict | None = None  # {ssid, key_mgmt, state, error}
+        self._add_task: asyncio.Task | None = None
         self._connect_task: asyncio.Task | None = None
         self._lock = asyncio.Lock()
 
@@ -198,12 +211,13 @@ class Wifi:
             "enabled": self.enabled(),
             "state": state,
             "network": current_ssid if state == "connected" else None,
-            "connectingTo": next((s.name for s in saved if s.id == self._connecting), None),
+            "connectingTo": next((s.name for s in saved if s.id == self._connecting), self._joining),
             "saved": sorted((saved_entry(s) for s in saved), key=rank),
             "nearby": [
                 {"ssid": n.ssid, "bars": bars_of(n.signal), "secure": n.secure, "enterprise": n.enterprise}
                 for n in others
             ],
+            "adding": self.adding(),
         }
 
     async def scan(self):
@@ -228,6 +242,7 @@ class Wifi:
         async with self._lock:
             target = network_id or "new"
             self._connecting = network_id or ""  # "": a new, open one
+            self._joining = ssid if network_id is None else None
             self._changed()
             try:
                 if network_id is not None:
@@ -249,6 +264,96 @@ class Wifi:
                         self._errors[network_id] = reason
             finally:
                 self._connecting = None
+                self._joining = None
+                self._changed()
+
+    # Adding a network: the GPi picks one nearby (start_adding), a phone
+    # sends its password through the upload site (add). The profile is made
+    # with the password given on nmcli's stdin, then joined; it stays only
+    # when that worked, so a wrong password can simply be sent again.
+
+    def adding(self) -> dict | None:
+        """{ssid, state: waiting | connecting | connected | failed, error}
+        while a network is being added, else None."""
+        a = self._adding
+        return None if a is None else {"ssid": a["ssid"], "state": a["state"], "error": a["error"]}
+
+    async def start_adding(self, ssid: str) -> str | None:
+        """Waits for the password of `ssid`, a network nearby that needs
+        one. None, or why not: "off", "unknown" (not nearby, open, or not
+        supported)."""
+        if not self.enabled():
+            return "off"
+        near = next((n for n in await self._nearby() if n.ssid == ssid and n.secure and not n.enterprise), None)
+        if near is None:
+            return "unknown"
+        self._adding = {"ssid": ssid, "key_mgmt": near.key_mgmt, "state": "waiting", "error": None}
+        log.info("wifi: adding a network")
+        self._changed()
+        return None
+
+    def stop_adding(self):
+        """The GPi left the screen: no more passwords. One already being
+        tried still finishes."""
+        if self._adding is not None:
+            self._adding = None
+            self._changed()
+
+    def add(self, password: str) -> str | None:
+        """Joins the network being added with `password`; the UI hears how
+        it went. None, or why not: "not_adding", "busy", "bad_password"."""
+        adding = self._adding
+        if adding is None:
+            return "not_adding"
+        if adding["state"] == "connecting":
+            return "busy"
+        if not valid_password(password):
+            return "bad_password"
+        adding["state"], adding["error"] = "connecting", None
+        self._add_task = asyncio.create_task(self._add(adding, password))
+        return None
+
+    async def _add(self, adding: dict, password: str):
+        ssid = adding["ssid"]
+        uuid = None
+        joined = False
+        async with self._lock:
+            self._connecting, self._joining = "", ssid
+            self._changed()
+            try:
+                r = await self._run(
+                    "connection", "add", "type", "wifi", "con-name", ssid, "ifname", "wlan0", "ssid", ssid,
+                    "autoconnect", "no", "wifi-sec.key-mgmt", adding["key_mgmt"],
+                )  # fmt: skip
+                m = re.search(r"\(([0-9a-fA-F-]{36})\)", r.out)
+                if not r.ok or m is None:
+                    log.warning("wifi: add failed (%d)", r.code)
+                    adding["state"], adding["error"] = "failed", "failed"
+                    return
+                uuid = m[1]
+                # Never logged: nmcli's editor repeats what it was given.
+                r = await self._run(
+                    "connection", "edit", "uuid", uuid,
+                    stdin=f"set 802-11-wireless-security.psk {password}\nsave\nquit\n",
+                )  # fmt: skip
+                if not r.ok or "Error" in r.out:
+                    log.warning("wifi: storing the password failed (%s)", uuid)
+                    adding["state"], adding["error"] = "failed", "failed"
+                    return
+                r = await self._run("--wait", str(CONNECT_TIMEOUT_S), "connection", "up", "uuid", uuid)
+                if r.ok:
+                    await self._run("connection", "modify", "uuid", uuid, "connection.autoconnect", "yes")
+                    joined = True
+                    adding["state"] = "connected"
+                    log.info("wifi: added and connected (%s)", uuid)
+                else:
+                    adding["state"], adding["error"] = "failed", failure(r.err)
+                    log.info("wifi: adding %s failed: %s", uuid, adding["error"])
+            finally:
+                if uuid is not None and not joined:
+                    await self._run("connection", "delete", "uuid", uuid)
+                    self._ssids.pop(uuid, None)
+                self._connecting = self._joining = None
                 self._changed()
 
     async def forget(self, network_id: str) -> str | None:
@@ -326,6 +431,7 @@ class Wifi:
             if len(f) < 4 or not f[1]:
                 continue  # hidden networks have no name
             security = f[3].strip()
+            wpa = "WPA1" in security or "WPA2" in security
             try:
                 signal = int(f[2])
             except ValueError:
@@ -334,9 +440,11 @@ class Wifi:
                 Nearby(
                     ssid=f[1],
                     signal=signal,
-                    secure=security not in ("", "--"),
-                    enterprise="802.1X" in security,
+                    # OWE ("enhanced open") joins without a password.
+                    secure=wpa or "WPA3" in security or "WEP" in security,
+                    enterprise="802.1X" in security or "WEP" in security,
                     in_use=f[0].strip() == "*",
+                    key_mgmt="wpa-psk" if wpa else "sae",
                 )
             )
         return out

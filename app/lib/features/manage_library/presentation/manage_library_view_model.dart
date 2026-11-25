@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/backend/backend_providers.dart';
 import '../../../core/backend/models.dart';
+import '../../../core/backend/upload_site.dart';
 
 class ManageLibraryUiState extends Equatable {
   const ManageLibraryUiState({this.info, this.failed = false});
@@ -21,27 +22,6 @@ abstract interface class ManageLibraryActions {
   Future<void> newCode();
 }
 
-/// Asked again when Wi-Fi comes or goes: the link needs the GPi's address.
-final _uploadInfoProvider = FutureProvider.autoDispose<UploadInfo>((ref) {
-  ref.watch(deviceStatusProvider.select((s) => s.wifi));
-  return ref.watch(playerBackendProvider).uploadInfo();
-});
-
-/// The upload site is open while this screen is (and a while after).
-final _siteOpenProvider = Provider.autoDispose<void>((ref) {
-  final backend = ref.watch(playerBackendProvider);
-  Future<void> tell(bool open) async {
-    try {
-      await backend.setUploadOpen(open);
-    } on Object catch (e) {
-      debugPrint('upload site open=$open: $e');
-    }
-  }
-
-  tell(true);
-  ref.onDispose(() => tell(false));
-});
-
 final manageLibraryViewModelProvider =
     NotifierProvider.autoDispose<ManageLibraryViewModel, ManageLibraryUiState>(
       ManageLibraryViewModel.new,
@@ -51,8 +31,8 @@ class ManageLibraryViewModel extends Notifier<ManageLibraryUiState>
     implements ManageLibraryActions {
   @override
   ManageLibraryUiState build() {
-    ref.watch(_siteOpenProvider);
-    final info = ref.watch(_uploadInfoProvider);
+    ref.watch(uploadSiteOpenProvider);
+    final info = ref.watch(uploadInfoProvider);
     // While asking again, the last answer stays on screen.
     return info.hasError
         ? const ManageLibraryUiState(failed: true)
@@ -66,6 +46,6 @@ class ManageLibraryViewModel extends Notifier<ManageLibraryUiState>
     } on Object catch (e) {
       debugPrint('new code: $e');
     }
-    if (ref.mounted) ref.invalidate(_uploadInfoProvider);
+    if (ref.mounted) ref.invalidate(uploadInfoProvider);
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/backend/models.dart';
 import '../../../core/input/pad_listener.dart';
@@ -12,8 +13,9 @@ import '../../../l10n/app_localizations.dart';
 import 'wifi_view_model.dart';
 
 /// Parent mode → Wi-Fi. Up/down pick a row; on the first, left/right or A
-/// switch Wi-Fi; on a network A joins it, X forgets a saved one (after
-/// asking), Y searches again, B goes back.
+/// switch Wi-Fi; on a network A joins it (one nearby with a password: Add
+/// network, from a phone), X forgets a saved one (after asking), Y
+/// searches again, B goes back.
 class WifiScreen extends ConsumerStatefulWidget {
   const WifiScreen({super.key});
 
@@ -61,6 +63,12 @@ class _WifiScreenState extends ConsumerState<WifiScreen> {
           actions.moveSelection(1);
         case PadAction.left || PadAction.right when row is WifiSwitchRow:
           actions.setEnabled(a == PadAction.right);
+        case PadAction.a
+            when state.confirmForget == null &&
+                row is NearbyRow &&
+                row.network.secure &&
+                !row.network.enterprise:
+          context.go(Routes.addNetwork(row.network.ssid));
         case PadAction.a:
           actions.activate();
         case PadAction.x:
@@ -104,7 +112,6 @@ class _WifiScreenState extends ConsumerState<WifiScreen> {
     final note = switch (state.note) {
       null => null,
       WifiNote.lastNetwork => l10n.lastNetworkNote,
-      WifiNote.addWithPhone => l10n.addWithPhoneSoon,
       WifiNote.enterprise => l10n.enterpriseNote,
       WifiNote.turnOnFirst => l10n.turnWifiOnFirst,
       WifiNote.failed => l10n.somethingWentWrong,

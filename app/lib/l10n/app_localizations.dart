@@ -688,16 +688,10 @@ abstract class AppLocalizations {
   /// **'This is the only saved network. Add another one before forgetting it.'**
   String get lastNetworkNote;
 
-  /// Wi-Fi: picked a secured network nearby before adding from a phone exists
+  /// Wi-Fi: picked a company (802.1X) or old WEP network
   ///
   /// In en, this message translates to:
-  /// **'Networks with a password are added from a phone. That comes next.'**
-  String get addWithPhoneSoon;
-
-  /// Wi-Fi: picked a company (802.1X) network
-  ///
-  /// In en, this message translates to:
-  /// **'The GPi can\'t join company networks.'**
+  /// **'The GPi can\'t join this kind of network.'**
   String get enterpriseNote;
 
   /// Wi-Fi: tried to connect while Wi-Fi is off
@@ -711,6 +705,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The GPi sees only 2.4 GHz networks.'**
   String get only24GhzNote;
+
+  /// Title of the screen where a phone sends a network's password
+  ///
+  /// In en, this message translates to:
+  /// **'Add network'**
+  String get addNetwork;
+
+  /// Add network: under 'Scan with a phone'; name is the network
+  ///
+  /// In en, this message translates to:
+  /// **'Then type the password for {name} there.'**
+  String typePasswordThere(String name);
+
+  /// Add network: the page's address to type instead of scanning
+  ///
+  /// In en, this message translates to:
+  /// **'or open {address}'**
+  String orOpenAddress(String address);
+
+  /// Add network: note at the bottom
+  ///
+  /// In en, this message translates to:
+  /// **'The phone must be on the same Wi-Fi as the GPi.'**
+  String get addSameWifiNote;
+
+  /// Add network: before the phone sent a password
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the password…'**
+  String get waitingForPassword;
+
+  /// Add network: wrong password
+  ///
+  /// In en, this message translates to:
+  /// **'That password didn\'t work. Try again on the phone.'**
+  String get passwordDidntWork;
+
+  /// Add network: the network went out of range
+  ///
+  /// In en, this message translates to:
+  /// **'The GPi can\'t find the network any more. It sees only 2.4 GHz networks.'**
+  String get addNotFound;
+
+  /// Add network: joining failed for another reason
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t join it. Try again on the phone.'**
+  String get addFailed;
+
+  /// Add network: the GPi is offline
+  ///
+  /// In en, this message translates to:
+  /// **'To add a network from a phone, the GPi has to be on Wi-Fi.'**
+  String get addNeedsWifi;
+
+  /// Add network: Wi-Fi went off or the network is gone
+  ///
+  /// In en, this message translates to:
+  /// **'This network can\'t be added right now.'**
+  String get cantAddNetwork;
 }
 
 class _AppLocalizationsDelegate
