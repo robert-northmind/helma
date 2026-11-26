@@ -17,7 +17,7 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 # The clips ship in the UI's bundle (scripts/deploy.sh); German only so far.
-CLIPS_DIR = "/opt/gpi/current/ui/flutter_assets/assets/learn/de"
+CLIPS_DIR = "/opt/gpi/current/ui/assets/learn/de"
 
 _NAME = re.compile(r"[a-z0-9_]+")
 
