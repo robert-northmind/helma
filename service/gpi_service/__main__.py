@@ -17,6 +17,7 @@ from .players import Players
 from .screen import Screen
 from .soloist import Soloist
 from .soloist_setup import SoloistSetup
+from .speech import CLIPS_DIR, Speech
 from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from .status import Status, clock_synced
 from .store import Store
@@ -78,7 +79,7 @@ async def serve(args):
     shelf = None
     if soloist is not None:
         shelf = SpotifyShelf(player, uploads, rescan, lambda: send({"type": "spotify"}), setup=SoloistSetup(soloist, data))
-    app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env", wifi, shelf)
+    app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env", wifi, shelf, Speech(Path(args.learn_clips)))
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", args.port).start()
@@ -176,6 +177,7 @@ def main():
         default="ws://127.0.0.1:8766",
         help="Spotify Soloist's WebSocket API, for Spotify items; '': no Spotify",
     )
+    parser.add_argument("--learn-clips", default=CLIPS_DIR, help="the learning games' spoken clips: <name>.wav")
     parser.add_argument("--no-pad", dest="pad", action="store_false", help="don't read the gamepad")
     parser.add_argument("--upload-port", type=int, default=8080, help="upload page on the home network; 0: off")
     parser.add_argument("-v", "--verbose", action="store_true")

@@ -1,0 +1,162 @@
+import asyncio
+import sys
+
+import pytest
+
+from gpi_service.api import make_app
+from gpi_service.speech import Speech, output_device
+from gpi_service.store import Store
+
+# Stands in for aplay: notes the clip it was given, then "plays" for as
+# long as the file says (seconds).
+PLAYER = """
+import sys, time
+from pathlib import Path
+clip = Path(sys.argv[2])
+with open(sys.argv[1], "a") as log:
+    log.write(clip.stem + "\\n")
+time.sleep(float(clip.read_text()))
+with open(sys.argv[1], "a") as log:
+    log.write(clip.stem + " done\\n")
+"""
+
+
+class FakePlayer:
+    def __init__(self, played):
+        self.played = played
+        self.pauses = []
+
+    async def pause(self):
+        self.pauses.append(self.played())  # what had been said by then
+
+
+@pytest.fixture
+async def env(tmp_path, aiohttp_client):
+    clips = tmp_path / "clips"
+    clips.mkdir()
+    log = tmp_path / "said.log"
+
+    def played():
+        return log.read_text().split("\n")[:-1] if log.exists() else []
+
+    def clip(name, seconds=0.0):
+        (clips / f"{name}.wav").write_text(str(seconds))
+
+    store = Store(tmp_path / "gpi.db")
+    player = FakePlayer(played)
+    speech = Speech(clips, [sys.executable, "-c", PLAYER, str(log)])
+    client = await aiohttp_client(make_app(player, store, tmp_path / "covers", speech=speech))
+    yield client, clip, played, player, store, speech
+    store.close()
+
+
+async def _until(condition, timeout=5.0):
+    for _ in range(int(timeout / 0.01)):
+        if condition():
+            return
+        await asyncio.sleep(0.01)
+    assert condition()
+
+
+async def test_progress_is_stored(env, tmp_path):
+    client, _, _, _, store, _ = env
+    assert await (await client.get("/api/learn/progress")).json() == {"progress": None}
+    progress = '{"letters": {"a": 3}, "name": "Zoë"}'
+    assert (await client.post("/api/learn/progress", json={"progress": progress})).status == 200
+    assert await (await client.get("/api/learn/progress")).json() == {"progress": progress}
+    again = Store(tmp_path / "gpi.db")  # as after a restart
+    assert again.setting("learn_progress") == progress
+    again.close()
+    for bad in ({"progress": {"a": 1}}, {"progress": None}, {}, ["x"]):
+        assert (await client.post("/api/learn/progress", json=bad)).status == 400
+    assert store.setting("learn_progress") == progress
+
+
+async def test_progress_too_large(env):
+    client, _, _, _, store, _ = env
+    assert (await client.post("/api/learn/progress", json={"progress": "x" * 200_000})).status == 200
+    assert (await client.post("/api/learn/progress", json={"progress": "x" * 200_001})).status == 400
+    assert (await client.post("/api/learn/progress", json={"progress": "ä" * 100_001})).status == 400  # bytes
+    assert len(store.setting("learn_progress")) == 200_000
+
+
+async def test_say_plays_clips_in_order_after_pausing(env):
+    client, clip, played, player, _, _ = env
+    clip("fx_start")
+    clip("menu", 0.2)
+    resp = await client.post("/api/learn/say", json={"clips": ["fx_start", "menu"]})
+    assert (resp.status, await resp.json()) == (200, {})
+    # Answered only once the last clip had ended.
+    assert played() == ["fx_start", "fx_start done", "menu", "menu done"]
+    assert player.pauses == [[]]  # once, before anything was said
+
+
+async def test_say_skips_missing_clips(env):
+    client, clip, played, player, _, _ = env
+    clip("menu")
+    assert (await client.post("/api/learn/say", json={"clips": ["nothing", "menu", "gone"]})).status == 200
+    assert played() == ["menu", "menu done"]
+    assert (await client.post("/api/learn/say", json={"clips": ["nothing"]})).status == 200
+    assert len(player.pauses) == 1  # nothing to say: playback goes on
+
+
+async def test_say_rejects_bad_names(env, tmp_path):
+    client, clip, played, player, _, _ = env
+    clip("menu")
+    (tmp_path / "secret.wav").write_text("0")
+    for bad in (["../secret"], ["menu", "Menu"], ["a/b"], ["a.b"], [""], ["menu\n"], [3], "menu", None):
+        assert (await client.post("/api/learn/say", json={"clips": bad})).status == 400, bad
+    assert (await client.post("/api/learn/say", json={})).status == 400
+    assert played() == [] and player.pauses == []
+
+
+async def test_newer_say_cuts_the_one_before(env):
+    client, clip, played, player, _, _ = env
+    clip("long", 30)
+    clip("never")
+    clip("menu")
+    started = asyncio.get_running_loop().time()
+    first = asyncio.create_task(client.post("/api/learn/say", json={"clips": ["long", "never"]}))
+    await _until(lambda: played() == ["long"])
+    second = await client.post("/api/learn/say", json={"clips": ["menu"]})
+    assert (second.status, await second.json()) == (200, {})
+    resp = await asyncio.wait_for(first, 5)
+    assert (resp.status, await resp.json()) == (200, {})
+    assert played() == ["long", "menu", "menu done"]  # cut, and the rest of its list dropped
+    assert asyncio.get_running_loop().time() - started < 20
+
+
+async def test_empty_say_only_stops(env):
+    client, clip, played, player, _, _ = env
+    clip("long", 30)
+    first = asyncio.create_task(client.post("/api/learn/say", json={"clips": ["long"]}))
+    await _until(lambda: played() == ["long"])
+    assert (await client.post("/api/learn/say", json={"clips": []})).status == 200
+    assert (await asyncio.wait_for(first, 5)).status == 200
+    assert played() == ["long"] and len(player.pauses) == 1
+
+
+async def test_shutdown_stops_the_player(env):
+    client, clip, played, _, _, speech = env
+    clip("long", 30)
+    first = asyncio.create_task(client.post("/api/learn/say", json={"clips": ["long"]}))
+    await _until(lambda: played() == ["long"])
+    process = speech._process
+    await client.app.shutdown()
+    assert process.returncode is not None and speech._process is None
+    assert (await asyncio.wait_for(first, 5)).status == 200
+
+
+async def test_no_player_command_is_silent(env, tmp_path):
+    _, clip, _, _, _, _ = env
+    clip("menu")
+    await Speech(tmp_path / "clips", [str(tmp_path / "no-such-player")]).say(["menu"])
+
+
+async def test_speech_refuses_bad_names_itself(env, tmp_path):
+    with pytest.raises(ValueError):
+        await Speech(tmp_path / "clips", ["true"]).say(["../x"])
+
+
+def test_output_device_is_by_card_name():
+    assert output_device() == "plughw:CARD=Headphones,DEV=0"

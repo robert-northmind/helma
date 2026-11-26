@@ -71,6 +71,16 @@ HTTP
                             (see spotify_shelf.py)
     GET /api/device         storage, memory, temperature, power, Wi-Fi,
                             address, uptime, version (see device.py)
+    GET /api/learn/progress {progress}: the learning games' progress, a
+                            JSON string only the UI reads, null before the
+                            first save; POST /api/learn/progress
+                            {"progress": string} keeps it (400 over
+                            MAX_LEARN_PROGRESS bytes)
+    POST /api/learn/say     {"clips": [name]} -> {} once the clips have
+                            played one after the other, or a newer call cut
+                            them; pauses playback first. []: only stops.
+                            400 for a name that isn't a-z, 0-9, _; a clip
+                            without a file is skipped (see speech.py)
 WebSocket /api/ws (JSON messages)
     service -> UI  {"type": "state", itemId, trackIndex, trackCount,
                     trackTitle, position, duration, playing}   on change
@@ -108,6 +118,7 @@ from .parent_pin import ParentPin, Wait
 from .players import Players
 from .status import Status
 from .screen import Screen
+from .speech import Speech, valid_clip
 from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from .library import item_cover_url, series_list
 from .store import DEFAULTS, LANGUAGES, Store, current_language
@@ -128,6 +139,7 @@ STATUS = web.AppKey("status", Status)
 UPLOADS = web.AppKey("uploads", Uploads)
 WIFI = web.AppKey("wifi", Wifi)
 LIBRARY = web.AppKey("library", Path)
+SPEECH = web.AppKey("speech", Speech)
 
 _SAFE_ID = re.compile(r"^[^/\\\x00]+$")
 
@@ -143,6 +155,7 @@ def make_app(
     look_file: Path | None = None,
     wifi: Wifi | None = None,
     spotify: SpotifyShelf | None = None,
+    speech: Speech | None = None,
 ) -> web.Application:
     """library_dir: for series' own covers (none without it). look_file:
     kept in step with the theme setting (see write_look_file)."""
@@ -186,6 +199,12 @@ def make_app(
     app.router.add_post("/api/parent-pin", _set_parent_pin)
     app.router.add_post("/api/parent-pin/check", _check_parent_pin)
     app.router.add_get("/api/device", _device)
+    app.router.add_get("/api/learn/progress", _learn_progress)
+    app.router.add_post("/api/learn/progress", _set_learn_progress)
+    if speech is not None:
+        app[SPEECH] = speech
+        app.router.add_post("/api/learn/say", _learn_say)
+        app.on_shutdown.append(lambda app: speech.stop())
     add_spotify_routes(app, spotify)
     app.router.add_get("/api/items/{id}/tracks", _tracks)
     app.router.add_get("/api/series", _series)
@@ -194,6 +213,33 @@ def make_app(
     app.router.add_get("/api/ws", _ws)
     app.on_shutdown.append(_close_sockets)
     return app
+
+
+MAX_LEARN_PROGRESS = 200_000  # bytes
+
+
+async def _learn_progress(request: web.Request) -> web.Response:
+    return web.json_response({"progress": request.app[STORE].setting("learn_progress") or None})
+
+
+async def _set_learn_progress(request: web.Request) -> web.Response:
+    body = await request.json()
+    progress = body.get("progress") if isinstance(body, dict) else None
+    if not isinstance(progress, str) or not progress:
+        raise web.HTTPBadRequest(text="progress must be a string")
+    if len(progress.encode()) > MAX_LEARN_PROGRESS:
+        raise web.HTTPBadRequest(text=f"progress is at most {MAX_LEARN_PROGRESS} bytes")
+    request.app[STORE].set_setting("learn_progress", progress)
+    return web.json_response({"progress": progress})
+
+
+async def _learn_say(request: web.Request) -> web.Response:
+    body = await request.json()
+    clips = body.get("clips") if isinstance(body, dict) else None
+    if not isinstance(clips, list) or not all(valid_clip(name) for name in clips):
+        raise web.HTTPBadRequest(text="clips must be a list of names (a-z, 0-9, _)")
+    await request.app[SPEECH].say(clips, before=request.app[PLAYER].pause)
+    return web.json_response({})
 
 
 async def _close_sockets(app: web.Application):

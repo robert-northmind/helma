@@ -19,6 +19,7 @@ import argparse
 import asyncio
 import io
 import json
+import sys
 import tempfile
 from pathlib import Path
 
@@ -28,6 +29,7 @@ from PIL import Image
 from gpi_service import library
 from gpi_service.api import broadcast, make_app
 from gpi_service.players import Players
+from gpi_service.speech import Speech
 from gpi_service.spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from gpi_service.store import Store
 from gpi_service.upload import Uploads, make_upload_app
@@ -136,7 +138,10 @@ async def main(port: int):
     uploads = Uploads(store, library_dir, covers, rescan)
     uploads.set_screen(True)  # on the Mac: always open
     shelf = SpotifyShelf(player, uploads, rescan, lambda: broadcast(app, {"type": "spotify"}))
-    app = make_app(player, store, covers, uploads=uploads, library_dir=library_dir, spotify=shelf)
+    # The learning games' clips from the checkout, out of the Mac's speakers.
+    clips = Path(__file__).parents[2] / "app" / "assets" / "learn" / "de"
+    speech = Speech(clips, ["afplay"] if sys.platform == "darwin" else None)
+    app = make_app(player, store, covers, uploads=uploads, library_dir=library_dir, spotify=shelf, speech=speech)
 
     async def spotify_cover(request: web.Request) -> web.Response:
         """What Spotify's CDN would serve for a cover."""
