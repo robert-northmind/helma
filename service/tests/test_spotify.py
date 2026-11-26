@@ -609,3 +609,56 @@ async def test_api_key_failures(shelf_env, tmp_path):
         with pytest.raises(SetupError) as err:
             await setup.set_key("key")
         assert err.value.code == code
+
+
+async def test_soloist_restarted_while_stuck_logged_out(tmp_path):
+    """Soloist started before the internet was there stays logged out:
+    restarted after a while, less often each time, never without a session
+    seen before or without the internet."""
+    soloist = type("S", (), {"connected": True, "logged_in": False})()
+    restarts, now, net = [], [0.0], {"up": True}
+
+    async def run(argv, stdin=None, env=None):
+        restarts.append(now[0])
+        return 0
+
+    async def online():
+        return net["up"]
+
+    (tmp_path / "soloist").mkdir()
+    setup = SoloistSetup(soloist, tmp_path, tmp_path / "fetch", run)
+    task = asyncio.create_task(setup.watch(online, every=0, clock=lambda: now[0]))
+
+    async def at(t):
+        now[0] = t
+        for _ in range(5):
+            await asyncio.sleep(0)
+
+    await at(100)
+    assert restarts == [], "no session seen yet: a phone may still have to pick the GPi"
+    soloist.logged_in = True
+    await at(101)
+    assert (tmp_path / "soloist" / "had-session").exists()
+    soloist.logged_in = False
+    net["up"] = False
+    await at(200)
+    await at(300)
+    assert restarts == [], "offline: a restart wouldn't help"
+    net["up"] = True
+    await at(310)
+    await at(339)
+    assert restarts == []
+    await at(341)
+    assert restarts == [341]
+    for t in range(342, 2000, 5):
+        await at(t)
+    gaps = [b - a for a, b in zip(restarts, restarts[1:])]
+    assert len(restarts) >= 3 and all(g >= 120 for g in gaps) and gaps == sorted(gaps), gaps
+    soloist.logged_in = True
+    await at(2001)
+    soloist.logged_in = False
+    before = len(restarts)
+    await at(2002)
+    await at(2040)
+    assert len(restarts) == before + 1, "a login resets the wait"
+    task.cancel()

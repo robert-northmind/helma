@@ -1,8 +1,12 @@
 [Unit]
 Description=GPi player: Spotify (Soloist, Spotify's headless client)
-# Soloist waits for the network itself.
-After=network.target gpi-pulse.service
-Wants=gpi-pulse.service
+# Soloist restores its Spotify session only once, at start, so it waits for
+# Wi-Fi (at most 60 s; offline it starts anyway). Through the wait unit, not
+# network-online.target, so nothing else waits at boot (setup_device.sh
+# disables it for that). The device service restarts Soloist if it still
+# ends up logged out (SoloistSetup.watch).
+After=network.target gpi-pulse.service NetworkManager-wait-online.service
+Wants=gpi-pulse.service NetworkManager-wait-online.service
 RequiresMountsFor=/var/lib/gpi /opt/gpi
 # Not until a parent has entered a Soloist API key (Manage library ->
 # Spotify); the device service starts this unit then.

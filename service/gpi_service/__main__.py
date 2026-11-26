@@ -79,8 +79,10 @@ async def serve(args):
 
     wifi = Wifi(store, wifi_changed)
     shelf = None
+    soloist_setup = None
     if soloist is not None:
-        shelf = SpotifyShelf(player, uploads, rescan, lambda: send({"type": "spotify"}), setup=SoloistSetup(soloist, data))
+        soloist_setup = SoloistSetup(soloist, data)
+        shelf = SpotifyShelf(player, uploads, rescan, lambda: send({"type": "spotify"}), setup=soloist_setup)
     app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env", wifi, shelf, Speech(Path(args.learn_clips)))
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
@@ -109,6 +111,7 @@ async def serve(args):
     ]
     if soloist is not None:
         tasks.append(asyncio.create_task(soloist.run()))
+        tasks.append(asyncio.create_task(soloist_setup.watch()))
     async def start_wifi():
         await wifi.cleanup()
         await wifi.apply_setting()

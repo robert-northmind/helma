@@ -16,15 +16,33 @@ once a key is stored. Both live under <data>/soloist.
 import asyncio
 import logging
 import os
+import time
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from .soloist import Soloist
+from .status import nmcli
+from .telemetry import TELEMETRY
 
 log = logging.getLogger(__name__)
 
 UNIT = "gpi-soloist.service"
 FETCH = Path(__file__).resolve().parents[2] / "system" / "soloist" / "fetch"
 MAX_KEY = 512  # characters; real keys are far shorter
+
+# Soloist restores its Spotify session only once, when it starts. Started
+# while the internet isn't there (Wi-Fi still connecting at boot, or gone
+# for a while), it stays logged out ("login failed: make sure the API key is
+# valid") until restarted. watch() restarts it then, less often each time.
+STUCK_AFTER = 30.0  # s logged out with the internet there before a restart
+BACKOFF = (120.0, 1800.0)  # s between restarts: first, at most (doubling)
+WATCH_EVERY = 10.0  # s
+
+
+async def online() -> bool:
+    """NetworkManager sees the internet (not only a network, or the
+    setup hotspot)."""
+    return (await nmcli("networking", "connectivity") or "").strip() == "full"
 
 
 class SetupError(Exception):
@@ -83,3 +101,41 @@ class SoloistSetup:
             log.info("Soloist API key stored")
             if await self._run(["systemctl", "--no-block", "restart", UNIT]) != 0:
                 raise SetupError("failed", "couldn't start Spotify's player")
+
+    async def watch(
+        self,
+        online: Callable[[], Awaitable[bool]] = online,
+        every: float = WATCH_EVERY,
+        clock: Callable[[], float] = time.monotonic,
+    ):
+        """Restart Soloist while it runs logged out though it had a Spotify
+        session and the internet is there. Runs until cancelled."""
+        session = self.home / "had-session"  # Soloist was logged in once
+        stuck_since: float | None = None
+        not_before, wait = 0.0, BACKOFF[0]
+        while True:
+            await asyncio.sleep(every)
+            s = self.soloist
+            if s.logged_in:
+                stuck_since, not_before, wait = None, 0.0, BACKOFF[0]
+                if not session.exists() and self.home.is_dir():
+                    session.touch()
+                continue
+            if not s.connected or not session.exists() or not await online():
+                stuck_since = None
+                continue
+            now = clock()
+            if stuck_since is None:
+                stuck_since = now
+            if now - stuck_since < STUCK_AFTER or now < not_before:
+                continue
+            log.warning("soloist: logged out with the internet there for %.0f s: restarting it", now - stuck_since)
+            TELEMETRY.count(
+                "gpi.spotify.soloist.restarts",
+                unit="{restart}",
+                description="Soloist restarted because it stayed logged out with the internet there",
+            )
+            async with self._lock:
+                if await self._run(["systemctl", "--no-block", "restart", UNIT]) != 0:
+                    log.warning("soloist: restart failed")
+            stuck_since, not_before, wait = None, now + wait, min(wait * 2, BACKOFF[1])
