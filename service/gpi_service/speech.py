@@ -1,7 +1,8 @@
 """What the learning games say: spoken clips, one after the other.
 
-A clip is `<clips_dir>/<name>.wav`, played by `aplay` straight to the sound
-card. Only one call speaks at a time: a newer one cuts the one before it.
+A clip is `<clips_dir>/<language>/<name>.wav` (the games speak several
+languages, each with its own recordings under the same names), played by
+`aplay` straight to the sound card. Only one call speaks at a time: a newer one cuts the one before it.
 A clip without a file is skipped, so without the clips (they are generated,
 see app/assets/learn/README.md) the games run silently.
 
@@ -16,15 +17,22 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-# The clips ship in the UI's bundle (scripts/deploy.sh); German only so far.
-CLIPS_DIR = "/opt/gpi/current/ui/assets/learn/de"
+# The clips ship in the UI's bundle (scripts/deploy.sh), a folder for each
+# language.
+CLIPS_DIR = "/opt/gpi/current/ui/assets/learn"
 
 _NAME = re.compile(r"[a-z0-9_]+")
+_LANGUAGE = re.compile(r"[a-z]{2}")
 
 
 def valid_clip(name: object) -> bool:
     """Whether `name` may be looked up as a file at all."""
     return isinstance(name, str) and _NAME.fullmatch(name) is not None
+
+
+def valid_language(code: object) -> bool:
+    """Whether `code` may be looked up as a clips folder at all."""
+    return isinstance(code, str) and _LANGUAGE.fullmatch(code) is not None
 
 
 def output_device() -> str:
@@ -43,12 +51,15 @@ class Speech:
         self._speaking = asyncio.Lock()
         self._process: asyncio.subprocess.Process | None = None
 
-    async def say(self, clips: list[str], before: Callable[[], Awaitable[None]] | None = None):
-        """Returns when the clips have played or a newer call (or stop) cut
-        them. Stops what an earlier call still plays first. before: awaited
-        once, ahead of the first clip that has a file."""
+    async def say(self, clips: list[str], language: str, before: Callable[[], Awaitable[None]] | None = None):
+        """Returns when the clips have played in `language` ("de") or a newer
+        call (or stop) cut them. Stops what an earlier call still plays
+        first. before: awaited once, ahead of the first clip that has a
+        file."""
         if not all(valid_clip(name) for name in clips):
             raise ValueError("clip names are a-z, 0-9 and _")
+        if not valid_language(language):
+            raise ValueError("a language is two letters")
         self._turn += 1
         turn = self._turn
         await self._cut()
@@ -56,7 +67,7 @@ class Speech:
             for name in clips:
                 if turn != self._turn:
                     return
-                file = self.clips_dir / f"{name}.wav"
+                file = self.clips_dir / language / f"{name}.wav"
                 if not await asyncio.to_thread(file.is_file):
                     continue
                 if before is not None:

@@ -4,9 +4,13 @@ Flutter UI for the player, run on the device with flutter-pi. Screens: splash �
 
 ## Learn
 
-Learn opens the learning games, for a child of about 5–6: numbers, the clock and letters. They are in German whatever the UI language, and they look the same in every look of the player: their own paper-and-ink style (`lib/features/learn/presentation/learn_look.dart`) over the whole screen, without the status bar. Opening Learn pauses playback.
+Learn opens the learning games, for a child of about 5–6: numbers, the clock and letters. They speak German, Swedish or English, and they look the same in every look of the player: their own paper-and-ink style (`lib/features/learn/presentation/learn_look.dart`) over the whole screen, without the status bar. Opening Learn pauses playback.
 
 Everything is spoken; a child doesn't need to read. Left/right (on the Learn screen also up/down) move, A picks, Y says the question again, B goes back. The Learn screen and every question start with nothing selected; the first press of an arrow goes to the first card, and says its name where cards have one.
+
+The games start in the player's language (Settings → Language). The Learn screen shows the language's flag and name at the bottom; Y goes to the next one, and the games say hello in it; the player's own language stays, so a child can try some English on a German player. The choice holds until the app restarts or the player's language changes.
+
+The games' names, here in German:
 
 | Game | What the child does |
 |---|---|
@@ -24,16 +28,22 @@ How the games teach, and why, is in `reports/Kids learning section evidence.md`:
 - **A wrong choice is explained, not marked.** The game says what was picked, shows and says what is right and why (counts the things aloud, turns the clock, names the hands), takes the wrong card away and asks again.
 - **Each game moves along a ladder of items** (`ladderOf` in `domain/games.dart`), a few at a time. An item is known once it was right twice running, or right the first time it was ever asked, so a child who already counts to five isn't walked through it. Known items come back after a day, then after three (`domain/progress.dart`). Only the first answer to a question counts.
 - **A round is five or six questions; a visit ends itself after three rounds**: the games say goodbye and any button goes home. Nothing is timed, scored or locked, and stories and music never depend on the games.
-- **Parents**: Parent mode → Learn shows, for each game, how many items are known and in practice, and things to try together away from the device.
+- **Parents**: Parent mode → Learn shows, for each game, how many items are known and in practice in the language the games speak now, and things to try together away from the device.
 
-What the child knows is kept by the device service (`/api/learn/progress`), as is the speaking (`/api/learn/say`, through the case's speaker); on the Mac the fake backend keeps progress in its settings file and the clips play through `afplay`.
+Each language is written on its own, not translated (`scripts/learn_words.py`):
+
+- **Letters**: its own letters in its own order, each with words that start with the letter's plain sound. German teaches 20 letters. Swedish teaches 23, with Å, Ä and Ö and without C, Q, W, X, Z and Y; K and G only where they are hard ("katt", not "kyckling"), and nothing that starts sj-, stj-, skj-, lj-, hj- or dj-. English (American) teaches 24, without Q and X, with short vowels only ("apple", "egg", "insect"), hard C and G only, and no digraphs or silent letters ("ship", "chair", "knee"); C and K make the same sound and are never offered side by side.
+- **Clock**: a half hour is kept as the hour it leads to (`ShowClock(3, half: true)` is 2:30), which is how German ("halb drei") and Swedish ("halv tre") say it. English says "half past two" and explains that the small hand is halfway between the two and the three.
+- **What the child knows** of letters is kept for each language (`letterItem` in `domain/games.dart`); numbers and the clock are learned once, whichever language asked.
+
+What the child knows is kept by the device service (`/api/learn/progress`), as is the speaking (`/api/learn/say` with the games' language, through the case's speaker); on the Mac the fake backend keeps progress in its settings file and the clips play through `afplay`.
 
 The games' spoken clips and pictures are files in the repository:
 
-- `assets/learn/de/`: the roughly 630 clips, kept in Git LFS (a clone needs `git lfs` to get them; without them the games are silent). They were recorded with OpenAI's text-to-speech (model `gpt-4o-mini-tts`, voice "marin", told to speak like a warm kindergarten teacher) by `OPENAI_API_KEY=… uv run scripts/make_learn_speech.py`, which records only the clips that are missing; `--all` records every clip again, for well under a dollar. A letter's sound is written the way it should be held ("Mmmmm") and said inside its sentence.
-- `assets/learn/pictures/`: OpenMoji pictures (CC BY-SA 4.0), fetched by `python3 scripts/fetch_learn_pictures.py`.
+- `assets/learn/de/`, `sv/`, `en/`: each language's 600 to 660 clips, under the same names (a-z, 0-9 and _ only: the service plays nothing else, so a letter is small and å, ä, ö are written aa, ae, oe), kept in Git LFS (a clone needs `git lfs` to get them; without them the games are silent). They were recorded with OpenAI's text-to-speech (model `gpt-4o-mini-tts`, voice "marin", told to speak like a warm kindergarten teacher) by `OPENAI_API_KEY=… uv run scripts/make_learn_speech.py`, which records only the clips that are missing; `--lang sv` keeps to one language and `--all` records every clip again, for well under a dollar a language. A letter's sound is written the way it should be held ("Mmmmm") and said inside its sentence. The voice doesn't always say a sound as written (now and then the letter's name, another sound, the sound twice, or nothing), so `--listen` has every clip with a letter's sound written down again by OpenAI's `whisper-1` and records the ones again where that isn't the letter; Swedish and English were recorded with it, German was not. Where the spelling alone wasn't enough, a letter has a hint for the voice (`HINTS` in `scripts/learn_words.py`).
+- `assets/learn/pictures/`: OpenMoji pictures (CC BY-SA 4.0), fetched by `python3 scripts/fetch_learn_pictures.py`. The languages share them: a picture has a name of its own (`moon.png`) and a word in each language that uses it.
 
-The words, their letters and sounds are in `scripts/learn_words.py` and `lib/features/learn/domain/words.dart`, which must agree; `flutter test` checks that every clip and picture the games ask for exists. `flutter test test/tools/learn_screens_test.dart` plays every game through and writes `build/screens/learn/*.png`.
+The words, their letters and sounds are in `scripts/learn_words.py`; `python3 scripts/learn_words.py` writes `lib/features/learn/domain/words.dart` from it. `flutter test` checks for each language that every clip and picture the games ask for exists. `flutter test test/tools/learn_screens_test.dart` plays every game through in each language and writes `build/screens/learn/<language>/*.png`.
 
 The games' typeface is Andika (SIL Open Font License, in `assets/fonts/`), drawn for children learning to read.
 

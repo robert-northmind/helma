@@ -124,7 +124,7 @@ class QuizViewModel extends Notifier<QuizState> implements QuizActions {
     _items = ref
         .read(learnProgressProvider)
         .pick(
-          ladderOf(game),
+          ladderOf(game, ref.read(learnLanguageProvider).code),
           day: ref.read(learnTodayProvider)(),
           shuffle: (list) => list.shuffle(random),
         );

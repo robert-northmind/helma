@@ -139,7 +139,7 @@ async def main(port: int):
     uploads.set_screen(True)  # on the Mac: always open
     shelf = SpotifyShelf(player, uploads, rescan, lambda: broadcast(app, {"type": "spotify"}))
     # The learning games' clips from the checkout, out of the Mac's speakers.
-    clips = Path(__file__).parents[2] / "app" / "assets" / "learn" / "de"
+    clips = Path(__file__).parents[2] / "app" / "assets" / "learn"
     speech = Speech(clips, ["afplay"] if sys.platform == "darwin" else None)
     app = make_app(player, store, covers, uploads=uploads, library_dir=library_dir, spotify=shelf, speech=speech)
 

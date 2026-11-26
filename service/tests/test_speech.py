@@ -33,14 +33,14 @@ class FakePlayer:
 @pytest.fixture
 async def env(tmp_path, aiohttp_client):
     clips = tmp_path / "clips"
-    clips.mkdir()
     log = tmp_path / "said.log"
 
     def played():
         return log.read_text().split("\n")[:-1] if log.exists() else []
 
-    def clip(name, seconds=0.0):
-        (clips / f"{name}.wav").write_text(str(seconds))
+    def clip(name, seconds=0.0, language="en"):  # "en": a new store's language
+        (clips / language).mkdir(parents=True, exist_ok=True)
+        (clips / language / f"{name}.wav").write_text(str(seconds))
 
     store = Store(tmp_path / "gpi.db")
     player = FakePlayer(played)
@@ -100,6 +100,31 @@ async def test_say_skips_missing_clips(env):
     assert len(player.pauses) == 1  # nothing to say: playback goes on
 
 
+async def test_say_speaks_the_language_asked_for(env):
+    client, clip, played, _, store, _ = env
+    clip("menu", language="sv")
+    clip("menu", 0.1, language="de")
+    clip("letters", language="de")
+
+    async def say(clips, **more):
+        return (await client.post("/api/learn/say", json={"clips": clips, **more})).status
+
+    # The Learn screen's language, whatever the player's own is.
+    assert await say(["menu"], language="sv") == 200
+    assert played() == ["menu", "menu done"]
+    assert await say(["letters"], language="sv") == 200  # recorded in German only
+    assert len(played()) == 2
+    # Without one: the stored language.
+    assert await say(["menu"]) == 200  # no English clip
+    assert len(played()) == 2
+    store.set_setting("language", "de")
+    assert await say(["letters"]) == 200
+    assert played()[2:] == ["letters", "letters done"]
+    for bad in ("../de", "DE", "deu", "", 3, None):
+        assert await say(["menu"], language=bad) == 400, bad
+    assert len(played()) == 4
+
+
 async def test_say_rejects_bad_names(env, tmp_path):
     client, clip, played, player, _, _ = env
     clip("menu")
@@ -150,12 +175,15 @@ async def test_shutdown_stops_the_player(env):
 async def test_no_player_command_is_silent(env, tmp_path):
     _, clip, _, _, _, _ = env
     clip("menu")
-    await Speech(tmp_path / "clips", [str(tmp_path / "no-such-player")]).say(["menu"])
+    await Speech(tmp_path / "clips", [str(tmp_path / "no-such-player")]).say(["menu"], "en")
 
 
 async def test_speech_refuses_bad_names_itself(env, tmp_path):
+    speech = Speech(tmp_path / "clips", ["true"])
     with pytest.raises(ValueError):
-        await Speech(tmp_path / "clips", ["true"]).say(["../x"])
+        await speech.say(["../x"], "en")
+    with pytest.raises(ValueError):
+        await speech.say(["menu"], "../en")
 
 
 def test_output_device_is_by_card_name():

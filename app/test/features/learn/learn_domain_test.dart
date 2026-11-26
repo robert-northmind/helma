@@ -76,40 +76,132 @@ void main() {
   });
 
   group('games', () {
-    test('every question has its right answer among the choices', () {
-      final random = Random(2);
-      for (final game in LearnGame.values) {
-        for (final item in ladderOf(game)) {
-          if (game == LearnGame.set) continue;
-          final task = buildTask(item, const LearnProgress(), random);
-          final what = item.split(':').last;
-          final right = task.options[task.answer];
-          switch (right) {
-            case ShowNumeral(:final n):
-              expect(
-                n,
-                game == LearnGame.next ? int.parse(what) + 1 : int.parse(what),
-                reason: item,
-              );
-            case ShowDots(:final n):
-              expect(n, int.parse(what.split('-').last), reason: item);
-            case ShowClock(:final hour, :final half):
-              expect(hour, int.parse(what), reason: item);
-              expect(half, item.startsWith('half'), reason: item);
-            case ShowLetter(:final letter):
-              expect(letter, what, reason: item);
-            case ShowPicture(:final word):
-              expect(wordsByLetter[what], contains(word), reason: item);
-            case ShowRow():
-              fail('a row is never a choice');
+    for (final language in learnWords.keys) {
+      final words = learnWords[language]!;
+
+      test('$language: every question has its right answer among the '
+          'choices', () {
+        final random = Random(2);
+        for (final game in LearnGame.values) {
+          for (final item in ladderOf(game, language)) {
+            if (game == LearnGame.set) continue;
+            final task = buildTask(item, const LearnProgress(), random);
+            final what = item.split(':').last.split('.').first;
+            final right = task.options[task.answer];
+            switch (right) {
+              case ShowNumeral(:final n):
+                expect(
+                  n,
+                  game == LearnGame.next
+                      ? int.parse(what) + 1
+                      : int.parse(what),
+                  reason: item,
+                );
+              case ShowDots(:final n):
+                expect(n, int.parse(what.split('-').last), reason: item);
+              case ShowClock(:final hour, :final half):
+                expect(hour, int.parse(what), reason: item);
+                expect(half, item.startsWith('half'), reason: item);
+              case ShowLetter(:final letter):
+                expect(letter, what, reason: item);
+              case ShowPicture(:final word):
+                expect(words.wordsByLetter[what], contains(word), reason: item);
+              case ShowRow():
+                fail('a row is never a choice');
+            }
+            // No two choices alike.
+            expect(
+              task.options.map(_describe).toSet(),
+              hasLength(task.options.length),
+              reason: item,
+            );
           }
-          // No two choices alike.
+        }
+      });
+
+      test('$language: every word has a picture, and one letter', () {
+        final all = [...words.wordsByLetter.values.expand((w) => w)];
+        for (final word in all) {
           expect(
-            task.options.map(_describe).toSet(),
-            hasLength(task.options.length),
-            reason: item,
+            File('assets/learn/pictures/$word.png').existsSync(),
+            isTrue,
+            reason: word,
           );
         }
+        // A picture's clips are named after it: it can't be two words.
+        expect(all.toSet(), hasLength(all.length));
+        expect(words.wordsByLetter.keys, unorderedEquals(words.letterOrder));
+        expect(words.gameNames, hasLength(LearnGame.values.length));
+      });
+
+      test('$language: every clip the games ask for is recorded', () {
+        final dir = Directory('assets/learn/$language');
+        final recorded = {
+          if (dir.existsSync())
+            for (final f in dir.listSync())
+              if (f.path.endsWith('.wav'))
+                f.uri.pathSegments.last.split('.').first,
+        };
+        if (recorded.isEmpty) {
+          markTestSkipped('no clips: run scripts/make_learn_speech.py');
+          return;
+        }
+        final asked = allClips(language);
+        expect(asked.difference(recorded), isEmpty);
+        // The service plays no other names (`valid_clip`).
+        for (final clip in asked) {
+          expect(clip, matches(RegExp(r'^[a-z0-9_]+$')));
+        }
+      });
+
+      test('$language: letters that sound alike are never side by side', () {
+        final random = Random(3);
+        for (final group in words.alike) {
+          for (final kind in ['letter', 'first']) {
+            // Having met them all, any could stand next to any.
+            final met = LearnProgress({
+              for (final l in words.letterOrder)
+                letterItem(kind, l, language): const ItemState(2, 0),
+            });
+            for (final letter in group) {
+              for (var i = 0; i < 40; i++) {
+                final task = buildTask(
+                  letterItem(kind, letter, language),
+                  met,
+                  random,
+                );
+                final shown = [
+                  for (final o in task.options)
+                    switch (o) {
+                      ShowLetter(:final letter) => letter,
+                      ShowPicture(:final word) =>
+                        words.wordsByLetter.entries
+                            .firstWhere((e) => e.value.contains(word))
+                            .key,
+                      _ => '',
+                    },
+                ];
+                expect(shown.where(group.contains), [letter]);
+              }
+            }
+          }
+        }
+      });
+    }
+
+    test('letters are learned in each language on their own; numbers and '
+        'the clock once', () {
+      final german = ladderOf(LearnGame.letters, 'de').toSet();
+      final swedish = ladderOf(LearnGame.letters, 'sv').toSet();
+      final english = ladderOf(LearnGame.letters, 'en').toSet();
+      // German keeps the names it had before the other languages came.
+      expect(german, contains('letter:M'));
+      expect(german.intersection(swedish), isEmpty);
+      expect(german.intersection(english), isEmpty);
+      expect(swedish.intersection(english), isEmpty);
+      for (final game in [LearnGame.count, LearnGame.clock, LearnGame.set]) {
+        expect(ladderOf(game, 'sv'), ladderOf(game, 'de'));
+        expect(ladderOf(game, 'en'), ladderOf(game, 'de'));
       }
     });
 
@@ -122,7 +214,7 @@ void main() {
               .options
               .whereType<ShowPicture>()
               .map((p) => p.word)
-              .firstWhere(wordsByLetter['M']!.contains),
+              .firstWhere(learnWords['de']!.wordsByLetter['M']!.contains),
       ];
       expect(pictures.toSet(), hasLength(4), reason: '$pictures');
     });
@@ -131,30 +223,6 @@ void main() {
       expect(const ShowClock(3, half: true).minutes, 150);
       expect(const ShowClock(1, half: true).minutes, 30);
       expect(const ShowClock(12).minutes, 0);
-    });
-
-    test('every word has a picture', () {
-      for (final word in [...wordsByLetter.values.expand((w) => w)]) {
-        expect(
-          File('assets/learn/pictures/$word.png').existsSync(),
-          isTrue,
-          reason: word,
-        );
-      }
-      expect(wordsByLetter.keys, containsAll(letterOrder));
-    });
-
-    test('every clip the games ask for is recorded', () {
-      final dir = Directory('assets/learn/de');
-      final recorded = {
-        for (final f in dir.listSync())
-          if (f.path.endsWith('.wav')) f.uri.pathSegments.last.split('.').first,
-      };
-      if (recorded.isEmpty) {
-        markTestSkipped('no clips: run scripts/make_learn_speech.py');
-        return;
-      }
-      expect(allClips().difference(recorded), isEmpty);
     });
   });
 }

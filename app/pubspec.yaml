@@ -32,7 +32,10 @@ flutter:
     - assets/splash/
     # The learning games' spoken prompts; see assets/learn/README.md.
     - assets/learn/de/
+    - assets/learn/sv/
+    - assets/learn/en/
     - assets/learn/pictures/
+    - assets/learn/flags/
   # Theme fonts (SIL Open Font License, see assets/fonts/OFL-*.txt).
   fonts:
     - family: Silkscreen

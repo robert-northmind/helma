@@ -76,10 +76,14 @@ HTTP
                             first save; POST /api/learn/progress
                             {"progress": string} keeps it (400 over
                             MAX_LEARN_PROGRESS bytes)
-    POST /api/learn/say     {"clips": [name]} -> {} once the clips have
-                            played one after the other, or a newer call cut
-                            them; pauses playback first. []: only stops.
-                            400 for a name that isn't a-z, 0-9, _; a clip
+    POST /api/learn/say     {"clips": [name], "language"?: code} -> {} once
+                            the clips have played one after the other, or
+                            a newer call cut them; pauses playback first.
+                            []: only stops. language: the one the games
+                            speak ("sv"), which the child may have changed
+                            on the Learn screen; without it the stored
+                            language. 400 for a name that isn't a-z, 0-9,
+                            _ or a language that isn't two letters; a clip
                             without a file is skipped (see speech.py)
 WebSocket /api/ws (JSON messages)
     service -> UI  {"type": "state", itemId, trackIndex, trackCount,
@@ -122,7 +126,7 @@ from .parent_pin import ParentPin, Wait
 from .players import Players
 from .status import Status
 from .screen import Screen
-from .speech import Speech, valid_clip
+from .speech import Speech, valid_clip, valid_language
 from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from .library import item_cover_url, series_list
 from .store import DEFAULTS, LANGUAGES, Store, current_language
@@ -242,7 +246,10 @@ async def _learn_say(request: web.Request) -> web.Response:
     clips = body.get("clips") if isinstance(body, dict) else None
     if not isinstance(clips, list) or not all(valid_clip(name) for name in clips):
         raise web.HTTPBadRequest(text="clips must be a list of names (a-z, 0-9, _)")
-    await request.app[SPEECH].say(clips, before=request.app[PLAYER].pause)
+    language = body.get("language", request.app[STORE].setting("language"))
+    if not valid_language(language):
+        raise web.HTTPBadRequest(text="language must be two letters")
+    await request.app[SPEECH].say(clips, language, before=request.app[PLAYER].pause)
     return web.json_response({})
 
 

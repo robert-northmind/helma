@@ -97,7 +97,7 @@ class ClockSetViewModel extends Notifier<ClockSetState>
     _items = ref
         .read(learnProgressProvider)
         .pick(
-          ladderOf(LearnGame.set),
+          ladderOf(LearnGame.set, ref.read(learnLanguageProvider).code),
           day: ref.read(learnTodayProvider)(),
           shuffle: (list) => list.shuffle(random),
           count: 5,

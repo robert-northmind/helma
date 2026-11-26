@@ -10,9 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gpi_player/app.dart';
 import 'package:gpi_player/core/backend/backend_providers.dart';
 import 'package:gpi_player/core/backend/fake_backend.dart';
+import 'package:gpi_player/core/l10n/language.dart';
 import 'package:gpi_player/core/router/app_router.dart';
 import 'package:gpi_player/features/learn/domain/games.dart';
 import 'package:gpi_player/features/learn/domain/learn_providers.dart';
+import 'package:gpi_player/features/learn/domain/words.dart';
 import 'package:gpi_player/features/learn/presentation/clock_set_view_model.dart';
 import 'package:gpi_player/features/learn/presentation/quiz_view_model.dart';
 import 'package:gpi_player/features/parent_mode/domain/parent_lock.dart';
@@ -26,15 +28,76 @@ Future<void> _press(WidgetTester tester, LogicalKeyboardKey k) async {
   await tester.pumpAndSettle();
 }
 
-/// Walks the learning games through the app, fails on any layout overflow
-/// and writes `build/screens/learn/<name>.png`.
+/// Walks the learning games through the app in each language they speak,
+/// fails on any layout overflow and writes
+/// `build/screens/learn/<language>/<name>.png`.
 void main() {
-  testWidgets('the learning games lay out and play through', (tester) async {
+  for (final language in Language.values) {
+    testWidgets(
+      'the learning games lay out and play through in '
+      '${language.name}',
+      (tester) => _walk(tester, language),
+    );
+  }
+
+  testWidgets('Y on the Learn screen goes to the next language', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(640, 480);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await loadRealFonts();
-    final backend = FakeBackend();
+    final backend = FakeBackend()..languageCode = 'de';
+    addTearDown(backend.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playerBackendProvider.overrideWithValue(backend),
+          splashMinTimeProvider.overrideWithValue(Duration.zero),
+          screenTransitionProvider.overrideWithValue(Duration.zero),
+        ],
+        child: const GpiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _press(tester, LogicalKeyboardKey.arrowDown); // Learn
+    await _press(tester, LogicalKeyboardKey.enter);
+    // It starts in the player's language.
+    expect(backend.saidIn, 'de');
+    expect(find.text('Wie viele?'), findsOneWidget);
+
+    await _press(tester, LogicalKeyboardKey.keyY);
+    expect(backend.said.last, ['menu']);
+    expect(backend.saidIn, 'en');
+    expect(find.text('How many?'), findsOneWidget);
+
+    // The cursor's game is named again, in the new language.
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.keyY);
+    expect(backend.said.last, ['menu', 'g_count']);
+    expect(backend.saidIn, 'sv');
+    expect(find.text('Hur många?'), findsOneWidget);
+
+    // The player itself stays as it was, and a game asks in Swedish.
+    expect(backend.languageCode, 'de');
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(backend.saidIn, 'sv');
+    await _press(tester, LogicalKeyboardKey.escape);
+    await _press(tester, LogicalKeyboardKey.keyY);
+    expect(backend.saidIn, 'de');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 50));
+  });
+}
+
+Future<void> _walk(WidgetTester tester, Language language) async {
+  {
+    tester.view.physicalSize = const Size(640, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await loadRealFonts();
+    final backend = FakeBackend()..languageCode = language.code;
     addTearDown(backend.dispose);
     final key = GlobalKey();
     await tester.pumpWidget(
@@ -73,7 +136,7 @@ void main() {
       await tester.runAsync(() async {
         final image = await boundary.toImage(pixelRatio: 1);
         final png = await image.toByteData(format: ui.ImageByteFormat.png);
-        final dir = Directory('build/screens/learn');
+        final dir = Directory('build/screens/learn/${language.code}');
         await dir.create(recursive: true);
         await File('${dir.path}/$name.png')
             .writeAsBytes(png!.buffer.asUint8List());
@@ -85,6 +148,7 @@ void main() {
     await _press(tester, LogicalKeyboardKey.enter);
     await shot('0-menu');
     expect(backend.said.last, ['fx_start', 'menu']);
+    expect(backend.saidIn, language.code);
 
     // The games in the menu's order; the cursor walks along with them.
     for (final game in LearnGame.values) {
@@ -149,7 +213,10 @@ void main() {
     container.read(parentLockProvider.notifier).unlock('1234');
     router.go(Routes.learning);
     await shot('9-parent');
-    expect(find.text('Wie viele?'), findsOneWidget);
+    expect(
+      find.text(learnWords[language.code]!.gameNames.first),
+      findsOneWidget,
+    );
     for (var i = 0; i < 6; i++) {
       await _press(tester, LogicalKeyboardKey.arrowDown);
     }
@@ -157,5 +224,5 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 50));
-  });
+  }
 }

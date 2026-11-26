@@ -7,9 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/backend/backend_providers.dart';
 import '../../../core/backend/player_backend.dart';
+import 'learn_providers.dart';
 
 /// Speaks the learning games' prompts: recorded clips, named by id (the
-/// list is in `scripts/make_learn_speech.sh`).
+/// list is in `scripts/make_learn_speech.py`).
 abstract interface class Speaker {
   /// Plays [clips] one after the other. Whatever was still playing stops.
   Future<void> say(List<String> clips);
@@ -17,27 +18,29 @@ abstract interface class Speaker {
   void stop();
 }
 
-/// On the Mac the clips play through `afplay`. On the device, and in
-/// tests, the backend says them.
+/// Speaks the games' language. On the Mac the clips play through `afplay`.
+/// On the device, and in tests, the backend says them.
 final speakerProvider = Provider<Speaker>((ref) {
+  final language = ref.watch(learnLanguageProvider).code;
   final mac =
       Platform.isMacOS && !Platform.environment.containsKey('FLUTTER_TEST');
   final speaker = mac
-      ? AfplaySpeaker()
-      : BackendSpeaker(ref.watch(playerBackendProvider));
+      ? AfplaySpeaker(language)
+      : BackendSpeaker(ref.watch(playerBackendProvider), language);
   ref.onDispose(speaker.stop);
   return speaker;
 });
 
 /// Hands the clips to the device service, which owns the sound.
 class BackendSpeaker implements Speaker {
-  BackendSpeaker(this._backend);
+  BackendSpeaker(this._backend, this.language);
   final PlayerBackend _backend;
+  final String language;
 
   @override
   Future<void> say(List<String> clips) async {
     try {
-      await _backend.say(clips);
+      await _backend.say(clips, language: language);
     } on Object catch (e) {
       // A game goes on without its voice.
       debugPrint('say: $e');
@@ -51,9 +54,7 @@ class BackendSpeaker implements Speaker {
 /// Plays `assets/learn/<language>/<clip>.wav` with macOS's `afplay`. A
 /// missing clip is skipped, so the games run without the sound files.
 class AfplaySpeaker implements Speaker {
-  AfplaySpeaker({this.language = 'de'});
-
-  /// Only German clips exist so far, whatever the UI language.
+  AfplaySpeaker(this.language);
   final String language;
 
   /// Counts [say] and [stop] calls, so an older one notices it was replaced.

@@ -80,10 +80,11 @@ abstract class PlayerBackend {
 
   Future<void> setLearnProgress(String json);
 
-  /// Plays the learning games' spoken [clips] (their names) one after the
-  /// other; whatever was still being said stops. Empty: only stops.
-  /// Completes when they are said, or cut short. Playback pauses first.
-  Future<void> say(List<String> clips);
+  /// Plays the learning games' spoken [clips] (their names) in [language]
+  /// (a `Language.code`) one after the other; whatever was still being
+  /// said stops. Empty: only stops. Completes when they are said, or cut
+  /// short. Playback pauses first.
+  Future<void> say(List<String> clips, {required String language});
 
   /// The stored language's code (`Language.code`: "en", "sv", "de"), or
   /// null when none is stored. The service keeps it across restarts.

@@ -179,7 +179,7 @@ def main():
         default="ws://127.0.0.1:8766",
         help="Spotify Soloist's WebSocket API, for Spotify items; '': no Spotify",
     )
-    parser.add_argument("--learn-clips", default=CLIPS_DIR, help="the learning games' spoken clips: <name>.wav")
+    parser.add_argument("--learn-clips", default=CLIPS_DIR, help="the learning games' spoken clips: <language>/<name>.wav")
     parser.add_argument("--no-pad", dest="pad", action="store_false", help="don't read the gamepad")
     parser.add_argument("--upload-port", type=int, default=8080, help="upload page on the home network; 0: off")
     parser.add_argument("-v", "--verbose", action="store_true")

@@ -4,32 +4,35 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/backend/backend_providers.dart';
 import '../../../core/input/pad_listener.dart';
+import '../../../core/l10n/language.dart';
 import '../../../core/router/app_router.dart';
 import '../domain/games.dart';
 import '../domain/learn_providers.dart';
 import '../domain/speaker.dart';
 import '../domain/task.dart';
+import '../domain/words.dart';
 import 'learn_look.dart';
-import 'learn_progress_screen.dart';
 import 'show_view.dart';
 
 /// What each game's card shows: a picture of it and its topic's colour.
 const _cards = {
-  LearnGame.count: (ShowDots(3, picture: 'apfel'), LearnLook.sun),
+  LearnGame.count: (ShowDots(3, picture: 'apple'), LearnLook.sun),
   LearnGame.track: (ShowRow(1, 2), LearnLook.sun),
   LearnGame.next: (ShowRow(4, 4), LearnLook.sun),
   LearnGame.more: (ShowDots(7), LearnLook.sun),
   LearnGame.clock: (ShowClock(3), LearnLook.sky),
   LearnGame.set: (ShowClock(7, half: true), LearnLook.sky),
   LearnGame.letters: (ShowLetter('M'), LearnLook.tomato),
-  LearnGame.first: (ShowPicture('mond'), LearnLook.tomato),
+  LearnGame.first: (ShowPicture('moon'), LearnLook.tomato),
 };
 
 const _columns = 4;
 
 /// The Learn screen: the games, four to a row. Opening it starts a visit:
 /// playback pauses, the paper opens up from the middle, and the games say
-/// hello. Each game's name is said as the cursor reaches it.
+/// hello. Each game's name is said as the cursor reaches it. Y goes to the
+/// next language the games speak (its flag and name are at the bottom), for this visit
+/// and until the app restarts; the player's own language stays.
 class LearnMenuScreen extends ConsumerStatefulWidget {
   const LearnMenuScreen({super.key});
 
@@ -88,7 +91,14 @@ class _LearnMenuScreenState extends ConsumerState<LearnMenuScreen>
         _move(_columns);
       case PadAction.a when _selected >= 0:
         context.go(Routes.learnGame(LearnGame.values[_selected]));
-      case PadAction.a || PadAction.y:
+      case PadAction.y:
+        // The new language says hello, so a child hears what changed.
+        ref.read(learnLanguageProvider.notifier).next();
+        ref.read(speakerProvider).say([
+          'menu',
+          if (_selected >= 0) LearnGame.values[_selected].nameClip,
+        ]);
+      case PadAction.a:
         ref.read(speakerProvider).say([
           'menu',
           if (_selected >= 0) LearnGame.values[_selected].nameClip,
@@ -111,9 +121,10 @@ class _LearnMenuScreenState extends ConsumerState<LearnMenuScreen>
       fit: StackFit.expand,
       children: [
         LearnPage(
-          hints: const [
-            LearnHint('A', Icons.play_arrow_rounded),
-            LearnHint('B', Icons.arrow_back_rounded),
+          hints: [
+            _LanguagePicker(ref.watch(learnLanguageProvider)),
+            const LearnHint('A', Icons.play_arrow_rounded),
+            const LearnHint('B', Icons.arrow_back_rounded),
           ],
           child: Column(
             children: [
@@ -163,13 +174,39 @@ class _LearnMenuScreenState extends ConsumerState<LearnMenuScreen>
   );
 }
 
-class _GameCard extends StatelessWidget {
+/// The language the games speak, as its flag and name; Y goes to the
+/// next.
+class _LanguagePicker extends StatelessWidget {
+  const _LanguagePicker(this.current);
+  final Language current;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const PadBadge('Y', size: 26),
+      const SizedBox(width: 6),
+      Image.asset(
+        'assets/learn/flags/${current.code}.png',
+        width: 34,
+        height: 34,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, _, _) => const SizedBox(width: 34, height: 34),
+      ),
+      const SizedBox(width: 6),
+      Text(current.name, style: LearnLook.type(16)),
+    ],
+  );
+}
+
+class _GameCard extends ConsumerWidget {
   const _GameCard({required this.game, required this.selected});
   final LearnGame game;
   final bool selected;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final names = learnWords[ref.watch(learnLanguageProvider).code]!.gameNames;
     final (show, color) = _cards[game]!;
     return ChoiceCard(
       selected: selected,
@@ -181,7 +218,7 @@ class _GameCard extends StatelessWidget {
           // Its name, for a grown-up reading along.
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(gameNames[game]!, style: LearnLook.type(15)),
+            child: Text(names[game.index], style: LearnLook.type(15)),
           ),
         ],
       ),

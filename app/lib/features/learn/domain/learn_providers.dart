@@ -5,7 +5,25 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/backend/backend_providers.dart';
+import '../../../core/l10n/language.dart';
 import 'progress.dart';
+
+/// The language the games speak and teach: the player's own until Y on
+/// the Learn screen picks another, so a child can try some English on a
+/// German player. Kept until the app restarts or the player's language
+/// changes.
+final learnLanguageProvider = NotifierProvider<LearnLanguage, Language>(
+  LearnLanguage.new,
+);
+
+class LearnLanguage extends Notifier<Language> {
+  @override
+  Language build() => ref.watch(currentLanguageProvider);
+
+  /// The next language, around again after the last.
+  void next() =>
+      state = Language.values[(state.index + 1) % Language.values.length];
+}
 
 /// Chance in the games (which numbers, which side); tests fix it.
 final learnRandomProvider = Provider<Random>((_) => Random());

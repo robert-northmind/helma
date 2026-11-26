@@ -288,8 +288,8 @@ class ServiceBackend implements PlayerBackend {
 
   // Answers once the clips are said, or cut by the next call.
   @override
-  Future<void> say(List<String> clips) =>
-      _post('/api/learn/say', {'clips': clips});
+  Future<void> say(List<String> clips, {required String language}) =>
+      _post('/api/learn/say', {'clips': clips, 'language': language});
 
   @override
   Future<String?> language() => _setting('language');

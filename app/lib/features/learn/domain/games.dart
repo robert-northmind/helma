@@ -48,9 +48,26 @@ const _pairs = [
   (4, 6), (6, 9), (2, 3), (4, 5), (6, 7), (7, 8), (8, 9), (9, 10),
 ];
 
-/// [game]'s items from first to last taught; a child moves along it as
-/// items become known.
-List<String> ladderOf(LearnGame game) => switch (game) {
+/// A clip's name as its file has it: a-z, 0-9 and _ only (the service
+/// plays nothing else), so letters are small and å, ä, ö written out. The
+/// same as `clip_name` in `scripts/make_learn_speech.py`.
+String clipName(String name) => name
+    .toLowerCase()
+    .replaceAll('å', 'aa')
+    .replaceAll('ä', 'ae')
+    .replaceAll('ö', 'oe');
+
+/// The item for [letter] in the [kind] game ("letter" or "first"). Each
+/// language has its own letters and sounds, so what a child knows of one
+/// says nothing about another: "letter:M" is German (as it was before the
+/// games spoke anything else), "letter:M.sv" Swedish. Numbers and the
+/// clock are the same in every language and have one item each.
+String letterItem(String kind, String letter, String language) =>
+    language == 'de' ? '$kind:$letter' : '$kind:$letter.$language';
+
+/// [game]'s items in [language] from first to last taught; a child moves
+/// along it as items become known.
+List<String> ladderOf(LearnGame game, String language) => switch (game) {
   LearnGame.count => [for (var n = 1; n <= 10; n++) 'count:$n'],
   LearnGame.track => const [],
   LearnGame.next => [for (var n = 1; n <= 9; n++) 'next:$n'],
@@ -63,8 +80,14 @@ List<String> ladderOf(LearnGame game) => switch (game) {
     for (final kind in ['set', 'sethalf'])
       for (final h in _hours) '$kind:$h',
   ],
-  LearnGame.letters => [for (final l in letterOrder) 'letter:$l'],
-  LearnGame.first => [for (final l in letterOrder) 'first:$l'],
+  LearnGame.letters => [
+    for (final l in learnWords[language]!.letterOrder)
+      letterItem('letter', l, language),
+  ],
+  LearnGame.first => [
+    for (final l in learnWords[language]!.letterOrder)
+      letterItem('first', l, language),
+  ],
 };
 
 /// "is_3", or "is_half_3" for half past two.
@@ -86,6 +109,10 @@ Task buildTask(
   Set<String>? avoid,
 }) {
   final [kind, what] = item.split(':');
+  // A letter's item names its language, unless that is German.
+  final [letter, ...rest] = what.split('.');
+  final language = rest.firstOrNull ?? 'de';
+  final words = learnWords[language]!;
   switch (kind) {
     case 'count':
       final n = int.parse(what);
@@ -169,41 +196,43 @@ Task buildTask(
         praise: ['fx_right', clockIsClip(options[answer])],
       );
     case 'letter':
-      final options = _letters(what, progress, 'letter', random);
-      final answer = options.indexOf(what);
+      final options = _letters(letter, progress, 'letter', language, random);
+      final answer = options.indexOf(letter);
       return Task(
         item: item,
-        ask: ['askl_$what'],
-        stage: ShowPicture(wordsByLetter[what]!.first),
+        ask: [clipName('askl_$letter')],
+        stage: ShowPicture(words.wordsByLetter[letter]!.first),
         options: [for (final l in options) ShowLetter(l)],
         answer: answer,
         explain: (chosen) => [
-          Step(['isl_${options[chosen]}'], option: chosen),
-          Step(['isl_$what'], option: answer),
+          Step([clipName('isl_${options[chosen]}')], option: chosen),
+          Step([clipName('isl_$letter')], option: answer),
         ],
-        praise: ['fx_right', 'snd_$what'],
+        praise: ['fx_right', clipName('snd_$letter')],
         teach: [
-          Step(['teach_$what']),
+          Step([clipName('teach_$letter')]),
         ],
-        teachShow: ShowLetter(what),
+        teachShow: ShowLetter(letter),
       );
     case 'first':
-      final letters = _letters(what, progress, 'first', random);
-      final words = [for (final l in letters) _word(l, avoid, random)];
-      final answer = letters.indexOf(what);
+      final letters = _letters(letter, progress, 'first', language, random);
+      final shown = [
+        for (final l in letters) _word(words.wordsByLetter[l]!, avoid, random),
+      ];
+      final answer = letters.indexOf(letter);
       return Task(
         item: item,
-        ask: ['startq_$what'],
-        stage: ShowLetter(what),
-        options: [for (final w in words) ShowPicture(w)],
+        ask: [clipName('startq_$letter')],
+        stage: ShowLetter(letter),
+        options: [for (final w in shown) ShowPicture(w)],
         answer: answer,
         explain: (chosen) => [
-          Step(['starts_${words[chosen]}'], option: chosen),
-          Step(['starts_${words[answer]}'], option: answer),
+          Step(['starts_${shown[chosen]}'], option: chosen),
+          Step(['starts_${shown[answer]}'], option: answer),
         ],
-        praise: ['fx_right', 'starts_${words[answer]}'],
+        praise: ['fx_right', 'starts_${shown[answer]}'],
         focus: [
-          for (final w in words) ['w_$w'],
+          for (final w in shown) ['w_$w'],
         ],
       );
   }
@@ -220,10 +249,9 @@ List<int> _near(int n, int low, int high, Random random, {int? not}) {
   return [n, ...close.take(2)]..sort();
 }
 
-/// One of [letter]'s words, if possible one not in [avoid] (the pictures a
-/// round has shown already); it is added to [avoid].
-String _word(String letter, Set<String>? avoid, Random random) {
-  final words = wordsByLetter[letter]!;
+/// One of [words] (a letter's), if possible one not in [avoid] (the
+/// pictures a round has shown already); it is added to [avoid].
+String _word(List<String> words, Set<String>? avoid, Random random) {
   final fresh = [
     for (final w in words)
       if (!(avoid?.contains(w) ?? false)) w,
@@ -234,21 +262,32 @@ String _word(String letter, Set<String>? avoid, Random random) {
   return word;
 }
 
-/// [letter] and two others, mixed: ones already met in the [kind] game,
-/// else the first of the alphabet's teaching order.
+/// [letter] and two others of [language], mixed: ones already met in the
+/// [kind] game, else the first of the alphabet's teaching order. Never one
+/// that makes [letter]'s sound (an English C next to K).
 List<String> _letters(
   String letter,
   LearnProgress progress,
   String kind,
+  String language,
   Random random,
 ) {
+  final words = learnWords[language]!;
+  final same = {
+    for (final group in words.alike)
+      if (group.contains(letter)) ...group,
+  };
+  final others = [
+    for (final l in words.letterOrder)
+      if (l != letter && !same.contains(l)) l,
+  ];
   final met = [
-    for (final l in letterOrder)
-      if (l != letter && progress.seen('$kind:$l')) l,
+    for (final l in others)
+      if (progress.seen(letterItem(kind, l, language))) l,
   ];
   final early = [
-    for (final l in letterOrder.take(4))
-      if (l != letter && !met.contains(l)) l,
+    for (final l in others.take(4))
+      if (!met.contains(l)) l,
   ];
   met.shuffle(random);
   return [
@@ -257,8 +296,9 @@ List<String> _letters(
   ]..shuffle(random);
 }
 
-/// Every clip the games may ask for, so a test can check each one exists.
-Set<String> allClips() {
+/// Every clip the games may ask for in [language], so a test can check
+/// each one exists.
+Set<String> allClips(String language) {
   final progress = const LearnProgress();
   final random = Random(1);
   final clips = <String>{
@@ -274,7 +314,7 @@ Set<String> allClips() {
   };
   for (final game in LearnGame.values) {
     if (game == LearnGame.track || game == LearnGame.set) continue;
-    for (final item in ladderOf(game)) {
+    for (final item in ladderOf(game, language)) {
       // Several times: pictures and neighbours vary.
       for (var i = 0; i < 12; i++) {
         final t = buildTask(item, progress, random);

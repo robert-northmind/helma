@@ -8,21 +8,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/themed_page.dart';
 import '../domain/games.dart';
 import '../domain/learn_providers.dart';
-
-/// The games' names for a parent. German, like the games.
-const gameNames = {
-  LearnGame.count: 'Wie viele?',
-  LearnGame.track: 'Zahlenweg',
-  LearnGame.next: 'Was kommt danach?',
-  LearnGame.more: 'Wo sind mehr?',
-  LearnGame.clock: 'Welche Uhr?',
-  LearnGame.set: 'Uhr stellen',
-  LearnGame.letters: 'Buchstaben',
-  LearnGame.first: 'Womit fängt es an?',
-};
+import '../domain/words.dart';
 
 /// Parent mode → Learn: for each game how much the child knows and is
-/// practising, and things to try together away from the device. Nothing
+/// practising in the language the games speak now, and things to try together away from the device. Nothing
 /// to pick; up/down scroll.
 class LearnProgressScreen extends ConsumerStatefulWidget {
   const LearnProgressScreen({super.key});
@@ -54,6 +43,7 @@ class _LearnProgressScreenState extends ConsumerState<LearnProgressScreen> {
   @override
   Widget build(BuildContext context) {
     final progress = ref.watch(learnProgressProvider);
+    final language = ref.watch(learnLanguageProvider).code;
     final style = HelmaStyle.of(context);
     final l10n = context.l10n;
 
@@ -93,11 +83,11 @@ class _LearnProgressScreenState extends ConsumerState<LearnProgressScreen> {
                     children: [
                       for (final game in LearnGame.values)
                         // The number track has nothing to get right.
-                        if (ladderOf(game) case final ladder
+                        if (ladderOf(game, language) case final ladder
                             when ladder.isNotEmpty)
                           style.listRow(
                             icon: Icons.school_rounded,
-                            label: gameNames[game]!,
+                            label: learnWords[language]!.gameNames[game.index],
                             selected: false,
                             value: RowDetail(
                               ladder.any(progress.seen)

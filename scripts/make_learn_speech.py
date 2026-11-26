@@ -4,20 +4,31 @@
 # dependencies = ["numpy"]
 # ///
 """Records what the learning games say, into
-app/assets/learn/de/<clip>.wav (24 kHz mono), with OpenAI's
+app/assets/learn/<language>/<clip>.wav (24 kHz mono), with OpenAI's
 text-to-speech (model gpt-4o-mini-tts, voice "marin").
 
     OPENAI_API_KEY=sk-... uv run scripts/make_learn_speech.py
-    uv run scripts/make_learn_speech.py --key-file <file> --all
+    uv run scripts/make_learn_speech.py --key-file <file> --lang sv --all
+    uv run scripts/make_learn_speech.py --key-file <file> --lang sv --listen
 
-Only missing clips are recorded; --all records every clip again. All of
-them cost well under a dollar. The clip names are what the app asks its
-Speaker for (app/lib/features/learn/domain/games.dart).
+Only missing clips are recorded; --all records every clip again, --lang
+keeps to one language (de, sv, en). A language costs well under a dollar.
+
+The voice doesn't always say a letter's sound as written: now and then it
+says the letter's name, another sound, the sound twice, or nothing.
+--listen has every clip with a letter's sound written down again (OpenAI's
+whisper-1), and records the ones again where that isn't the letter; the
+ones still wrong after several tries are listed, to be judged by ear.
+The clip names are what the app asks its Speaker for
+(app/lib/features/learn/domain/games.dart) and the same in every
+language; what is said is written for each language on its own.
 """
 import concurrent.futures
 import json
+import io
 import os
 import pathlib
+import re
 import sys
 import time
 import urllib.error
@@ -27,35 +38,42 @@ import wave
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from learn_words import LETTERS, NUMBERS  # noqa: E402
+from learn_words import GAMES, HINTS, LETTERS, NAMES  # noqa: E402
 
 MODEL = "gpt-4o-mini-tts"
 VOICE = "marin"
-# How she speaks; the same for every clip.
-INSTRUCTIONS = (
-    "Sprich wie eine freundliche, warme Erzieherin im Kindergarten, die mit "
-    "einem fünfjährigen Kind spricht: deutlich, ruhig und fröhlich, in klarem "
-    "Hochdeutsch. Wenn ein einzelner Laut in Anführungszeichen steht, sprich "
-    "nur den Laut, lang gehalten, nicht den Buchstabennamen."
-)
-OUT = pathlib.Path(__file__).parent.parent / "app/assets/learn/de"
+# How she speaks; the same for every clip of a language.
+INSTRUCTIONS = {
+    "de": (
+        "Sprich wie eine freundliche, warme Erzieherin im Kindergarten, die mit "
+        "einem fünfjährigen Kind spricht: deutlich, ruhig und fröhlich, in klarem "
+        "Hochdeutsch. Wenn ein einzelner Laut in Anführungszeichen steht, sprich "
+        "nur den Laut, lang gehalten, nicht den Buchstabennamen."
+    ),
+    "sv": (
+        "Tala som en vänlig, varm förskollärare som pratar med ett femårigt "
+        "barn: tydligt, lugnt och glatt, på rikssvenska. När ett enstaka ljud "
+        "står inom citattecken, säg bara ljudet, långt utdraget, inte "
+        "bokstavens namn."
+    ),
+    "en": (
+        "Speak like a warm, friendly American kindergarten teacher talking to "
+        "a five-year-old: clear, calm and cheerful. When a single sound stands "
+        "in quotation marks, say only that phonics sound, held long, never the "
+        "letter's name. A vowel in quotation marks is the short vowel sound "
+        "that begins the word after it."
+    ),
+}
+ROOT = pathlib.Path(__file__).parent.parent / "app/assets/learn"
 RATE = 24000
 
 
-def clips() -> dict[str, str]:
-    """Clip name → what is said. [[ ]] holds a bare sound (phonemes)."""
-    n = NUMBERS
+def _de() -> dict[str, str]:
+    n = ["", "Eins", "Zwei", "Drei", "Vier", "Fünf", "Sechs", "Sieben",
+         "Acht", "Neun", "Zehn", "Elf", "Zwölf"]
     low = [w.lower() for w in n]
     c = {
         "menu": "Was möchtest du spielen?",
-        "g_count": "Wie viele?",
-        "g_track": "Zahlenweg.",
-        "g_next": "Was kommt danach?",
-        "g_more": "Wo sind mehr?",
-        "g_clock": "Welche Uhr?",
-        "g_set": "Uhr stellen.",
-        "g_letters": "Buchstaben.",
-        "g_first": "Womit fängt es an?",
         "how_pick": "Such mit den Pfeilen aus. Dann drück A.",
         "again": "Probier es noch einmal.",
         "round_done": "Geschafft! Die Runde ist zu Ende.",
@@ -98,7 +116,7 @@ def clips() -> dict[str, str]:
     for i in range(1, 10):
         c[f"next_q_{i}"] = f"Was kommt nach der {n[i]}?"
         c[f"next_a_{i}"] = f"Nach der {n[i]} kommt die {n[i + 1]}."
-    for letter, (sound, words) in LETTERS.items():
+    for letter, (sound, words) in LETTERS["de"].items():
         # The sound is said inside its sentence, so there is no gap.
         s = f"„{sound}“"
         own = words[0][1]
@@ -107,10 +125,169 @@ def clips() -> dict[str, str]:
         c[f"askl_{letter}"] = f"{s} – wie {own}. Welcher Buchstabe ist das?"
         c[f"isl_{letter}"] = f"Dieser Buchstabe klingt so: {s} – wie {own}."
         c[f"startq_{letter}"] = f"Was fängt an mit {s}?"
-        for word, said, _ in words:
-            c[f"w_{word}"] = f"{said}."
-            c[f"starts_{word}"] = f"{said} fängt an mit {s}."
+        for picture, said in words:
+            c[f"w_{picture}"] = f"{said}."
+            c[f"starts_{picture}"] = f"{said} fängt an mit {s}."
     return c
+
+
+def _sv() -> dict[str, str]:
+    n = ["", "ett", "två", "tre", "fyra", "fem", "sex", "sju", "åtta",
+         "nio", "tio", "elva", "tolv"]
+    # The numeral as a thing: "visaren pekar på trean".
+    an = ["", "ettan", "tvåan", "trean", "fyran", "femman", "sexan",
+          "sjuan", "åttan", "nian", "tian", "elvan", "tolvan"]
+    c = {
+        "menu": "Vad vill du spela?",
+        "how_pick": "Välj med pilarna. Tryck sedan på A.",
+        "again": "Försök en gång till.",
+        "round_done": "Bra jobbat! Rundan är slut.",
+        "session_done": "Det var allt för idag. Vi ses snart!",
+        "count_q": "Hur många är det?",
+        "more_q": "Var finns flest?",
+        "track_intro": "Hoppa ända till tian! Tryck på A och slå tärningen.",
+        "roll_prompt": "Tryck på A och slå tärningen.",
+        "roll_1": "En etta! Gå ett steg.",
+        "roll_2": "En tvåa! Gå två steg.",
+        "move_1": "Ett steg till. Tryck på pilen åt höger.",
+        "move_2": "Två steg till. Tryck på pilen åt höger.",
+        "track_won": "Du klarade det! Du är framme vid tian.",
+        "set_how": "Vrid visaren med pilarna. Tryck på A när det stämmer.",
+    }
+    for i in range(1, 13):
+        c[f"n{i}"] = f"{n[i].capitalize()}."
+        # Like German: the half hour is named by the hour it leads to.
+        c[f"clock_q_{i}"] = f"Vilken klocka visar klockan {n[i]}?"
+        c[f"half_q_{i}"] = f"Vilken klocka visar halv {n[i]}?"
+        c[f"is_{i}"] = f"Klockan är {n[i]}."
+        c[f"is_half_{i}"] = f"Klockan är halv {n[i]}."
+        c[f"hour_x_{i}"] = f"Klockan {n[i]}: Den lilla visaren pekar på {an[i]}."
+        c[f"half_x_{i}"] = (
+            f"Halv {n[i]}: Den lilla visaren är halvvägs till {an[i]}. "
+            "Den stora visaren pekar rakt ner."
+        )
+        c[f"set_q_{i}"] = f"Ställ klockan på {n[i]}."
+        c[f"sethalf_q_{i}"] = f"Ställ klockan på halv {n[i]}."
+    for i in range(1, 11):
+        one = "en" if i == 1 else n[i]
+        c[f"count_a_{i}"] = f"Det är {one}."
+        c[f"here_{i}"] = f"Här är {one}."
+        c[f"andhere_{i}"] = f"Och här är {one}."
+        c[f"more_a_{i}"] = f"{n[i].capitalize()} är fler."
+    for i in range(1, 10):
+        c[f"next_q_{i}"] = f"Vad kommer efter {an[i]}?"
+        c[f"next_a_{i}"] = f"Efter {an[i]} kommer {an[i + 1]}."
+    for letter, (sound, words) in LETTERS["sv"].items():
+        s = f"”{sound}”"
+        own = words[0][1].lower()
+        c[f"snd_{letter}"] = f"{s} – som i {own}."
+        c[f"teach_{letter}"] = f"En ny bokstav: {s} – som i {own}."
+        c[f"askl_{letter}"] = f"{s} – som i {own}. Vilken bokstav är det?"
+        c[f"isl_{letter}"] = f"Den här bokstaven låter så här: {s} – som i {own}."
+        c[f"startq_{letter}"] = f"Vad börjar på {s}?"
+        for picture, said in words:
+            c[f"w_{picture}"] = f"{said}."
+            c[f"starts_{picture}"] = f"{said} börjar på {s}."
+    return c
+
+
+def _en() -> dict[str, str]:
+    n = ["", "one", "two", "three", "four", "five", "six", "seven", "eight",
+         "nine", "ten", "eleven", "twelve"]
+    c = {
+        "menu": "What would you like to play?",
+        "how_pick": "Choose with the arrows. Then press A.",
+        "again": "Try again.",
+        "round_done": "Well done! That's the end of the round.",
+        "session_done": "That's all for today. See you soon!",
+        "count_q": "How many are there?",
+        "more_q": "Which has more?",
+        "track_intro": "Hop all the way to ten! Press A to roll the dice.",
+        "roll_prompt": "Press A to roll the dice.",
+        "roll_1": "One! Take one step.",
+        "roll_2": "Two! Take two steps.",
+        "move_1": "One more step. Press the right arrow.",
+        "move_2": "Two more steps. Press the right arrow.",
+        "track_won": "You made it! You're at ten.",
+        "set_how": "Turn the hand with the arrows. Press A when it's right.",
+    }
+    for i in range(1, 13):
+        c[f"n{i}"] = f"{n[i].capitalize()}."
+        # The games keep a half hour as the hour it leads to (German "halb
+        # drei", Swedish "halv tre"); English names the hour before: "half
+        # past two".
+        before = n[(i - 2) % 12 + 1]
+        c[f"clock_q_{i}"] = f"Which clock shows {n[i]} o'clock?"
+        c[f"half_q_{i}"] = f"Which clock shows half past {before}?"
+        c[f"is_{i}"] = f"That's {n[i]} o'clock."
+        c[f"is_half_{i}"] = f"That's half past {before}."
+        c[f"hour_x_{i}"] = (
+            f"{n[i].capitalize()} o'clock: the small hand points to the {n[i]}."
+        )
+        c[f"half_x_{i}"] = (
+            f"Half past {before}: the small hand is halfway between the "
+            f"{before} and the {n[i]}. The big hand points straight down."
+        )
+        c[f"set_q_{i}"] = f"Set the clock to {n[i]} o'clock."
+        c[f"sethalf_q_{i}"] = f"Set the clock to half past {before}."
+    for i in range(1, 11):
+        c[f"count_a_{i}"] = "There is one." if i == 1 else f"There are {n[i]}."
+        c[f"here_{i}"] = "Here is one." if i == 1 else f"Here are {n[i]}."
+        c[f"andhere_{i}"] = (
+            "And here is one." if i == 1 else f"And here are {n[i]}."
+        )
+        c[f"more_a_{i}"] = f"{n[i].capitalize()} is more."
+    for i in range(1, 10):
+        c[f"next_q_{i}"] = f"What comes after {n[i]}?"
+        c[f"next_a_{i}"] = f"After {n[i]} comes {n[i + 1]}."
+    for letter, (sound, words) in LETTERS["en"].items():
+        s = f"“{sound}”"
+        own = words[0][1].lower()
+        c[f"snd_{letter}"] = f"{s}, like {own}."
+        c[f"teach_{letter}"] = f"A new letter: {s}, like {own}."
+        c[f"askl_{letter}"] = f"{s}, like {own}. Which letter is it?"
+        c[f"isl_{letter}"] = f"This letter sounds like this: {s}, like {own}."
+        c[f"startq_{letter}"] = f"What starts with {s}?"
+        for picture, said in words:
+            c[f"w_{picture}"] = f"{said}."
+            c[f"starts_{picture}"] = f"{said} starts with {s}."
+    return c
+
+
+def clip_name(name: str) -> str:
+    """A clip's name as its file has it: a-z, 0-9 and _ only (the service
+    plays nothing else), so letters are small and å, ä, ö written out. The
+    same as `clipName` in games.dart."""
+    return name.lower().replace("å", "aa").replace("ä", "ae").replace("ö", "oe")
+
+
+def sounds(lang: str) -> dict[str, str]:
+    """Clip name → the letter whose sound the clip says."""
+    out = {}
+    for letter, (_, words) in LETTERS[lang].items():
+        for kind in ("snd", "teach", "askl", "isl", "startq"):
+            out[clip_name(f"{kind}_{letter}")] = letter
+        for picture, _ in words:
+            out[f"starts_{picture}"] = letter
+    return out
+
+
+def hints(lang: str) -> dict[str, str]:
+    """Clip name → what the voice is told besides, for the clips that say
+    a letter's sound and need it (HINTS in learn_words.py)."""
+    return {
+        name: HINTS[lang][letter]
+        for name, letter in sounds(lang).items()
+        if letter in HINTS[lang]
+    }
+
+
+def clips(lang: str) -> dict[str, str]:
+    """Clip name → what is said, in [lang]."""
+    c = {"de": _de, "sv": _sv, "en": _en}[lang]()
+    for game, name in zip(GAMES, NAMES[lang]):
+        c[f"g_{game}"] = name if name.endswith("?") else f"{name}."
+    return {clip_name(name): text for name, text in c.items()}
 
 
 def tones(notes, length=0.16, decay=9.0, volume=0.35):
@@ -153,7 +330,7 @@ def write(path, samples):
         w.writeframes(samples.tobytes())
 
 
-def speak(key: str, text: str) -> np.ndarray:
+def speak(key: str, text: str, lang: str, hint: str = "") -> np.ndarray:
     """[text] as samples, with the silence around it cut and the level
     evened out, so clips follow each other closely and equally loud."""
     request = urllib.request.Request(
@@ -162,7 +339,7 @@ def speak(key: str, text: str) -> np.ndarray:
             "model": MODEL,
             "voice": VOICE,
             "input": text,
-            "instructions": INSTRUCTIONS,
+            "instructions": f"{INSTRUCTIONS[lang]} {hint}".strip(),
             "response_format": "pcm",  # 24 kHz, 16 bit, mono
         }).encode(),
         headers={
@@ -190,6 +367,100 @@ def speak(key: str, text: str) -> np.ndarray:
     return samples
 
 
+def written(key: str, samples: np.ndarray, lang: str) -> str:
+    """What whisper-1 hears in [samples], as text."""
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(samples.tobytes())
+    mark = "----learnclip"
+    fields = {"model": "whisper-1", "language": lang, "response_format": "text"}
+    body = b"".join(
+        f'--{mark}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+        for k, v in fields.items()
+    ) + (
+        f'--{mark}\r\nContent-Disposition: form-data; name="file"; '
+        'filename="clip.wav"\r\nContent-Type: audio/wav\r\n\r\n'
+    ).encode() + audio.getvalue() + f"\r\n--{mark}--\r\n".encode()
+    request = urllib.request.Request(
+        "https://api.openai.com/v1/audio/transcriptions",
+        data=body,
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": f"multipart/form-data; boundary={mark}",
+        },
+    )
+    for attempt in range(6):
+        try:
+            return urllib.request.urlopen(request, timeout=90).read().decode().strip()
+        except (urllib.error.URLError, TimeoutError) as e:
+            status = getattr(e, "code", None)
+            if status in (400, 401, 403) or attempt == 5:
+                raise
+            time.sleep(2 * (attempt + 1))
+    return ""
+
+
+# How whisper writes a letter's sound where that isn't the letter alone
+# or drawn out ("m", "Mmm", "Ah"): language → letter → what may stand
+# there. English short vowels come out as "ah", "eh", "ih", "uh"; a short
+# O is "ah" too. Not listed on purpose: letter names ("tea", "kay") and
+# sounds with a vowel hung on ("nuh", "lul").
+HEARD = {
+    "de": {"Z": r"ts+|z+"},
+    "sv": {},
+    "en": {
+        "M": r"h?m+", "O": r"a+h+|o+h*|aw", "C": r"k|c", "E": r"e+h*",
+        "W": r"w+u?h?", "Y": r"y+u?h?", "I": r"i+h*",
+    },
+}
+
+
+def _words(text: str) -> list[str]:
+    return re.sub(r"[^\w ]", " ", text).split()
+
+
+def sound_heard(lang: str, letter: str, text: str, heard: str) -> bool:
+    """Whether [heard] (what whisper wrote for a clip saying [text]) has
+    [letter]'s sound where [text] has it in quotation marks: the letter
+    alone or drawn out ("m", "Mmm", "Ah"), once. Not another letter, not
+    its name ("be", "är"), not twice ("NN", as whisper writes "N, N"),
+    not left out; and the sentence around it is all there. Strict: whisper
+    is unsure about a bare sound, so a good clip may fail and be recorded
+    again, which costs little."""
+    before, _, after = re.split(r"([„“”][^„“”]+[“”])", text, maxsplit=1)
+    lead, tail = _words(before), _words(after)
+    got = _words(heard)
+    # Whisper may split or join a word further on ("egen kott"), so the
+    # sound is looked for by its place, and the rest only by its length.
+    if abs(len(got) - len(lead) - len(tail) - 1) > 1 and not (
+        letter == "H" and len(got) == len(lead) + len(tail)
+    ):
+        return False
+    said = got[len(lead) :]
+    if tail:
+        follows = tail[0].lower()
+        # A hiss runs into the next word: "Ssssom i sol".
+        if said and re.fullmatch(f"{letter.lower()}{{2,}}{follows[1:]}", said[0].lower()):
+            return follows[0] == letter.lower()
+        if follows not in [w.lower() for w in said[:2]]:
+            return False
+        said = said[: [w.lower() for w in said].index(follows)]
+    if len(said) > 1:
+        return False
+    if not said:
+        return letter == "H"  # a breath, which whisper doesn't write
+    one = said[0]
+    if 2 <= len(one) <= 3 and one.isupper() and len(set(one)) == 1:
+        return False  # "NN": the sound twice
+    if len(one) > 8:
+        return False  # held far too long
+    shape = HEARD[lang].get(letter, f"{letter.lower()}+h*")
+    return re.fullmatch(shape, one.lower()) is not None
+
+
 def usual(text: str) -> float:
     """About how many seconds [text] takes to say."""
     return 0.35 + 0.085 * len(text)
@@ -197,23 +468,37 @@ def usual(text: str) -> float:
 
 def main():
     every = "--all" in sys.argv
-    OUT.mkdir(parents=True, exist_ok=True)
+    listen = "--listen" in sys.argv
+    langs = list(INSTRUCTIONS)
+    if "--lang" in sys.argv:
+        langs = [sys.argv[sys.argv.index("--lang") + 1]]
+    key = os.environ.get("OPENAI_API_KEY", "")
+    if "--key-file" in sys.argv:
+        path = sys.argv[sys.argv.index("--key-file") + 1]
+        key = pathlib.Path(path).read_text().strip()
+    for lang in langs:
+        record_language(lang, key, every)
+        if listen:
+            listen_to(lang, key)
+
+
+def record_language(lang: str, key: str, every: bool):
+    out = ROOT / lang
+    out.mkdir(parents=True, exist_ok=True)
     for name, make in EFFECTS.items():
-        if every or not (OUT / f"{name}.wav").exists():
-            write(OUT / f"{name}.wav", make())
+        if every or not (out / f"{name}.wav").exists():
+            write(out / f"{name}.wav", make())
 
     todo = {
         name: text
-        for name, text in clips().items()
-        if every or not (OUT / f"{name}.wav").exists()
+        for name, text in clips(lang).items()
+        if every or not (out / f"{name}.wav").exists()
     }
     if todo:
-        key = os.environ.get("OPENAI_API_KEY", "")
-        if "--key-file" in sys.argv:
-            path = sys.argv[sys.argv.index("--key-file") + 1]
-            key = pathlib.Path(path).read_text().strip()
         if not key:
             sys.exit("Set OPENAI_API_KEY, or pass --key-file <file>.")
+
+        told = hints(lang)
 
         def record(item):
             # Now and then the voice swallows a clip or draws it out for
@@ -222,23 +507,56 @@ def main():
             name, text = item
             best = None
             for _ in range(4):
-                samples = speak(key, text)
+                samples = speak(key, text, lang, told.get(name, ""))
                 off = abs(np.log(max(len(samples), 1) / RATE / usual(text)))
                 if best is None or off < best[0]:
                     best = (off, samples)
                 if off < np.log(1.9):
                     break
-            write(OUT / f"{name}.wav", best[1])
+            write(out / f"{name}.wav", best[1])
 
         with concurrent.futures.ThreadPoolExecutor(6) as pool:
             for done, _ in enumerate(pool.map(record, todo.items()), 1):
                 if done % 50 == 0:
-                    print(f"{done}/{len(todo)}", flush=True)
-    wanted = set(clips()) | set(EFFECTS)
-    for stale in OUT.glob("*.wav"):
+                    print(f"{lang} {done}/{len(todo)}", flush=True)
+    wanted = set(clips(lang)) | set(EFFECTS)
+    for stale in out.glob("*.wav"):
         if stale.stem not in wanted:
             stale.unlink()
-    print(f"{len(todo)} recorded, {len(wanted)} clips in {OUT}")
+    print(f"{lang}: {len(todo)} recorded, {len(wanted)} clips in {out}")
+
+
+def listen_to(lang: str, key: str, tries: int = 6):
+    """Has every clip with a letter's sound written down again, and
+    records the ones again that don't have it (see sound_heard)."""
+    out = ROOT / lang
+    texts, told = clips(lang), hints(lang)
+
+    def check(item):
+        name, letter = item
+        text = texts[name]
+        with wave.open(str(out / f"{name}.wav")) as w:
+            samples = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+        heard = written(key, samples, lang)
+        if sound_heard(lang, letter, text, heard):
+            return None
+        for again in range(1, tries + 1):
+            samples = speak(key, text, lang, told.get(name, ""))
+            if abs(np.log(max(len(samples), 1) / RATE / usual(text))) > np.log(1.9):
+                continue
+            heard = written(key, samples, lang)
+            if sound_heard(lang, letter, text, heard):
+                write(out / f"{name}.wav", samples)
+                return (name, again, None)
+        return (name, tries, heard)
+
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+        results = [r for r in pool.map(check, sounds(lang).items()) if r]
+    fixed = [r for r in results if r[2] is None]
+    print(f"{lang}: {len(sounds(lang))} clips with a sound, "
+          f"{len(fixed)} recorded again, {len(results) - len(fixed)} still unsure:")
+    for name, _, heard in sorted(r for r in results if r[2] is not None):
+        print(f"  {name}: {texts[name]!r} was heard as {heard!r}")
 
 
 if __name__ == "__main__":

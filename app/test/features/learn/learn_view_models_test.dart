@@ -133,8 +133,10 @@ void main() {
     await _settle();
     final state = container.read(provider);
     expect(state.phase, QuizPhase.ask);
-    final letter = state.task.item.split(':').last;
-    expect(backend.said, contains(equals(['teach_$letter'])));
+    // The fake player is English: "letter:M.en".
+    expect(state.task.item, 'letter:M.en');
+    expect(backend.said, contains(equals(['teach_m'])));
+    expect(backend.saidIn, 'en');
   });
 
   group('setting the clock', () {

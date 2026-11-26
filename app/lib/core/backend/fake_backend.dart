@@ -435,9 +435,14 @@ class FakeBackend implements PlayerBackend {
   /// learning games play their clips themselves.
   final said = <List<String>>[];
 
+  /// The language of the newest of [said].
+  String? saidIn;
+
   @override
-  Future<void> say(List<String> clips) async {
-    if (clips.isNotEmpty) said.add(clips);
+  Future<void> say(List<String> clips, {required String language}) async {
+    if (clips.isEmpty) return;
+    said.add(clips);
+    saidIn = language;
   }
 
   /// The stored look's id; null: none stored yet.

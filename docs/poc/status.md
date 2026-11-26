@@ -42,12 +42,13 @@ Stage 7 (Spotify): installed on the device (2026-11-26) with Spotify's official 
 
 Managing the library from a phone or Mac (web page, QR code on the GPi; Stories/Music, series): on the GPi. Still to try: uploading from an iPhone.
 
-Learning games (Learn on the home screen): eight spoken games in German for numbers, the clock and letters, on the GPi since 2026-11-26 ([what they are](../../app/README.md#learn)).
+Learning games (Learn on the home screen): eight spoken games for numbers, the clock and letters, in German on the GPi since 2026-11-26; in Swedish and English too, switched with Y on the Learn screen, on the Mac so far ([what they are](../../app/README.md#learn)).
 
 Next:
 
 - [ ] The games' voice through Bluetooth headphones: it always comes from the case's speaker (`output_device()` in `service/gpi_service/speech.py`); follows the Bluetooth work, which decides where sound goes
-- [ ] Swedish and English: each with its own letter order, words, clock phrases and recorded clips, not a translation of the German
+- [x] Swedish and English: each with its own letter order, words, clock phrases and recorded clips, not a translation of the German
+- [ ] Swedish and English on the GPi: deploy, and listen to them there
 
 Later:
 
