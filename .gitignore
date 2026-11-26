@@ -2,6 +2,7 @@
 *
 !*/
 !.gitignore
+!.gitattributes
 !README.md
 !docs/
 !docs/**/*.md
@@ -47,10 +48,11 @@
 !app/assets/fonts/*.ttf
 !app/assets/fonts/OFL-*.txt
 !app/assets/icons/*.md
-# The learning games' speech is generated locally; see its README.
+# The learning games' speech (in Git LFS, see .gitattributes) and pictures.
 !app/assets/learn/
 !app/assets/learn/**/README.md
 !app/assets/learn/pictures/*.png
+!app/assets/learn/*/*.wav
 # Generated locally by `flutter create`; see app/README.md.
 app/macos/
 !service/

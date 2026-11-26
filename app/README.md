@@ -28,10 +28,10 @@ How the games teach, and why, is in `reports/Kids learning section evidence.md`:
 
 What the child knows is kept by the device service (`/api/learn/progress`), as is the speaking (`/api/learn/say`, through the case's speaker); on the Mac the fake backend keeps progress in its settings file and the clips play through `afplay`.
 
-The games need generated files that are not committed:
+The games' spoken clips and pictures are files in the repository:
 
-- `OPENAI_API_KEY=… uv run scripts/make_learn_speech.py` records the roughly 630 spoken clips into `assets/learn/de/` with OpenAI's text-to-speech (model `gpt-4o-mini-tts`, voice "marin", told to speak like a warm kindergarten teacher). All of them cost well under a dollar. Without them the games are silent. A letter's sound is written the way it should be held ("Mmmmm") and said inside its sentence.
-- `python3 scripts/fetch_learn_pictures.py` fetches the pictures (OpenMoji, CC BY-SA 4.0) into `assets/learn/pictures/`.
+- `assets/learn/de/`: the roughly 630 clips, kept in Git LFS (a clone needs `git lfs` to get them; without them the games are silent). They were recorded with OpenAI's text-to-speech (model `gpt-4o-mini-tts`, voice "marin", told to speak like a warm kindergarten teacher) by `OPENAI_API_KEY=… uv run scripts/make_learn_speech.py`, which records only the clips that are missing; `--all` records every clip again, for well under a dollar. A letter's sound is written the way it should be held ("Mmmmm") and said inside its sentence.
+- `assets/learn/pictures/`: OpenMoji pictures (CC BY-SA 4.0), fetched by `python3 scripts/fetch_learn_pictures.py`.
 
 The words, their letters and sounds are in `scripts/learn_words.py` and `lib/features/learn/domain/words.dart`, which must agree; `flutter test` checks that every clip and picture the games ask for exists. `flutter test test/tools/learn_screens_test.dart` plays every game through and writes `build/screens/learn/*.png`.
 

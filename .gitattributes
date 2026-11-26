@@ -1,0 +1,2 @@
+# The learning games' spoken clips live in Git LFS.
+app/assets/learn/*/*.wav filter=lfs diff=lfs merge=lfs -text

@@ -1,3 +1,3 @@
 # German clips
 
-Recorded by `scripts/make_learn_speech.py`; see [../README.md](../README.md).
+Recorded by `scripts/make_learn_speech.py` and kept in Git LFS; see [../README.md](../README.md).
