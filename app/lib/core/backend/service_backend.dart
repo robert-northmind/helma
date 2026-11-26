@@ -268,6 +268,19 @@ class ServiceBackend implements PlayerBackend {
   Future<void> setTheme(String name) => _setSetting('theme', name);
 
   @override
+  Future<String?> learnProgress() async =>
+      (await _getJson('/api/learn/progress'))?['progress'] as String?;
+
+  @override
+  Future<void> setLearnProgress(String json) =>
+      _post('/api/learn/progress', {'progress': json});
+
+  // Answers once the clips are said, or cut by the next call.
+  @override
+  Future<void> say(List<String> clips) =>
+      _post('/api/learn/say', {'clips': clips});
+
+  @override
   Future<String?> language() => _setting('language');
 
   @override

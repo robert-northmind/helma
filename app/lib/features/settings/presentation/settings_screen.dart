@@ -183,6 +183,7 @@ extension on SettingsTopic {
     SettingsTopic.parentMode => l10n.parentMode,
     SettingsTopic.deviceInfo => l10n.deviceInfo,
     SettingsTopic.manageLibrary => l10n.manageLibrary,
+    SettingsTopic.learning => l10n.learn,
     SettingsTopic.wifi => l10n.wifi,
     SettingsTopic.bluetooth => l10n.bluetooth,
     SettingsTopic.softwareUpdate => l10n.softwareUpdate,

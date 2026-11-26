@@ -131,7 +131,7 @@ void main() {
     container.read(appRouterProvider).go(Routes.parentMode);
     await tester.pumpAndSettle();
     await _enter(tester, '1234');
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 5; i++) {
       await _press(tester, LogicalKeyboardKey.arrowDown);
     }
     await _press(tester, LogicalKeyboardKey.enter); // Change PIN

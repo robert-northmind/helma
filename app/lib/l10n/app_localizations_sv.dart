@@ -16,6 +16,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get music => 'Musik';
 
   @override
+  String get learn => 'Lära';
+
+  @override
+  String get hearAgain => 'Lyssna igen';
+
+  @override
   String get settings => 'Inställningar';
 
   @override
@@ -489,4 +495,31 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get tryAgain => 'Försök igen';
+
+  @override
+  String learnCounts(int known, int practising) {
+    return '$known kan, $practising övas';
+  }
+
+  @override
+  String get learnNotPlayed => 'Inte spelat än';
+
+  @override
+  String get learnTryTogether => 'Prova tillsammans';
+
+  @override
+  String get learnTipClock =>
+      'Fråga vad klockan är på en riktig klocka när något händer: middag, läggdags.';
+
+  @override
+  String get learnTipCount =>
+      'Räkna saker tillsammans: trappsteg, tallrikar, leksaksbilar. Fråga var det finns fler.';
+
+  @override
+  String get learnTipLetters =>
+      'Fråga vilket ljud ett ord börjar med: Mama, Sonne, Ball.';
+
+  @override
+  String get learnTipTogether =>
+      'Att sitta bredvid när barnet spelar hjälper mer än något i spelen.';
 }

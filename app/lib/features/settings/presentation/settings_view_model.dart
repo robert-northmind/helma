@@ -13,6 +13,7 @@ enum SettingsTopic {
   deviceInfo,
   // Parent mode's.
   manageLibrary,
+  learning,
   wifi,
   bluetooth,
   softwareUpdate,
@@ -107,6 +108,11 @@ class ParentModeViewModel extends Notifier<SettingsUiState>
         Icons.library_add_rounded,
         SettingsTopic.manageLibrary,
         route: Routes.manageLibrary,
+      ),
+      SettingsRow(
+        Icons.school_rounded,
+        SettingsTopic.learning,
+        route: Routes.learning,
       ),
       SettingsRow(Icons.wifi_rounded, SettingsTopic.wifi, route: Routes.wifi),
       SettingsRow(Icons.bluetooth_rounded, SettingsTopic.bluetooth),

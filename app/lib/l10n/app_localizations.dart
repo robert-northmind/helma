@@ -112,6 +112,18 @@ abstract class AppLocalizations {
   /// **'Music'**
   String get music;
 
+  /// Home tile: the learning games
+  ///
+  /// In en, this message translates to:
+  /// **'Learn'**
+  String get learn;
+
+  /// Button hint in a learning game: Y says again what to do
+  ///
+  /// In en, this message translates to:
+  /// **'Hear again'**
+  String get hearAgain;
+
   /// Home tile and screen title
   ///
   /// In en, this message translates to:
@@ -897,6 +909,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get tryAgain;
+
+  /// Parent mode, Learn: how many of a game's items the child knows and is practising
+  ///
+  /// In en, this message translates to:
+  /// **'{known} known, {practising} practising'**
+  String learnCounts(int known, int practising);
+
+  /// Parent mode, Learn: a game never played
+  ///
+  /// In en, this message translates to:
+  /// **'Not played yet'**
+  String get learnNotPlayed;
+
+  /// Parent mode, Learn: heading over tips for parents
+  ///
+  /// In en, this message translates to:
+  /// **'Try together'**
+  String get learnTryTogether;
+
+  /// Parent mode, Learn: a tip for parents
+  ///
+  /// In en, this message translates to:
+  /// **'Ask what time it is on a real clock when something happens: dinner, bedtime.'**
+  String get learnTipClock;
+
+  /// Parent mode, Learn: a tip for parents
+  ///
+  /// In en, this message translates to:
+  /// **'Count things together: stairs, plates, toy cars. Ask which pile has more.'**
+  String get learnTipCount;
+
+  /// Parent mode, Learn: a tip for parents
+  ///
+  /// In en, this message translates to:
+  /// **'Ask what sound a word starts with: Mama, Sonne, Ball.'**
+  String get learnTipLetters;
+
+  /// Parent mode, Learn: a tip for parents
+  ///
+  /// In en, this message translates to:
+  /// **'Sitting with your child while they play helps more than anything in the games.'**
+  String get learnTipTogether;
 }
 
 class _AppLocalizationsDelegate

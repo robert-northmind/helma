@@ -2,6 +2,8 @@
   "@@locale": "sv",
   "stories": "Sagor",
   "music": "Musik",
+  "learn": "Lära",
+  "hearAgain": "Lyssna igen",
   "settings": "Inställningar",
   "manageLibrary": "Hantera bibliotek",
   "theme": "Tema",
@@ -132,5 +134,12 @@
   "saveFailed": "Det gick inte. Försök igen.",
   "spotifyUnavailable": "Spotify är inte tillgängligt just nu.",
   "spotifyStopped": "Spotify spelar inte längre.",
-  "tryAgain": "Försök igen"
+  "tryAgain": "Försök igen",
+  "learnCounts": "{known} kan, {practising} övas",
+  "learnNotPlayed": "Inte spelat än",
+  "learnTryTogether": "Prova tillsammans",
+  "learnTipClock": "Fråga vad klockan är på en riktig klocka när något händer: middag, läggdags.",
+  "learnTipCount": "Räkna saker tillsammans: trappsteg, tallrikar, leksaksbilar. Fråga var det finns fler.",
+  "learnTipLetters": "Fråga vilket ljud ett ord börjar med: Mama, Sonne, Ball.",
+  "learnTipTogether": "Att sitta bredvid när barnet spelar hjälper mer än något i spelen."
 }

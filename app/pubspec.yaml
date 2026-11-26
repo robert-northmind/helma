@@ -30,6 +30,9 @@ flutter:
   generate: true
   assets:
     - assets/splash/
+    # The learning games' spoken prompts; see assets/learn/README.md.
+    - assets/learn/de/
+    - assets/learn/pictures/
   # Theme fonts (SIL Open Font License, see assets/fonts/OFL-*.txt).
   fonts:
     - family: Silkscreen
@@ -56,6 +59,12 @@ flutter:
         - asset: assets/fonts/BarlowSemiCondensed-SemiBold.ttf
           weight: 600
         - asset: assets/fonts/BarlowSemiCondensed-Bold.ttf
+          weight: 700
+    # The learning games' own typeface.
+    - family: Andika
+      fonts:
+        - asset: assets/fonts/Andika-Regular.ttf
+        - asset: assets/fonts/Andika-Bold.ttf
           weight: 700
     - family: Caveat
       fonts:

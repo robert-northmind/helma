@@ -292,7 +292,7 @@ void main() {
     // Back to home, into settings.
     await _press(tester, LogicalKeyboardKey.escape);
     await _press(tester, LogicalKeyboardKey.arrowRight);
-    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.arrowDown); // under Music
     await _press(tester, LogicalKeyboardKey.enter);
     expect(find.text('Parent mode'), findsOneWidget);
     await _shot(tester, key, '08-settings');
@@ -329,7 +329,7 @@ void main() {
     expect(_label('Settings'), findsOneWidget);
 
     // Music: its own shelf, with an artist as a series.
-    await _press(tester, LogicalKeyboardKey.arrowLeft); // Settings → Music
+    await _press(tester, LogicalKeyboardKey.arrowUp); // Settings → Music
     await _press(tester, LogicalKeyboardKey.enter);
     expect(_label('Music'), findsOneWidget);
     expect(find.text('Lullabies'), findsOneWidget, reason: 'played before');

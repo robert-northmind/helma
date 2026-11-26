@@ -6,6 +6,12 @@ import 'package:go_router/go_router.dart';
 import '../../features/device_info/presentation/device_info_screen.dart';
 import '../../features/manage_library/presentation/manage_library_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/learn/domain/games.dart';
+import '../../features/learn/presentation/clock_set_screen.dart';
+import '../../features/learn/presentation/learn_menu_screen.dart';
+import '../../features/learn/presentation/learn_progress_screen.dart';
+import '../../features/learn/presentation/number_track_screen.dart';
+import '../../features/learn/presentation/quiz_screen.dart';
 import '../../features/library/presentation/library_screen.dart';
 import '../../features/now_playing/presentation/now_playing_screen.dart';
 import '../../features/save_spotify/presentation/save_spotify_screen.dart';
@@ -27,11 +33,20 @@ abstract final class Routes {
   static const home = '/home';
   static const stories = '/home/stories';
   static const music = '/home/music';
+  static const learn = '/home/learn';
+
+  /// One of the learning games, over the Learn screen.
+  static String learnGame(LearnGame game) => '$learn/${game.path}';
+
+  /// The learning games cover the status bar.
+  static bool isLearn(String path) =>
+      path == learn || path.startsWith('$learn/');
   static const settings = '/home/settings';
   static const parentMode = '/home/settings/parent';
   static const manageLibrary = '/home/settings/parent/manage-library';
   static const changePin = '/home/settings/parent/change-pin';
   static const wifi = '/home/settings/parent/wifi';
+  static const learning = '/home/settings/parent/learning';
 
   /// Add network nearby [ssid] from a phone, over the Wi-Fi list.
   static String addNetwork(String ssid) =>
@@ -92,15 +107,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final duration = ref.watch(screenTransitionProvider);
 
   /// Screens slide in from [from] (a fraction of the screen) and back out
-  /// on B.
+  /// on B. [full]: the screen also takes the status bar's room.
   GoRouterPageBuilder slide(
     Widget Function(GoRouterState) screen, {
     Offset from = const Offset(1, 0),
+    bool full = false,
   }) =>
       (_, state) => CustomTransitionPage<void>(
         key: state.pageKey,
         name: state.fullPath,
-        child: _belowStatusBar(screen(state)),
+        child: full ? screen(state) : _belowStatusBar(screen(state)),
         transitionDuration: duration,
         reverseTransitionDuration: duration,
         transitionsBuilder: (_, animation, _, child) => SlideTransition(
@@ -175,6 +191,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         routes: [
           shelf('stories', ItemKind.audiobook),
           shelf('music', ItemKind.album),
+          // The learning games use the whole screen, in their own look.
+          GoRoute(
+            path: 'learn',
+            pageBuilder: slide((_) => const LearnMenuScreen(), full: true),
+            routes: [
+              for (final game in LearnGame.values)
+                GoRoute(
+                  path: game.path,
+                  pageBuilder: slide(
+                    (_) => switch (game) {
+                      LearnGame.track => const NumberTrackScreen(),
+                      LearnGame.set => const ClockSetScreen(),
+                      _ => QuizScreen(game: game),
+                    },
+                    full: true,
+                  ),
+                ),
+            ],
+          ),
           GoRoute(
             path: 'settings',
             pageBuilder: slide((_) => const SettingsScreen()),
@@ -187,6 +222,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'manage-library',
                     redirect: needsParent,
                     pageBuilder: slide((_) => const ManageLibraryScreen()),
+                  ),
+                  GoRoute(
+                    path: 'learning',
+                    redirect: needsParent,
+                    pageBuilder: slide((_) => const LearnProgressScreen()),
                   ),
                   GoRoute(
                     path: 'wifi',
@@ -299,7 +339,7 @@ void openNowPlaying(BuildContext context) {
   context.push(Routes.nowPlaying);
 }
 
-/// Start: the home screen (Stories, Music, Settings), from anywhere.
+/// Start: the home screen (Stories, Music, Learn, Settings), from anywhere.
 void goHome(BuildContext context) => context.go(Routes.home);
 
 /// Home (flag): the shelf of what is loaded in the player, else stories,

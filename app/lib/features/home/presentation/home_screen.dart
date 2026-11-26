@@ -23,6 +23,10 @@ class HomeScreen extends ConsumerWidget {
           actions.moveSelection(-1);
         case PadAction.right:
           actions.moveSelection(1);
+        case PadAction.up:
+          actions.moveSelection(-2);
+        case PadAction.down:
+          actions.moveSelection(2);
         case PadAction.a:
           context.go(state.selectedTile.route);
         case PadAction.home:
@@ -45,6 +49,7 @@ class HomeScreen extends ConsumerWidget {
               switch (t.kind) {
                 HomeTileKind.stories => l10n.stories,
                 HomeTileKind.music => l10n.music,
+                HomeTileKind.learn => l10n.learn,
                 HomeTileKind.settings => l10n.settings,
               },
             ),

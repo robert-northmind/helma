@@ -62,8 +62,10 @@ class _BirdPainter extends CustomPainter {
   bool shouldRepaint(_BirdPainter old) => old.body != body || old.ink != ink;
 }
 
-/// Simple flat icons on a 100×100 grid: an open book, a pair of notes, a gear.
-enum Motif { book, note, gear }
+/// Simple flat icons on a 100×100 grid: an open book, a pair of notes,
+/// what the learning games are about (an A block, a 1 block and a clock),
+/// a gear.
+enum Motif { book, note, learn, gear }
 
 class MotifIcon extends StatelessWidget {
   const MotifIcon(
@@ -78,7 +80,8 @@ class MotifIcon extends StatelessWidget {
   final Color color;
   final double size;
 
-  /// The gear's hole; transparent if null.
+  /// The gear's hole, and the letters and hands cut into the learning
+  /// icon; left out if null.
   final Color? hole;
 
   @override
@@ -141,6 +144,52 @@ class _MotifPainter extends CustomPainter {
             ),
             p,
           );
+      case Motif.learn:
+        canvas
+          ..drawRRect(
+            RRect.fromLTRBR(4, 4, 46, 46, const Radius.circular(7)),
+            p,
+          )
+          ..drawRRect(
+            RRect.fromLTRBR(54, 4, 96, 46, const Radius.circular(7)),
+            p,
+          )
+          ..drawCircle(const Offset(50, 74), 23, p);
+        if (hole != null) {
+          final cut = Paint()
+            ..color = hole!
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 6
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round;
+          canvas
+            // A
+            ..drawPath(
+              Path()
+                ..moveTo(14, 38)
+                ..lineTo(25, 12)
+                ..lineTo(36, 38)
+                ..moveTo(18.5, 29)
+                ..lineTo(31.5, 29),
+              cut,
+            )
+            // 1
+            ..drawPath(
+              Path()
+                ..moveTo(67, 21)
+                ..lineTo(77, 12)
+                ..lineTo(77, 38),
+              cut,
+            )
+            // Three o'clock.
+            ..drawPath(
+              Path()
+                ..moveTo(50, 59)
+                ..lineTo(50, 74)
+                ..lineTo(61, 74),
+              cut,
+            );
+        }
       case Motif.gear:
         final c = const Offset(50, 50);
         for (var k = 0; k < 8; k++) {

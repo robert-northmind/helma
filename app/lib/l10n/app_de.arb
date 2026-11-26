@@ -2,6 +2,8 @@
   "@@locale": "de",
   "stories": "Geschichten",
   "music": "Musik",
+  "learn": "Lernen",
+  "hearAgain": "Nochmal hören",
   "settings": "Einstellungen",
   "manageLibrary": "Mediathek verwalten",
   "theme": "Design",
@@ -132,5 +134,12 @@
   "saveFailed": "Das hat nicht geklappt. Versuch es noch einmal.",
   "spotifyUnavailable": "Spotify ist gerade nicht verfügbar.",
   "spotifyStopped": "Spotify spielt nicht mehr.",
-  "tryAgain": "Nochmal"
+  "tryAgain": "Nochmal",
+  "learnCounts": "{known} gekonnt, {practising} in Übung",
+  "learnNotPlayed": "Noch nicht gespielt",
+  "learnTryTogether": "Zusammen ausprobieren",
+  "learnTipClock": "Auf einer echten Uhr fragen, wie spät es ist, wenn etwas passiert: Abendessen, Schlafenszeit.",
+  "learnTipCount": "Zusammen zählen: Treppenstufen, Teller, Spielzeugautos. Fragen, wo mehr sind.",
+  "learnTipLetters": "Fragen, mit welchem Laut ein Wort anfängt: Mama, Sonne, Ball.",
+  "learnTipTogether": "Daneben sitzen, während das Kind spielt, hilft mehr als alles in den Spielen."
 }

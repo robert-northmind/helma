@@ -203,6 +203,8 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await shot('6b-songs');
       await _press(tester, LogicalKeyboardKey.escape);
       await _press(tester, LogicalKeyboardKey.escape);
+      await _press(tester, LogicalKeyboardKey.arrowRight); // Learn
+      await shot('6c-home-learn');
       await _press(tester, LogicalKeyboardKey.arrowRight); // Settings
       await shot('7-home-settings');
       await _press(tester, LogicalKeyboardKey.enter);

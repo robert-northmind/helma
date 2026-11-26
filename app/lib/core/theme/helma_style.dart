@@ -9,7 +9,7 @@ import '../../features/library/domain/shelf.dart';
 import 'look.dart';
 
 /// What a home tile opens; each look draws its own icon for it.
-enum HomeTileKind { stories, music, settings }
+enum HomeTileKind { stories, music, learn, settings }
 
 /// How a [Look] draws: colours, type and the pieces each screen hands it.
 /// Screens own state, wording and navigation and pass plain data
@@ -48,7 +48,7 @@ abstract class HelmaStyle extends ThemeExtension<HelmaStyle> {
   /// The Helma wordmark, about [height] tall.
   Widget logo({double height = 80});
 
-  /// The home screen: three tiles, [selected] highlighted.
+  /// The home screen: four tiles, two to a row, [selected] highlighted.
   Widget home(List<(HomeTileKind, String)> tiles, int selected);
 
   /// How the cover flow places its neighbours.

@@ -48,6 +48,7 @@ class FakeBackend implements PlayerBackend {
       themeName = j['theme'] as String?;
       languageCode = j['language'] as String?;
       screenSleepSeconds = j['screenSleep'] as int?;
+      learnJson = j['learn'] as String?;
     } on Object catch (e) {
       debugPrint('fake settings: $e');
     }
@@ -63,6 +64,7 @@ class FakeBackend implements PlayerBackend {
           'theme': themeName,
           'language': languageCode,
           'screenSleep': screenSleepSeconds,
+          if (learnJson != null) 'learn': learnJson,
         }),
       );
     } on Object catch (e) {
@@ -396,6 +398,27 @@ class FakeBackend implements PlayerBackend {
 
   @override
   Future<void> setUploadOpen(bool open) async => uploadOpen = open;
+
+  /// What the learning games stored; null: nothing yet.
+  String? learnJson;
+
+  @override
+  Future<String?> learnProgress() async => learnJson;
+
+  @override
+  Future<void> setLearnProgress(String json) async {
+    learnJson = json;
+    await _writeSettings();
+  }
+
+  /// The clips asked for, newest last. Nothing sounds: on the Mac the
+  /// learning games play their clips themselves.
+  final said = <List<String>>[];
+
+  @override
+  Future<void> say(List<String> clips) async {
+    if (clips.isNotEmpty) said.add(clips);
+  }
 
   /// The stored look's id; null: none stored yet.
   String? themeName;

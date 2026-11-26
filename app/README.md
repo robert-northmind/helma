@@ -1,6 +1,41 @@
 # GPi player UI
 
-Flutter UI for the player, run on the device with flutter-pi. Screens: splash → home (Stories, Music, Settings) → a shelf (a cover flow) → a story's page, or an album's song list → now playing. A story's page shows where it would continue; only A there changes what plays. An album's song list opens on the song in the player (else where the album would continue); up/down (held: keeps going) picks one, A plays it from its start and opens its page, and the album plays on from there. Layout is fixed at the panel's 640×480 and scaled to the window. Nothing plays until a cover is chosen.
+Flutter UI for the player, run on the device with flutter-pi. Screens: splash → home (Stories, Music, Learn, Settings, two to a row) → a shelf (a cover flow) → a story's page, or an album's song list → now playing. A story's page shows where it would continue; only A there changes what plays. An album's song list opens on the song in the player (else where the album would continue); up/down (held: keeps going) picks one, A plays it from its start and opens its page, and the album plays on from there. Layout is fixed at the panel's 640×480 and scaled to the window. Nothing plays until a cover is chosen.
+
+## Learn
+
+Learn opens the learning games, for a child of about 5–6: numbers, the clock and letters. They are in German whatever the UI language, and they look the same in every look of the player: their own paper-and-ink style (`lib/features/learn/presentation/learn_look.dart`) over the whole screen, without the status bar. Opening Learn pauses playback.
+
+Everything is spoken; a child doesn't need to read. Left/right (on the Learn screen also up/down) move, A picks, Y says the question again, B goes back. The Learn screen and every question start with nothing selected; the first press of an arrow goes to the first card, and says its name where cards have one.
+
+| Game | What the child does |
+|---|---|
+| Wie viele? | Counts up to ten things and picks the number. |
+| Zahlenweg | A rolls a die that shows 1 or 2; right steps a marker along squares 1–10, each named as it lands. |
+| Was kommt danach? | Picks the number that comes after. |
+| Wo sind mehr? | Picks the larger of two groups of dots. |
+| Welche Uhr? | Picks the clock that shows the time said: first with the hour hand alone, then whole hours, then half hours. |
+| Uhr stellen | Turns the hands to the time said and presses A. |
+| Buchstaben | Hears a sound and a word that starts with it, and picks the letter. A new letter is shown and named first. |
+| Womit fängt es an? | Sees a letter, hears its sound and picks the picture whose word starts with it. Each picture is named as the cursor reaches it, and a round doesn't show the same picture twice. |
+
+How the games teach, and why, is in `reports/Kids learning section evidence.md`:
+
+- **A wrong choice is explained, not marked.** The game says what was picked, shows and says what is right and why (counts the things aloud, turns the clock, names the hands), takes the wrong card away and asks again.
+- **Each game moves along a ladder of items** (`ladderOf` in `domain/games.dart`), a few at a time. An item is known once it was right twice running, or right the first time it was ever asked, so a child who already counts to five isn't walked through it. Known items come back after a day, then after three (`domain/progress.dart`). Only the first answer to a question counts.
+- **A round is five or six questions; a visit ends itself after three rounds**: the games say goodbye and any button goes home. Nothing is timed, scored or locked, and stories and music never depend on the games.
+- **Parents**: Parent mode → Learn shows, for each game, how many items are known and in practice, and things to try together away from the device.
+
+What the child knows is kept by the device service (`/api/learn/progress`), as is the speaking (`/api/learn/say`, through the case's speaker); on the Mac the fake backend keeps progress in its settings file and the clips play through `afplay`.
+
+The games need generated files that are not committed:
+
+- `OPENAI_API_KEY=… uv run scripts/make_learn_speech.py` records the roughly 630 spoken clips into `assets/learn/de/` with OpenAI's text-to-speech (model `gpt-4o-mini-tts`, voice "marin", told to speak like a warm kindergarten teacher). All of them cost well under a dollar. Without them the games are silent. A letter's sound is written the way it should be held ("Mmmmm") and said inside its sentence.
+- `python3 scripts/fetch_learn_pictures.py` fetches the pictures (OpenMoji, CC BY-SA 4.0) into `assets/learn/pictures/`.
+
+The words, their letters and sounds are in `scripts/learn_words.py` and `lib/features/learn/domain/words.dart`, which must agree; `flutter test` checks that every clip and picture the games ask for exists. `flutter test test/tools/learn_screens_test.dart` plays every game through and writes `build/screens/learn/*.png`.
+
+The games' typeface is Andika (SIL Open Font License, in `assets/fonts/`), drawn for children learning to read.
 
 ## Library
 
@@ -61,7 +96,7 @@ The player is called Helma and comes in three looks, picked under Settings → T
 
 - **Pocket**: an 8-bit handheld in grape and bubblegum. Pixel letters, scanlines, a bouncing cursor, progress in blocks.
 - **Picture book**: cut paper on a fjord-blue sky. Covers pinned with tape; a bird hops along a path as a story plays.
-- **Cassette**: an 80s tape deck. Home tiles are tapes, covers sit in striped J-cards, and now playing turns the reels as the tape winds across.
+- **Cassette**: an 80s tape deck. Home tiles are things from beside it (a tape for stories, a record for music, a game cartridge for the learning games, a panel of knobs for settings), covers sit in striped J-cards, and now playing turns the reels as the tape winds across.
 
 In code, a `Look` (`lib/core/theme/look.dart`) names one and gives its `HelmaStyle` (`lib/core/theme/looks/`). Screens keep state, wording and navigation and hand the style plain data (`ShelfView`, `NowPlayingView` with a `Progress` listenable, `RowValue`); the style lays out and draws the 640×452 below the status bar. `lookProvider` loads the choice from the device service (`GET`/`POST /api/theme`, a missing or unknown one gives Pocket) while the splash shows, and saves changes one write at a time. Fonts are bundled in `assets/fonts/` (SIL Open Font License), so nothing loads from the network. Pocket's book, note and cog come from HackerNoon's Pixel Icon Library (CC BY 4.0, credited in `assets/icons/CREDITS.md`). Small animations (cursor, blinking label, reels) step a few times a second rather than every frame, and stop while the screen sleeps.
 
@@ -94,7 +129,7 @@ While the service reports the screen asleep (`PlayerBackend.screenOn`), the app 
 | X | X | Now playing, from any screen |
 | Y | Y | On Manage library, a new link and code; on now playing, save what a phone started from Spotify |
 | Home | Flag | The shelf of what is loaded in the player, else Stories |
-| Space | Start / star | The home screen (Stories, Music, Settings), from any screen |
+| Space | Start / star | The home screen (Stories, Music, Learn, Settings), from any screen |
 
 ## Run on the Mac
 

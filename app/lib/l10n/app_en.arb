@@ -8,6 +8,14 @@
   "@music": {
     "description": "Home tile and shelf heading"
   },
+  "learn": "Learn",
+  "@learn": {
+    "description": "Home tile: the learning games"
+  },
+  "hearAgain": "Hear again",
+  "@hearAgain": {
+    "description": "Button hint in a learning game: Y says again what to do"
+  },
   "settings": "Settings",
   "@settings": {
     "description": "Home tile and screen title"
@@ -663,5 +671,41 @@
   "tryAgain": "Try again",
   "@tryAgain": {
     "description": "Button hint: A tries once more"
+  },
+  "learnCounts": "{known} known, {practising} practising",
+  "@learnCounts": {
+    "description": "Parent mode, Learn: how many of a game's items the child knows and is practising",
+    "placeholders": {
+      "known": {
+        "type": "int"
+      },
+      "practising": {
+        "type": "int"
+      }
+    }
+  },
+  "learnNotPlayed": "Not played yet",
+  "@learnNotPlayed": {
+    "description": "Parent mode, Learn: a game never played"
+  },
+  "learnTryTogether": "Try together",
+  "@learnTryTogether": {
+    "description": "Parent mode, Learn: heading over tips for parents"
+  },
+  "learnTipClock": "Ask what time it is on a real clock when something happens: dinner, bedtime.",
+  "@learnTipClock": {
+    "description": "Parent mode, Learn: a tip for parents"
+  },
+  "learnTipCount": "Count things together: stairs, plates, toy cars. Ask which pile has more.",
+  "@learnTipCount": {
+    "description": "Parent mode, Learn: a tip for parents"
+  },
+  "learnTipLetters": "Ask what sound a word starts with: Mama, Sonne, Ball.",
+  "@learnTipLetters": {
+    "description": "Parent mode, Learn: a tip for parents"
+  },
+  "learnTipTogether": "Sitting with your child while they play helps more than anything in the games.",
+  "@learnTipTogether": {
+    "description": "Parent mode, Learn: a tip for parents"
   }
 }

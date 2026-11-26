@@ -121,20 +121,28 @@ class PictureBookStyle extends HelmaStyle {
   Widget home(List<(HomeTileKind, String)> tiles, int selected) => Stack(
     children: [
       Positioned(
-        top: 98,
+        top: 44,
         left: 0,
         right: 0,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Column(
           children: [
-            for (final (i, (kind, label)) in tiles.indexed) ...[
-              if (i > 0) const SizedBox(width: 26),
-              _HomeTile(
-                kind: kind,
-                label: label,
-                selected: i == selected,
-                index: i,
-                all: [for (final (_, l) in tiles) l],
+            for (var row = 0; row * 2 < tiles.length; row++) ...[
+              if (row > 0) const SizedBox(height: 28),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (final (i, (kind, label))
+                      in tiles.indexed.skip(row * 2).take(2)) ...[
+                    if (i.isOdd) const SizedBox(width: 30),
+                    _HomeTile(
+                      kind: kind,
+                      label: label,
+                      selected: i == selected,
+                      index: i,
+                      all: [for (final (_, l) in tiles) l],
+                    ),
+                  ],
+                ],
               ),
             ],
           ],
@@ -515,23 +523,24 @@ class _HomeTile extends StatelessWidget {
   final bool selected;
   final int index;
 
-  static const _turn = [-3.0, 2.0, -1.5];
-  static const _lift = [0.0, -14.0, 0.0];
+  static const _turn = [-3.0, 2.0, 1.5, -2.0];
+  static const _lift = [0.0, -8.0, -4.0, 2.0];
 
   @override
   Widget build(BuildContext context) {
     final (motif, color, size) = switch (kind) {
-      HomeTileKind.stories => (Motif.book, PictureBookStyle.lingonberry, 88.0),
-      HomeTileKind.music => (Motif.note, PictureBookStyle.spruce, 80.0),
-      HomeTileKind.settings => (Motif.gear, PictureBookStyle.moss, 78.0),
+      HomeTileKind.stories => (Motif.book, PictureBookStyle.lingonberry, 70.0),
+      HomeTileKind.music => (Motif.note, PictureBookStyle.spruce, 64.0),
+      HomeTileKind.learn => (Motif.learn, PictureBookStyle.lingonberry, 64.0),
+      HomeTileKind.settings => (Motif.gear, PictureBookStyle.moss, 62.0),
     };
     return Transform.translate(
-      offset: Offset(0, _lift[index % 3] + (selected ? -6 : 0)),
+      offset: Offset(0, _lift[index % 4] + (selected ? -6 : 0)),
       child: Transform.rotate(
-        angle: _turn[index % 3] * math.pi / 180,
+        angle: _turn[index % 4] * math.pi / 180,
         child: Container(
-          width: 170,
-          height: 200,
+          width: 180,
+          height: 156,
           decoration: BoxDecoration(
             color: selected
                 ? PictureBookStyle.lingonberry
@@ -562,7 +571,7 @@ class _HomeTile extends StatelessWidget {
                     ? PictureBookStyle.lingonberry
                     : PictureBookStyle.paper,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: FitText(

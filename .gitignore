@@ -47,6 +47,10 @@
 !app/assets/fonts/*.ttf
 !app/assets/fonts/OFL-*.txt
 !app/assets/icons/*.md
+# The learning games' speech is generated locally; see its README.
+!app/assets/learn/
+!app/assets/learn/**/README.md
+!app/assets/learn/pictures/*.png
 # Generated locally by `flutter create`; see app/README.md.
 app/macos/
 !service/

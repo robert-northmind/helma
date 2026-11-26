@@ -27,6 +27,8 @@ class HomeUiState extends Equatable {
 }
 
 abstract interface class HomeActions {
+  /// Steps through the tiles, round at the ends. They sit two to a row,
+  /// so up and down are two steps.
   void moveSelection(int delta);
 }
 
@@ -40,6 +42,7 @@ class HomeViewModel extends Notifier<HomeUiState> implements HomeActions {
     tiles: [
       HomeTile(HomeTileKind.stories, Routes.stories),
       HomeTile(HomeTileKind.music, Routes.music),
+      HomeTile(HomeTileKind.learn, Routes.learn),
       HomeTile(HomeTileKind.settings, Routes.settings),
     ],
     selected: 0,

@@ -51,13 +51,29 @@ class _WithStatusBar extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Stack(
-    children: [
-      child,
-      if (ref.watch(appReadyProvider).hasValue)
-        const Positioned(top: 0, left: 0, right: 0, child: StatusBar()),
-    ],
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ready = ref.watch(appReadyProvider).hasValue;
+    final route = ref.watch(appRouterProvider).routerDelegate;
+    return Stack(
+      children: [
+        child,
+        if (ready)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            // Not over the learning games, which use the whole screen.
+            child: ListenableBuilder(
+              listenable: route,
+              builder: (_, _) =>
+                  Routes.isLearn(route.currentConfiguration.uri.path)
+                  ? const SizedBox()
+                  : const StatusBar(),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// While the screen sleeps, shows black and stops animations and the

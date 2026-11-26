@@ -92,25 +92,33 @@ class PocketStyle extends HelmaStyle {
   Widget home(List<(HomeTileKind, String)> tiles, int selected) => Stack(
     children: [
       Positioned(
-        top: 30,
+        top: 14,
         left: 0,
         right: 0,
-        child: Center(child: logo(height: 72)),
+        child: Center(child: logo(height: 48)),
       ),
       Positioned(
-        top: 152,
+        top: 96,
         left: 0,
         right: 0,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Column(
           children: [
-            for (final (i, (kind, label)) in tiles.indexed) ...[
-              if (i > 0) const SizedBox(width: 34),
-              _HomeTile(
-                kind: kind,
-                label: label,
-                selected: i == selected,
-                all: [for (final (_, l) in tiles) l.toUpperCase()],
+            for (var row = 0; row * 2 < tiles.length; row++) ...[
+              if (row > 0) const SizedBox(height: 34),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (final (i, (kind, label))
+                      in tiles.indexed.skip(row * 2).take(2)) ...[
+                    if (i.isOdd) const SizedBox(width: 34),
+                    _HomeTile(
+                      kind: kind,
+                      label: label,
+                      selected: i == selected,
+                      all: [for (final (_, l) in tiles) l.toUpperCase()],
+                    ),
+                  ],
+                ],
               ),
             ],
           ],
@@ -465,8 +473,8 @@ class _HomeTile extends StatelessWidget {
     final tile = PixelBox(
       color: selected ? PocketStyle.bubblegum : PocketStyle.grape,
       child: SizedBox(
-        width: 160,
-        height: 176,
+        width: 190,
+        height: 148,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -474,12 +482,13 @@ class _HomeTile extends StatelessWidget {
               switch (kind) {
                 HomeTileKind.stories => Bitmaps.book,
                 HomeTileKind.music => Bitmaps.note,
+                HomeTileKind.learn => Bitmaps.learn,
                 HomeTileKind.settings => Bitmaps.gear,
               },
               color: fg,
-              cell: 4,
+              cell: 3,
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               // Sizes the pixel font stays crisp at, then the narrower
@@ -518,7 +527,7 @@ class _HomeTile extends StatelessWidget {
         ),
         tile,
         Positioned(
-          top: -44,
+          top: -30,
           left: 0,
           right: 0,
           child: Pulse(
@@ -529,7 +538,7 @@ class _HomeTile extends StatelessWidget {
                 child: PixelArt(
                   Bitmaps.down,
                   color: PocketStyle.butter,
-                  cell: 6,
+                  cell: 5,
                 ),
               ),
             ),

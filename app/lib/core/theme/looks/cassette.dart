@@ -154,25 +154,33 @@ class CassetteStyle extends HelmaStyle {
   Widget home(List<(HomeTileKind, String)> tiles, int selected) => Stack(
     children: [
       Positioned(
-        top: 34,
+        top: 16,
         left: 0,
         right: 0,
-        child: Center(child: logo(height: 100)),
+        child: Center(child: logo(height: 64)),
       ),
       Positioned(
-        top: 206,
+        top: 116,
         left: 0,
         right: 0,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Column(
           children: [
-            for (final (i, (kind, name)) in tiles.indexed) ...[
-              if (i > 0) const SizedBox(width: 20),
-              _Tape(
-                kind: kind,
-                name: name,
-                selected: i == selected,
-                all: [for (final (_, n) in tiles) n],
+            for (var row = 0; row * 2 < tiles.length; row++) ...[
+              if (row > 0) const SizedBox(height: 30),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (final (i, (kind, name))
+                      in tiles.indexed.skip(row * 2).take(2)) ...[
+                    if (i.isOdd) const SizedBox(width: 28),
+                    _HomeThing(
+                      kind: kind,
+                      name: name,
+                      selected: i == selected,
+                      all: [for (final (_, n) in tiles) n],
+                    ),
+                  ],
+                ],
               ),
             ],
           ],
@@ -497,9 +505,11 @@ class Stripes extends StatelessWidget {
   );
 }
 
-/// A cassette as a home tile, with [name] on its label.
-class _Tape extends StatelessWidget {
-  const _Tape({
+/// A home tile: a thing from beside the tape deck, with [name] on it.
+/// Stories are a cassette, music a record in its sleeve, the learning
+/// games a game cartridge and settings a panel of knobs and sliders.
+class _HomeThing extends StatelessWidget {
+  const _HomeThing({
     required this.kind,
     required this.name,
     required this.selected,
@@ -509,17 +519,20 @@ class _Tape extends StatelessWidget {
   final String name;
   final bool selected;
 
-  /// Every tape's name, so all get the same type.
+  /// Every tile's name, so all get the same type.
   final List<String> all;
+
+  static const _size = Size(184, 124);
 
   @override
   Widget build(BuildContext context) {
-    final tape = Container(
-      width: 184,
-      height: 124,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: CassetteStyle.shell,
+    final thing = Container(
+      width: _size.width,
+      height: _size.height,
+      // Selected: framed in marigold. Otherwise dimmed, without an
+      // offscreen layer: a veil of the deck colour on top.
+      foregroundDecoration: BoxDecoration(
+        color: selected ? null : CassetteStyle.deck.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(10),
         border: selected
             ? Border.all(
@@ -528,102 +541,310 @@ class _Tape extends StatelessWidget {
                 strokeAlign: BorderSide.strokeAlignOutside,
               )
             : null,
-        boxShadow: [
-          BoxShadow(
-            color: CassetteStyle.shadow,
-            offset: Offset(0, selected ? 14 : 6),
-            spreadRadius: selected ? -6 : 0,
-          ),
-        ],
       ),
-      child: Stack(
-        children: [
-          Container(
-            height: 76,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: CassetteStyle.label,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  left: 10,
-                  // Clear of the picture on the right.
-                  right: 60,
-                  top: 4,
-                  // Then the deck's narrower type ("Einstellungen").
-                  child: FitText(
-                    name,
-                    together: all,
-                    textAlign: TextAlign.start,
-                    styles: [
-                      CassetteStyle.kanit(22, color: CassetteStyle.deck),
-                      CassetteStyle.kanit(19, color: CassetteStyle.deck),
-                      CassetteStyle.barlow(21, color: CassetteStyle.deck),
-                      CassetteStyle.barlow(19, color: CassetteStyle.deck),
-                    ],
-                  ),
-                ),
-                // A picture too, for children who can't read yet.
-                Positioned(
-                  right: 2,
-                  top: 0,
-                  child: MotifIcon(
-                    switch (kind) {
-                      HomeTileKind.stories => Motif.book,
-                      HomeTileKind.music => Motif.note,
-                      HomeTileKind.settings => Motif.gear,
-                    },
-                    color: CassetteStyle.red,
-                    size: 52,
-                    hole: CassetteStyle.label,
-                  ),
-                ),
-                const Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Stripes(height: 22),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 36,
-            right: 36,
-            bottom: 2,
-            child: Container(
-              height: 22,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(
-                color: CassetteStyle.window,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [for (var i = 0; i < 2; i++) const _Ring()],
-              ),
-            ),
-          ),
-        ],
-      ),
+      child: switch (kind) {
+        HomeTileKind.stories => _tape(),
+        HomeTileKind.music => _record(),
+        HomeTileKind.learn => _cartridge(),
+        HomeTileKind.settings => _panel(),
+      },
     );
-    if (selected) {
-      return Transform.translate(
-        offset: const Offset(0, -14),
-        child: Transform.scale(scale: 1.06, child: tape),
-      );
-    }
-    // Dimmed without an offscreen layer: a veil of the deck colour on top.
-    return Container(
-      foregroundDecoration: BoxDecoration(
-        color: CassetteStyle.deck.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: tape,
+    if (!selected) return thing;
+    return Transform.translate(
+      offset: const Offset(0, -14),
+      child: Transform.scale(scale: 1.06, child: thing),
     );
   }
+
+  /// The name in the first type that fits every tile, then the deck's
+  /// narrower type ("Einstellungen").
+  Widget _name() => FitText(
+    name,
+    together: all,
+    textAlign: TextAlign.start,
+    styles: [
+      CassetteStyle.kanit(22, color: CassetteStyle.deck),
+      CassetteStyle.kanit(19, color: CassetteStyle.deck),
+      CassetteStyle.barlow(21, color: CassetteStyle.deck),
+      CassetteStyle.barlow(19, color: CassetteStyle.deck),
+    ],
+  );
+
+  /// A picture too, for children who can't read yet.
+  Widget _icon(double size) => MotifIcon(
+    switch (kind) {
+      HomeTileKind.stories => Motif.book,
+      HomeTileKind.music => Motif.note,
+      HomeTileKind.learn => Motif.learn,
+      HomeTileKind.settings => Motif.gear,
+    },
+    color: CassetteStyle.red,
+    size: size,
+    hole: CassetteStyle.label,
+  );
+
+  /// A paper label: the name, the picture, and the stripes along its foot.
+  Widget _label({required double height, double stripes = 22}) => Container(
+    height: height,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: CassetteStyle.label,
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Stack(
+      children: [
+        // Clear of the picture on the right.
+        Positioned(left: 10, right: 60, top: 4, child: _name()),
+        Positioned(
+          right: 4,
+          top: 1,
+          child: _icon((height - stripes - 2).clamp(0, 52)),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Stripes(height: stripes),
+        ),
+      ],
+    ),
+  );
+
+  BoxDecoration _shell({BorderRadius? radius}) => BoxDecoration(
+    color: CassetteStyle.shell,
+    borderRadius: radius ?? BorderRadius.circular(10),
+    boxShadow: [
+      BoxShadow(
+        color: CassetteStyle.shadow,
+        offset: Offset(0, selected ? 14 : 6),
+        spreadRadius: selected ? -6 : 0,
+      ),
+    ],
+  );
+
+  /// A cassette: its label, and the window with the two reels.
+  Widget _tape() => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: _shell(),
+    child: Stack(
+      children: [
+        _label(height: 76),
+        Positioned(
+          left: 36,
+          right: 36,
+          bottom: 2,
+          child: Container(
+            height: 22,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: CassetteStyle.window,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [for (var i = 0; i < 2; i++) const _Ring()],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  /// A record half out of its sleeve.
+  Widget _record() => Stack(
+    children: [
+      const Positioned(
+        right: 2,
+        top: 8,
+        child: SizedBox(
+          width: 108,
+          height: 108,
+          child: CustomPaint(painter: _Vinyl()),
+        ),
+      ),
+      Positioned(
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: 126,
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: CassetteStyle.label,
+            borderRadius: BorderRadius.circular(5),
+            boxShadow: const [
+              BoxShadow(color: CassetteStyle.shadow, offset: Offset(4, 0)),
+            ],
+          ),
+          child: Stack(
+            children: [
+              Positioned(left: 10, right: 10, top: 6, child: _name()),
+              Positioned(left: 37, top: 40, child: _icon(52)),
+              const Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Stripes(height: 22),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+
+  /// A game cartridge: label on top, grip ridges, and the row of gold
+  /// contacts it is pushed in by.
+  Widget _cartridge() => Column(
+    children: [
+      Container(
+        height: 104,
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+        decoration: _shell(
+          radius: const BorderRadius.vertical(
+            top: Radius.circular(10),
+            bottom: Radius.circular(4),
+          ),
+        ),
+        child: Column(
+          children: [
+            _label(height: 76),
+            const Spacer(),
+            for (var i = 0; i < 2; i++)
+              Container(
+                height: 3,
+                margin: const EdgeInsets.fromLTRB(30, 0, 30, 3),
+                color: CassetteStyle.deck,
+              ),
+          ],
+        ),
+      ),
+      Container(
+        width: 128,
+        height: 20,
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 5),
+        decoration: const BoxDecoration(
+          color: CassetteStyle.key,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(4)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (var i = 0; i < 10; i++)
+              Container(width: 6, color: CassetteStyle.marigold),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  /// A panel off the deck: a name plate, two knobs and three sliders.
+  Widget _panel() => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: _shell(),
+    child: Column(
+      children: [
+        _label(height: 52, stripes: 8),
+        const Spacer(),
+        SizedBox(
+          height: 44,
+          child: Row(
+            children: [
+              const SizedBox(width: 6),
+              for (final turn in const [-0.6, 0.9]) ...[
+                Transform.rotate(angle: turn, child: const _Knob()),
+                const SizedBox(width: 8),
+              ],
+              const Spacer(),
+              for (final (at, color) in const [
+                (0.2, CassetteStyle.marigold),
+                (0.7, CassetteStyle.red),
+                (0.45, CassetteStyle.teal),
+              ]) ...[_Slider(at: at, color: color), const SizedBox(width: 8)],
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A record: black, a few grooves catching the light, a red label.
+class _Vinyl extends CustomPainter {
+  const _Vinyl();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    canvas.drawCircle(c, r, Paint()..color = CassetteStyle.lcd);
+    final groove = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = CassetteStyle.chrome.withValues(alpha: 0.25);
+    for (final f in const [0.9, 0.76, 0.62, 0.5]) {
+      canvas.drawCircle(c, r * f, groove);
+    }
+    canvas
+      ..drawCircle(c, r * 0.36, Paint()..color = CassetteStyle.red)
+      ..drawCircle(c, r * 0.07, Paint()..color = CassetteStyle.label);
+  }
+
+  @override
+  bool shouldRepaint(_Vinyl old) => false;
+}
+
+/// A chrome knob with its pointer.
+class _Knob extends StatelessWidget {
+  const _Knob();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 34,
+    height: 34,
+    alignment: Alignment.topCenter,
+    padding: const EdgeInsets.only(top: 4),
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: CassetteStyle.chrome,
+      border: Border.all(color: CassetteStyle.window, width: 3),
+    ),
+    child: Container(width: 4, height: 12, color: CassetteStyle.deck),
+  );
+}
+
+/// A slider in its slot, [at] 0 (top) to 1 (bottom).
+class _Slider extends StatelessWidget {
+  const _Slider({required this.at, required this.color});
+  final double at;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 16,
+    child: Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        Container(
+          width: 6,
+          decoration: BoxDecoration(
+            color: CassetteStyle.window,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        Align(
+          alignment: Alignment(0, at * 2 - 1),
+          child: Container(
+            height: 10,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _Ring extends StatelessWidget {
