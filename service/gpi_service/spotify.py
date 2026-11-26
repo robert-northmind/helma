@@ -360,8 +360,12 @@ class SpotifyPlayer:
             return  # play() is moving things; it calls again when done
         if s.status not in PLAYING:
             self._quiet_until = 0.0
-        if s.available and s.playback and s.volume > self.volume_cap():
-            self._spawn(s.command("set_volume", volume=self.volume_cap()))  # a phone turned it up
+        # Spotify's volume stays at the cap, like the local player's: the
+        # case's wheel is the volume control. The Spotify app's slider moves
+        # it (and Soloist remembers that), so it is put back. 1 of slack in
+        # case Soloist rounds.
+        if s.available and s.playback and abs(s.volume - self.volume_cap()) > 1:
+            self._spawn(s.command("set_volume", volume=self.volume_cap()))
         if self.playing and not self._live():
             # Started from a phone: one of our items, or something else.
             item = self.store.item_by_uri(s.context_uri) if s.context_uri else None

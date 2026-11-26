@@ -241,7 +241,7 @@ async def test_pause_covers_both_players(env):
     assert len(soloist.sent) == n
 
 
-async def test_volume_is_capped(env):
+async def test_volume_stays_at_the_cap(env):
     players, soloist, mpd, store, sent, lib = env
     await players.play("fox")
     soloist.phone_volume(100)
@@ -249,7 +249,7 @@ async def test_volume_is_capped(env):
     assert soloist.vol == 70
     soloist.phone_volume(30)
     await _settle()
-    assert soloist.vol == 30, "lower is fine"
+    assert soloist.vol == 70, "the wheel is the volume control, not the phone's slider"
 
 
 async def test_shuffle_from_the_phone_is_turned_off(env):
