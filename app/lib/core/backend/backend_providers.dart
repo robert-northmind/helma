@@ -15,6 +15,10 @@ const _backendChoice = String.fromEnvironment('GPI_BACKEND');
 /// for the service, e.g. a dev server on the Mac when 8765 is taken.
 const _serviceUrl = String.fromEnvironment('GPI_SERVICE_URL');
 
+/// `--dart-define=GPI_FAKE_CAST=true`: the fake starts as if a phone had
+/// started an album from Spotify on the device, to try saving it.
+const _fakeCast = bool.fromEnvironment('GPI_FAKE_CAST');
+
 final playerBackendProvider = Provider<PlayerBackend>((ref) {
   final useService = _backendChoice.isEmpty
       ? Platform.isLinux
@@ -24,6 +28,7 @@ final playerBackendProvider = Provider<PlayerBackend>((ref) {
           base: _serviceUrl.isEmpty ? null : Uri.parse(_serviceUrl),
         )
       : FakeBackend(settingsFile: _fakeSettingsFile());
+  if (backend is FakeBackend && _fakeCast) backend.castFromPhone();
   ref.onDispose(backend.dispose);
   return backend;
 });
@@ -98,6 +103,20 @@ final libraryProvider = FutureProvider<Library>((ref) {
   final changes = backend.libraryChanges.listen((_) => ref.invalidateSelf());
   ref.onDispose(changes.cancel);
   return backend.library();
+});
+
+/// Spotify on the device: whether it can play and what it has loaded.
+/// Read again whenever the service says it changed. A backend that can't
+/// answer counts as no Spotify.
+final spotifyProvider = FutureProvider<SpotifyInfo>((ref) async {
+  final backend = ref.watch(playerBackendProvider);
+  final changes = backend.spotifyChanges.listen((_) => ref.invalidateSelf());
+  ref.onDispose(changes.cancel);
+  try {
+    return await backend.spotify();
+  } on Object {
+    return const SpotifyInfo();
+  }
 });
 
 /// The item currently loaded in the player, if it is in the library.

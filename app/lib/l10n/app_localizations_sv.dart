@@ -454,4 +454,39 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get hotspotTimeNote => 'GPi:s Wi-Fi stängs efter 10 minuter.';
+
+  @override
+  String get save => 'Spara';
+
+  @override
+  String get saveWhere => 'Var ska den ligga?';
+
+  @override
+  String get saveWhichSeries => 'I en serie?';
+
+  @override
+  String get noSeries => 'Ingen serie';
+
+  @override
+  String newSeries(String name) {
+    return 'Ny serie: $name';
+  }
+
+  @override
+  String get saving => 'Sparar…';
+
+  @override
+  String get savingNote => 'Det tar några sekunder. Musiken tystnar en stund.';
+
+  @override
+  String get saveFailed => 'Det gick inte. Försök igen.';
+
+  @override
+  String get spotifyUnavailable => 'Spotify är inte tillgängligt just nu.';
+
+  @override
+  String get spotifyStopped => 'Spotify spelar inte längre.';
+
+  @override
+  String get tryAgain => 'Försök igen';
 }

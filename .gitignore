@@ -28,6 +28,8 @@
 !system/*.conf
 !system/gpi-maint
 !system/initramfs/**
+!system/pulse/*.pa
+!system/soloist/fetch
 !app/
 !app/README.md
 !app/pubspec.yaml

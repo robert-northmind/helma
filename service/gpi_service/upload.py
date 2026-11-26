@@ -43,9 +43,12 @@ Upload site (http://<gpi>:8080)
                                   it's connected or failed; 409 not_adding |
                                   busy; 400 bad_password (WPA: 8-63
                                   characters or 64 hex digits)
-    GET  /api/items               [{id, title, kind, series, cover,
+    GET  /api/items               [{id, title, kind, source, series, cover,
                                    lastPlayed, files: [{name, title,
-                                   duration}]}]   by title; lastPlayed:
+                                   duration}]}]   by title; source: "local"
+                                  | "spotify" (no files: its tracks are
+                                  Spotify's, see spotify_shelf.py, which
+                                  also adds /api/spotify here); lastPlayed:
                                   Unix time or null (the GPi's shelf order);
                                   files in play order; title: the name set
                                   here, else the file's tag, else its name
@@ -58,7 +61,8 @@ Upload site (http://<gpi>:8080)
                                   any size) -> 201. Audio only: .mp3 .m4a
                                   .m4b .aac .ogg .opus .flac .wav (else
                                   415). Same name replaces. Played in file
-                                  name order.
+                                  name order. 409 spotify_item: not into
+                                  a Spotify item (also for move below)
     DELETE /api/items/<id>/files/<name> -> 204
     PATCH /api/items/<id>/files/<name>  {"title": str | null} -> 204: the
                                   name shown on the GPi (null: the tag's)
@@ -150,6 +154,7 @@ from .library import (
     read_kind,
     read_meta,
     read_series,
+    read_spotify,
     series_cover,
     slug,
     track_titles,
@@ -355,6 +360,7 @@ class Uploads:
             "id": folder.name,
             "title": str(meta.get("title") or folder.name),
             "kind": kind,
+            "source": "spotify" if read_spotify(meta) is not None else "local",
             "series": read_series(meta),
             "lastPlayed": played.get(folder.name) if played is not None else None,
             "cover": f"/covers/{folder.name}.jpg?v={int(cover.stat().st_mtime)}" if has_cover else None,
@@ -828,9 +834,16 @@ async def _put_file(request: web.Request) -> web.Response:
         raise _error(web.HTTPBadRequest, "bad file name")
     if Path(name).suffix.lower() not in AUDIO:
         raise _error(web.HTTPUnsupportedMediaType, f"not an audio file the GPi plays ({', '.join(AUDIO)})", "not_audio")
+    _not_spotify(folder)
     await uploads.save_file(folder, name, request.content)
     uploads.changed()
     return web.Response(status=201)
+
+
+def _not_spotify(folder: Path):
+    """Audio files have no place in a Spotify item: its tracks are Spotify's."""
+    if read_spotify(read_meta(folder)) is not None:
+        raise _error(web.HTTPConflict, "a Spotify item takes no files", "spotify_item")
 
 
 async def _delete_file(request: web.Request) -> web.Response:
@@ -886,6 +899,7 @@ async def _move(request: web.Request) -> web.Response:
         dst = uploads.folder(str(body["to"]))
         if dst == src:
             raise _error(web.HTTPBadRequest, "that's the same item")
+        _not_spotify(dst)
     elif isinstance(body.get("new"), dict):
         new = body["new"]
         meta = read_meta(src)

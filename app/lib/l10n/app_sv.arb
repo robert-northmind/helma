@@ -121,5 +121,16 @@
   "useSameWifi": "Samma Wi-Fi",
   "startingHotspot": "Startar GPi:s Wi-Fi…",
   "hotspotFailed": "GPi kunde inte starta sitt eget Wi-Fi. Y försöker igen.",
-  "hotspotTimeNote": "GPi:s Wi-Fi stängs efter 10 minuter."
+  "hotspotTimeNote": "GPi:s Wi-Fi stängs efter 10 minuter.",
+  "save": "Spara",
+  "saveWhere": "Var ska den ligga?",
+  "saveWhichSeries": "I en serie?",
+  "noSeries": "Ingen serie",
+  "newSeries": "Ny serie: {name}",
+  "saving": "Sparar…",
+  "savingNote": "Det tar några sekunder. Musiken tystnar en stund.",
+  "saveFailed": "Det gick inte. Försök igen.",
+  "spotifyUnavailable": "Spotify är inte tillgängligt just nu.",
+  "spotifyStopped": "Spotify spelar inte längre.",
+  "tryAgain": "Försök igen"
 }

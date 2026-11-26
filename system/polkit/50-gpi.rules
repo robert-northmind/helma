@@ -12,7 +12,17 @@ polkit.addRule(function (action, subject) {
 polkit.addRule(function (action, subject) {
   if (action.id == "org.freedesktop.systemd1.manage-units" &&
       subject.isInGroup("sudo") &&
-      /^gpi-(mpd|service|ui|powerlog)\.service$/.test(action.lookup("unit"))) {
+      /^gpi-(mpd|service|ui|powerlog|pulse|soloist)\.service$/.test(action.lookup("unit"))) {
+    return polkit.Result.YES;
+  }
+});
+
+// The service starts Spotify's player once a parent has entered its API key
+// (Manage library -> Spotify), and restarts it for a new one.
+polkit.addRule(function (action, subject) {
+  if (action.id == "org.freedesktop.systemd1.manage-units" &&
+      subject.user == "gpi" &&
+      action.lookup("unit") == "gpi-soloist.service") {
     return polkit.Result.YES;
   }
 });

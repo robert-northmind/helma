@@ -65,6 +65,10 @@ HTTP
                             (see wifi.py, "Hotspot"; /api/upload's links
                             then point at it); 409 {"error": not_adding |
                             off | failed}
+    GET /api/spotify        {enabled, available, playing}: what Spotify has
+                            loaded on the GPi; POST /api/spotify/save
+                            {"kind", "series"?, "title"?} puts it on a shelf
+                            (see spotify_shelf.py)
     GET /api/device         storage, memory, temperature, power, Wi-Fi,
                             address, uptime, version (see device.py)
 WebSocket /api/ws (JSON messages)
@@ -76,6 +80,7 @@ WebSocket /api/ws (JSON messages)
                    {"type": "screen", "on": bool}   on connect and on change;
                     off: draw black (the first press after it only wakes and
                     isn't sent as a button)
+                   {"type": "spotify"}   GET /api/spotify again
                    {"type": "wifi"}   Wi-Fi changed (a connect started or
                     ended, on/off, a scan finished): GET /api/wifi again
                    {"type": "status", "wifi": "connected"|"searching"|
@@ -100,9 +105,10 @@ from aiohttp import WSCloseCode, WSMsgType, web
 
 from . import device
 from .parent_pin import ParentPin, Wait
-from .player import Player
+from .players import Players
 from .status import Status
 from .screen import Screen
+from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from .library import item_cover_url, series_list
 from .store import DEFAULTS, LANGUAGES, Store, current_language
 from .telemetry import TELEMETRY, trace_requests
@@ -111,7 +117,7 @@ from .wifi import HOTSPOT_IP, Wifi
 
 log = logging.getLogger(__name__)
 
-PLAYER = web.AppKey("player", Player)
+PLAYER = web.AppKey("player", Players)
 PARENT_PIN = web.AppKey("parent_pin", ParentPin)
 STORE = web.AppKey("store", Store)
 LOOK_FILE = web.AppKey("look_file", Path | None)
@@ -127,7 +133,7 @@ _SAFE_ID = re.compile(r"^[^/\\\x00]+$")
 
 
 def make_app(
-    player: Player,
+    player: Players,
     store: Store,
     cover_dir: Path,
     screen: Screen | None = None,
@@ -136,6 +142,7 @@ def make_app(
     library_dir: Path | None = None,
     look_file: Path | None = None,
     wifi: Wifi | None = None,
+    spotify: SpotifyShelf | None = None,
 ) -> web.Application:
     """library_dir: for series' own covers (none without it). look_file:
     kept in step with the theme setting (see write_look_file)."""
@@ -179,6 +186,7 @@ def make_app(
     app.router.add_post("/api/parent-pin", _set_parent_pin)
     app.router.add_post("/api/parent-pin/check", _check_parent_pin)
     app.router.add_get("/api/device", _device)
+    add_spotify_routes(app, spotify)
     app.router.add_get("/api/items/{id}/tracks", _tracks)
     app.router.add_get("/api/series", _series)
     app.router.add_get("/covers/series/{id}.jpg", _series_cover)
@@ -521,7 +529,7 @@ async def _ws(request: web.Request) -> web.WebSocketResponse:
     return ws
 
 
-async def _command(player: Player, cmd: dict):
+async def _command(player: Players, cmd: dict):
     match cmd["type"]:
         case "play":
             track = cmd.get("track")

@@ -9,12 +9,15 @@ Python asyncio service that owns playback, so a UI crash or restart doesn't stop
     01 Intro.mp3 ...      played in file-name order
     cover.jpg             optional (also cover.png, folder.jpg); resized to 240×240
     item.json             optional: {"title": "...", "kind": "album" | "audiobook", "series": "..."}
+<data>/library/<id>/      a Spotify item: no audio files
+    item.json             {"source": "spotify", "uri": "spotify:album:...", "tracks": [{"uri", "title", "duration"}], plus title, kind, series as above}
+    cover.jpg             Spotify's cover when it was saved, or one set since
 <data>/library/.series/<slug>.jpg   optional: a series' own cover
 <data>/gpi.db             SQLite: items (with a source, `local` for folders), tracks, resume, settings
 <data>/cache/             resized covers, MPD database and state
 ```
 
-Without `item.json`, the title is the folder name and a folder with `.m4b` files is an audiobook. The library is rescanned at service start and after changes from the upload page.
+Without `item.json`, the title is the folder name and a folder with `.m4b` files is an audiobook. A folder whose `item.json` says `"source": "spotify"` is a Spotify item: its tracks are the ones listed there, streamed by Spotify's player, and it stands on the shelves and in series next to local items. The library is rescanned at service start and after changes from the upload page.
 
 Kinds: `audiobook` is a story (audiobooks, radio plays), `album` is music (albums, mixes); an old `playlist` reads as `album`. Both play in file-name order and resume where they stopped. A `series` name ("Conni", "Peppa Pig") groups items of one kind into one cover on the GPi; its cover is its own (`.series/<slug>.jpg`) or else its first episode's. Episodes sort by title with numbers in order ("Folge 2" before "Folge 10"). `/api/library` reports when each item last played, for most-recent-first order.
 
@@ -26,8 +29,19 @@ From a phone or computer on the same Wi-Fi: on the GPi, Settings → Parent mode
 - rename, change the kind or series, delete files or whole items, several items at once; rename or ungroup a series
 - reorder an item's tracks, rename them as shown on the GPi, move them to another item or split them off into a new one
 - set a cover for an item or a series: upload a picture, or search Apple's and Deezer's catalogues by title and pick one
+- add from Spotify (below)
 
 Organising happens only here, never on the GPi.
+
+### Spotify
+
+On a GPi with Spotify (the service runs with `--soloist`), **New** offers "From audio files" and "From Spotify". The Spotify sheet follows `GET /api/spotify`, asked every 3 s while the sheet is open:
+
+1. **No API key yet:** it lists what is needed (a Spotify Premium account, a "Soloist API key" from <https://developer.spotify.com/dashboard/soloist>) and takes the key. Saving it downloads Spotify's player the first time, which can take a minute. The key goes to the GPi in the body of one request and is kept only there.
+2. **Key stored, not logged in:** it says to open the Spotify app on a phone on the same Wi-Fi and choose "GPi" as the speaker, and waits. If Spotify's player hasn't started after 20 s it says the key may be wrong and offers to enter it again.
+3. **Ready:** it adds an album, a playlist or an audiobook to a shelf, optionally into a series and under another title. Either what Spotify is playing on the GPi now (started from the Spotify app with the GPi as the speaker; the shelf in view also shows it with a "Put it on a shelf" button), or a pasted share link. Adding takes a few seconds, during which Spotify on the GPi pauses. What is on the GPi already opens instead of being added twice. "Change the API key" replaces the key.
+
+A Spotify item has Spotify's mark on its cover and "From Spotify" where others say how many tracks they have. Its title, shelf, series and cover are changed, and it is deleted (from the GPi only), like any other item. It has no files: its page has no track list and takes no uploads, files dropped on it are refused, and tracks of other items can't be moved into it.
 
 The page, including the code entry and the "open Manage library" notice, is in the GPi's language (English, Swedish or German; Settings → Language). A picker at the bottom of the page can choose another language for that browser only; it doesn't change the GPi.
 
@@ -52,6 +66,7 @@ The page listens on all interfaces, port 8080, and serves nothing without the to
   ```
 - Wi-Fi: Parent mode → Wi-Fi lists saved networks (NetworkManager's Wi-Fi profiles, kept on the data partition) and others nearby, joins one, forgets one (never the last) and switches Wi-Fi off and on (`wifi_enabled` setting, applied again at start) over `/api/wifi` ([`wifi.py`](gpi_service/wifi.py)). The UI hears `{"type": "wifi"}` when a connect starts or ends. Adding a network with a password: the UI picks one nearby (`POST /api/wifi/add`), a phone sends only its password to the upload site's `/wifi` page (same cookie and code as Manage library). The service makes the profile with the password on `nmcli connection edit`'s stdin and keeps it only when joining worked, so a wrong password can be sent again. Without a shared network, `POST /api/wifi/hotspot` opens the GPi's own Wi-Fi meanwhile (NetworkManager's shared mode at 10.42.0.1, a profile never written to disk); it closes after 10 minutes, when adding stops, before any connect, and at service start. Network names stay out of logs and telemetry; passwords never go on a command line.
 - Device info: `GET /api/device` reads free space on the data partition, memory, temperature, under-voltage (`vcgencmd get_throttled`), the Wi-Fi network and address (`nmcli`), uptime and the release's name, on request only, for the UI's Settings → Device info ([`device.py`](gpi_service/device.py)).
+- Spotify: items with `"source": "spotify"` in their `item.json` play through Spotify's headless client Soloist instead of MPD ([`spotify.py`](gpi_service/spotify.py), over Soloist's loopback WebSocket API, [`soloist.py`](gpi_service/soloist.py)). They follow the same rules as local items: never autoplay, resume points, the volume cap. Only one of MPD and Soloist plays ([`players.py`](gpi_service/players.py)): starting an item of the other kind, or casting to the GPi from the Spotify app, makes the first go silent and keep its resume point. Soloist can only start an album at its first track, so continuing at a saved point starts it muted, skips ahead and seeks (about a second). `/api/spotify` says what Spotify has loaded and saves it as an item ([`spotify_shelf.py`](gpi_service/spotify_shelf.py)). Without Soloist running (no API key yet, see [docs/poc/spotify.md](../docs/poc/spotify.md)) Spotify items stay on the shelves but don't start; `--soloist ''` turns Spotify off.
 - Gamepad presses and releases go to the UI as `{"type": "button", "pressed": …}` messages over the WebSocket, so the UI can tell taps from holds. `seek` moves within the current track.
 
 ## Telemetry
@@ -63,7 +78,7 @@ Off unless configured. Settings live in `/var/lib/gpi/otel.env` on the data part
 | Device service | a span per HTTP request (route template, no query or body) and per UI command, library scans; metrics `gpi.library.*`, `gpi.upload.bytes`, `gpi.playback.errors`; its log records (INFO and up) | OpenTelemetry SDK, OTLP/HTTP ([`telemetry.py`](gpi_service/telemetry.py)) |
 | Power log | each sample and change as gauges: `gpi.power.*` (under-voltage, throttling flags), `gpi.soc.*`, `gpi.cpu.*`, `gpi.memory.available`, `gpi.wifi.*`, `gpi.player.*` | OTLP/JSON, standard library only ([`otlp.py`](gpi_service/otlp.py)) |
 | UI | sessions, screens (route patterns, no item ids), HTTP calls to the service, errors | Faro Flutter SDK (`GPI_FARO_UI_URL`) |
-| Upload page | page loads, errors, fetches; cover-search text is removed before sending | Faro Web SDK from unpkg.com (`GPI_FARO_WEB_URL`) |
+| Upload page | page loads, errors, fetches (method, address and status, no bodies: the Spotify API key is not sent); cover-search text is removed before sending | Faro Web SDK from unpkg.com (`GPI_FARO_WEB_URL`) |
 
 A `traceparent` from the UI (HTTP header or a field of a WebSocket command) and from the upload page continues the trace in the service. The service and power log start sending once the clock has synced this boot, since timestamps are wrong before that. Nothing is kept on disk except the UI's: while offline the service drops what doesn't fit its in-memory queues and the power log drops failed sends, while the UI caches events in `/var/lib/gpi/rum_log.json` and sends them when back online (up to 3 days old).
 

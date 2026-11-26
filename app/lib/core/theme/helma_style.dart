@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../backend/models.dart';
 import '../l10n/language.dart';
 import '../widgets/flag.dart';
+import '../widgets/spotify_mark.dart';
 import '../../features/library/domain/shelf.dart';
 import 'look.dart';
 
@@ -121,6 +122,10 @@ abstract class HelmaStyle extends ThemeExtension<HelmaStyle> {
 
   /// Cover corners, as a fraction of the size.
   double get coverRadius => 0.08;
+
+  /// Spotify's mark, [size] wide, on the cover of an item that plays from
+  /// Spotify.
+  Widget sourceMark(double size) => SpotifyMark(size: size, ring: background);
 
   /// Placeholder of a cover without a picture.
   Widget coverPlaceholder(Color color, ItemKind kind, double size);
@@ -241,6 +246,7 @@ class NowPlayingView {
     required this.detail,
     required this.playing,
     required this.progress,
+    this.hint,
   });
 
   final LibraryItem item;
@@ -257,12 +263,22 @@ class NowPlayingView {
   /// Plays now (false on a cover's page).
   final bool playing;
 
+  /// Something only this page offers, e.g. Ⓨ Save; null: nothing.
+  final PadHint? hint;
+
   /// Where playback is, updated every second while playing; null on a
   /// cover's page. Listen only where it is drawn.
   final ValueListenable<Progress>? progress;
 
   /// A cover's page: shows where it would start; nothing plays yet.
   bool get preview => progress == null;
+}
+
+/// A pad button and what it does on a screen, e.g. Y: Save. Looks draw it
+/// as a `ButtonHint`.
+class PadHint {
+  const PadHint(this.button, this.label);
+  final String button, label;
 }
 
 /// Position in the current track.

@@ -13,6 +13,9 @@ sealed class ShelfEntry extends Equatable {
   ItemKind get kind;
   String? get coverUrl;
   int get color;
+
+  /// An item's own; a series' pile carries no mark.
+  ItemSource get source => ItemSource.local;
 }
 
 class ItemEntry extends ShelfEntry {
@@ -30,6 +33,8 @@ class ItemEntry extends ShelfEntry {
   String? get coverUrl => item.coverUrl;
   @override
   int get color => item.color;
+  @override
+  ItemSource get source => item.source;
 
   @override
   List<Object?> get props => [item];

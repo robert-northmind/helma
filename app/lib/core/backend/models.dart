@@ -4,6 +4,9 @@ import 'package:equatable/equatable.dart';
 /// radio plays).
 enum ItemKind { album, audiobook }
 
+/// Where an item plays from: files on the device, or streamed by Spotify.
+enum ItemSource { local, spotify }
+
 /// One cover in the library: an album or a story.
 class LibraryItem extends Equatable {
   const LibraryItem({
@@ -11,6 +14,7 @@ class LibraryItem extends Equatable {
     required this.title,
     required this.kind,
     required this.trackCount,
+    this.source = ItemSource.local,
     this.series,
     this.lastPlayed,
     this.coverUrl,
@@ -24,6 +28,10 @@ class LibraryItem extends Equatable {
   final String title;
   final ItemKind kind;
   final int trackCount;
+
+  /// A Spotify item behaves like a local one; its cover carries Spotify's
+  /// mark.
+  final ItemSource source;
 
   /// The series it is an episode of ("Conni"), or for music its artist or
   /// collection; null when it stands alone.
@@ -55,6 +63,7 @@ class LibraryItem extends Equatable {
     title: title,
     kind: kind,
     trackCount: trackCount,
+    source: source,
     series: series,
     lastPlayed: lastPlayed ?? this.lastPlayed,
     coverUrl: coverUrl,
@@ -70,6 +79,7 @@ class LibraryItem extends Equatable {
     title,
     kind,
     trackCount,
+    source,
     series,
     lastPlayed,
     coverUrl,
@@ -123,6 +133,89 @@ class Library extends Equatable {
 
   @override
   List<Object?> get props => [items, series];
+}
+
+/// Spotify on the device (`GET /api/spotify`).
+class SpotifyInfo extends Equatable {
+  const SpotifyInfo({
+    this.enabled = false,
+    this.available = false,
+    this.playing,
+  });
+
+  /// The service runs with Spotify.
+  final bool enabled;
+
+  /// Spotify can play now (its client runs and is logged in).
+  final bool available;
+
+  /// What Spotify has loaded on the device, if anything.
+  final SpotifyPlaying? playing;
+
+  @override
+  List<Object?> get props => [enabled, available, playing];
+}
+
+/// What Spotify has loaded on the device: a saved item, or something a
+/// phone started there (cast) that isn't on a shelf.
+class SpotifyPlaying extends Equatable {
+  const SpotifyPlaying({
+    required this.uri,
+    required this.title,
+    this.saveable = false,
+    this.kind = ItemKind.album,
+    this.trackTitle = '',
+    this.artist = '',
+    this.coverUrl,
+    this.playing = false,
+    this.itemId,
+  });
+
+  final String uri;
+
+  /// The album's, playlist's or audiobook's name.
+  final String title;
+
+  /// It can go on a shelf (an album, playlist or audiobook).
+  final bool saveable;
+
+  /// The shelf the service suggests for it.
+  final ItemKind kind;
+  final String trackTitle;
+
+  /// The track's artist; empty if unknown.
+  final String artist;
+
+  /// Its cover on Spotify's servers.
+  final String? coverUrl;
+  final bool playing;
+
+  /// The saved item it already is; null: not on a shelf.
+  final String? itemId;
+
+  @override
+  List<Object?> get props => [
+    uri,
+    title,
+    saveable,
+    kind,
+    trackTitle,
+    artist,
+    coverUrl,
+    playing,
+    itemId,
+  ];
+}
+
+/// Why saving what Spotify plays didn't work.
+enum SpotifySaveError { nothingPlaying, unavailable, failed }
+
+class SpotifySaveException implements Exception {
+  const SpotifySaveException(this.error);
+  final SpotifySaveError error;
+
+  @override
+  String toString() => 'SpotifySaveException(${error.name})';
 }
 
 /// Snapshot of playback, sent by the backend only when something changes.

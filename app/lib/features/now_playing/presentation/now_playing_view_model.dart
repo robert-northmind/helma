@@ -10,18 +10,35 @@ class NowPlayingUiState extends Equatable {
     required this.item,
     required this.player,
     required this.isPreview,
+    this.cast,
+    this.waiting = false,
   });
 
   /// The item shown; null if nothing has been played (or cued) since boot.
+  /// For a [cast], made up from what Spotify says of it.
   final LibraryItem? item;
   final PlayerState player;
+
+  /// Spotify plays something a phone started on the device that isn't on a
+  /// shelf: [item] stands in for it.
+  final SpotifyPlaying? cast;
+
+  /// Something plays, and what it is hasn't been read yet: show nothing
+  /// rather than "nothing played yet".
+  final bool waiting;
+
+  /// Y can put the [cast] on a shelf.
+  bool get canSave =>
+      player.itemId == null &&
+      (cast?.saveable ?? false) &&
+      cast?.itemId == null;
 
   /// [item] was opened from the library but isn't the one in the player:
   /// show where it would start; whatever is playing keeps playing.
   final bool isPreview;
 
   @override
-  List<Object?> get props => [item, player, isPreview];
+  List<Object?> get props => [item, player, isPreview, cast, waiting];
 }
 
 abstract interface class NowPlayingActions {
@@ -53,7 +70,38 @@ class NowPlayingViewModel extends Notifier<NowPlayingUiState>
     final player = ref.watch(playerStateProvider);
     final loaded = ref.watch(loadedItemProvider);
     if (itemId == null || itemId == player.itemId) {
-      return NowPlayingUiState(item: loaded, player: player, isPreview: false);
+      if (loaded != null || itemId != null) {
+        return NowPlayingUiState(
+          item: loaded,
+          player: player,
+          isPreview: false,
+        );
+      }
+      // Nothing from the library: Spotify may play what a phone started.
+      // Just saved, it is an item the library hasn't listed yet: it stays
+      // on screen meanwhile.
+      final spotify = ref.watch(spotifyProvider);
+      final cast = spotify.value?.playing;
+      return NowPlayingUiState(
+        item: cast == null
+            ? null
+            : LibraryItem(
+                id: '',
+                title: cast.title,
+                kind: cast.kind,
+                trackCount: 0,
+                source: ItemSource.spotify,
+                coverUrl: cast.coverUrl,
+                color: 0xff3d7a5c,
+              ),
+        player: player,
+        isPreview: false,
+        cast: cast,
+        waiting:
+            cast == null &&
+            spotify.isLoading &&
+            (player.playing || player.duration > Duration.zero),
+      );
     }
     final items = ref.watch(libraryProvider).value?.items ?? const [];
     return NowPlayingUiState(

@@ -50,6 +50,9 @@ ln -sfn "releases/$1" current.new && mv -T current.new current
 sync
 systemctl reset-failed gpi-mpd.service gpi-service.service gpi-ui.service gpi-powerlog.service
 systemctl restart gpi-mpd.service gpi-service.service gpi-ui.service gpi-powerlog.service
+# Spotify's units (their config is in system/): not on a device set up
+# before they existed, and gpi-soloist only runs once it has an API key.
+systemctl restart gpi-pulse.service gpi-soloist.service 2>/dev/null || true
 ls -1t releases | tail -n +4 | sed 's|^|releases/|' | xargs -r rm -rf
 echo "now: $(readlink current)"
 EOF

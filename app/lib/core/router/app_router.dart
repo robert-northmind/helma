@@ -8,6 +8,7 @@ import '../../features/manage_library/presentation/manage_library_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/library/presentation/library_screen.dart';
 import '../../features/now_playing/presentation/now_playing_screen.dart';
+import '../../features/save_spotify/presentation/save_spotify_screen.dart';
 import '../../features/parent_mode/domain/parent_lock.dart';
 import '../../features/parent_mode/presentation/parent_mode_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
@@ -37,6 +38,9 @@ abstract final class Routes {
       '$wifi/add?ssid=${Uri.encodeQueryComponent(ssid)}';
   static const deviceInfo = '/home/settings/device-info';
   static const nowPlaying = '/now-playing';
+
+  /// Save what Spotify plays, pushed over now playing.
+  static const saveSpotify = '/save-spotify';
 
   /// The top of a kind's shelf.
   static String library(ItemKind kind) => switch (kind) {
@@ -223,6 +227,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           from: const Offset(0, 1),
         ),
       ),
+      GoRoute(
+        path: Routes.saveSpotify,
+        pageBuilder: slide((_) => const SaveSpotifyScreen()),
+      ),
     ],
   );
   // Leaving Parent mode (B, Home, Start, X) locks it.
@@ -236,6 +244,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       Future.microtask(() => ref.read(parentLockProvider.notifier).lock());
     }
   }
+
+  // A phone starts something on the device that isn't on a shelf: show now
+  // playing, once per album or playlist, so it can be seen and saved.
+  String? castShown;
+  ref.listen(spotifyProvider, (_, next) {
+    final cast = next.value?.playing;
+    if (cast == null || cast.itemId != null) {
+      if (next.hasValue) castShown = null;
+      return;
+    }
+    if (!cast.playing || cast.uri == castShown) return;
+    castShown = cast.uri;
+    final path = router.routerDelegate.currentConfiguration.uri.path;
+    if (path == Routes.splash ||
+        path == Routes.nowPlaying ||
+        path == Routes.saveSpotify) {
+      return;
+    }
+    router.push(Routes.nowPlaying);
+  });
 
   router.routerDelegate.addListener(lockOutside);
   ref.onDispose(() {

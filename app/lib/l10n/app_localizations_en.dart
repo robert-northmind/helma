@@ -453,4 +453,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hotspotTimeNote => 'The GPi\'s Wi-Fi closes after 10 minutes.';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get saveWhere => 'Where does it go?';
+
+  @override
+  String get saveWhichSeries => 'In a series?';
+
+  @override
+  String get noSeries => 'No series';
+
+  @override
+  String newSeries(String name) {
+    return 'New series: $name';
+  }
+
+  @override
+  String get saving => 'Saving…';
+
+  @override
+  String get savingNote =>
+      'This takes a few seconds. The music stops for a moment.';
+
+  @override
+  String get saveFailed => 'That didn\'t work. Try again.';
+
+  @override
+  String get spotifyUnavailable => 'Spotify isn\'t available right now.';
+
+  @override
+  String get spotifyStopped => 'Spotify isn\'t playing any more.';
+
+  @override
+  String get tryAgain => 'Try again';
 }

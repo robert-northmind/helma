@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
+import '../../widgets/button_hint.dart';
 import '../../widgets/cover.dart';
 import '../../widgets/cut_text.dart';
 import '../../widgets/fit_text.dart';
 import '../../widgets/scrolling_text.dart';
+import '../../widgets/spotify_mark.dart';
 import '../art/common.dart';
 import '../art/shapes.dart';
 import '../helma_style.dart';
@@ -164,6 +166,7 @@ class PictureBookStyle extends HelmaStyle {
         coverUrl: entry.coverUrl,
         color: entry.color,
         kind: entry.kind,
+        source: entry.source,
         size: flow.size - 20,
         dim: darken,
       ),
@@ -316,7 +319,16 @@ class PictureBookStyle extends HelmaStyle {
               ),
               if (v.detail != null) Text(v.detail!, style: g(18, 600, muted)),
               const SizedBox(height: 16),
-              _Blob(playing: v.playing),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _Blob(playing: v.playing),
+                  if (v.hint case final hint?) ...[
+                    const Spacer(),
+                    ButtonHint(button: hint.button, label: hint.label),
+                  ],
+                ],
+              ),
             ],
           ),
         ),
@@ -414,6 +426,13 @@ class PictureBookStyle extends HelmaStyle {
     alignment: Alignment.center,
     decoration: const BoxDecoration(color: spruce, shape: BoxShape.circle),
     child: Text(button, style: g(16, 800, paper, height: 1)),
+  );
+
+  /// A sticker on paper, put on a little askew.
+  @override
+  Widget sourceMark(double size) => Transform.rotate(
+    angle: -8 * math.pi / 180,
+    child: SpotifyMark(size: size, ring: paper),
   );
 
   @override

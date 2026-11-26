@@ -258,7 +258,7 @@ void main() {
     expect(find.text('The Brave Little Fox'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowLeft);
     expect(find.text('Peppa Pig'), findsOneWidget, reason: 'wrapped: the last');
-    expect(find.text('3 stories'), findsOneWidget);
+    expect(find.text('4 stories'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowRight);
     expect(find.text('The Brave Little Fox'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.enter);
@@ -346,6 +346,8 @@ void main() {
 
     // Opening another cover doesn't touch playback; A switches to it.
     await _press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(find.text('Summer Hits'), findsOneWidget, reason: "Spotify's");
+    await _press(tester, LogicalKeyboardKey.arrowLeft);
     expect(find.text('Morning Songs'), findsOneWidget);
     // Its songs; picking one plays it and opens its page.
     await _press(tester, LogicalKeyboardKey.enter);
@@ -394,6 +396,43 @@ void main() {
     // Only the status bar's once-a-minute clock is left; unmount ends it.
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 50)); // fake latency
+  });
+
+  testWidgets('a cast from a phone opens now playing, once', (tester) async {
+    tester.view.physicalSize = const Size(640, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final backend = FakeBackend();
+    addTearDown(backend.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playerBackendProvider.overrideWithValue(backend),
+          splashMinTimeProvider.overrideWithValue(Duration.zero),
+        ],
+        child: const GpiApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_label('Stories'), findsOneWidget);
+
+    backend.castFromPhone();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1)); // slides up
+    expect(find.text('Forest Friends'), findsOneWidget);
+
+    // B closes it; the same album playing on doesn't open it again.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Forest Friends'), findsNothing);
+    backend.castFromPhone();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Forest Friends'), findsNothing);
+    backend.castEnds();
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('screen transitions finish and leave one screen', (tester) async {

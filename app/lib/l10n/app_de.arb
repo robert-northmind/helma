@@ -121,5 +121,16 @@
   "useSameWifi": "Gleiches WLAN",
   "startingHotspot": "Das WLAN des GPi startet…",
   "hotspotFailed": "Der GPi konnte sein eigenes WLAN nicht starten. Y versucht es erneut.",
-  "hotspotTimeNote": "Das WLAN des GPi schließt nach 10 Minuten."
+  "hotspotTimeNote": "Das WLAN des GPi schließt nach 10 Minuten.",
+  "save": "Speichern",
+  "saveWhere": "Wohin damit?",
+  "saveWhichSeries": "In eine Serie?",
+  "noSeries": "Keine Serie",
+  "newSeries": "Neue Serie: {name}",
+  "saving": "Wird gespeichert…",
+  "savingNote": "Das dauert ein paar Sekunden. Die Musik ist kurz still.",
+  "saveFailed": "Das hat nicht geklappt. Versuch es noch einmal.",
+  "spotifyUnavailable": "Spotify ist gerade nicht verfügbar.",
+  "spotifyStopped": "Spotify spielt nicht mehr.",
+  "tryAgain": "Nochmal"
 }

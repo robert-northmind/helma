@@ -1,0 +1,42 @@
+#!/bin/sh
+# Download Spotify Soloist, Spotify's headless player (docs/poc/spotify.md),
+# to the data partition. Spotify doesn't allow passing its builds on, and
+# each build stops working 90 days after it was made, so the device gets
+# its own and replaces it every MAX_AGE days.
+#
+#   fetch               gpi-soloist.service runs this before each start, and
+#                       the device service before saving the API key: keeps
+#                       a build younger than MAX_AGE days, else downloads
+#                       one. Offline, an older build is kept; fails only
+#                       when there is none at all.
+#   fetch --after-exit  gpi-soloist.service runs this after Soloist exits:
+#                       exit code 10 means the build expired, so it is
+#                       deleted and the next start downloads a new one.
+set -eu
+dir=${GPI_SOLOIST_DIR:-/var/lib/gpi/soloist/bin}
+url=${GPI_SOLOIST_URL:-https://soloist-builds.spotifycdn.com/soloist_release_arm64.tar.gz}
+MAX_AGE=30   # days
+bin=$dir/soloist
+
+if [ "${1:-}" = --after-exit ]; then
+  [ "${EXIT_STATUS:-}" = 10 ] && rm -f "$bin"
+  exit 0
+fi
+
+mkdir -p "$dir"
+if [ -x "$bin" ] && [ -z "$(find "$bin" -mtime "+$MAX_AGE")" ]; then
+  exit 0
+fi
+
+tmp=$(mktemp -d "$dir/.new.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+if curl -fsSL --max-time 180 -o "$tmp/soloist.tar.gz" "$url" &&
+  tar -xzf "$tmp/soloist.tar.gz" -C "$tmp" soloist &&
+  "$tmp/soloist" --version; then
+  chmod 755 "$tmp/soloist"
+  touch "$tmp/soloist"   # the archive's date is 2000: count from today
+  mv -f "$tmp/soloist" "$bin"
+else
+  echo "couldn't download Soloist from $url" >&2
+fi
+[ -x "$bin" ]

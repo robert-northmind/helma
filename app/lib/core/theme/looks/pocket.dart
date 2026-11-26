@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
 import '../../l10n/language.dart';
+import '../../widgets/button_hint.dart';
 import '../../widgets/cover.dart';
 import '../../widgets/cut_text.dart';
 import '../../widgets/fit_text.dart';
 import '../../widgets/flag.dart';
 import '../../widgets/scrolling_text.dart';
+import '../../widgets/spotify_mark.dart';
 import '../art/common.dart';
 import '../art/pixel.dart';
 import '../art/pulse.dart';
@@ -136,6 +138,7 @@ class PocketStyle extends HelmaStyle {
         coverUrl: entry.coverUrl,
         color: entry.color,
         kind: entry.kind,
+        source: entry.source,
         size: flow.size,
         dim: darken,
       ),
@@ -278,6 +281,12 @@ class PocketStyle extends HelmaStyle {
             child: Cover.item(v.item, size: 210),
           ),
         ),
+        if (v.hint case final hint?)
+          Positioned(
+            top: 6 + dy,
+            right: 32,
+            child: ButtonHint(button: hint.button, label: hint.label),
+          ),
         Positioned(
           top: 52 + dy,
           left: 286,
@@ -417,6 +426,10 @@ class PocketStyle extends HelmaStyle {
     padding: const EdgeInsets.fromLTRB(7, 3, 7, 3),
     child: Text(button, style: _label.copyWith(color: ink)),
   );
+
+  /// In blocks, with a dark frame like the pixel art.
+  @override
+  Widget sourceMark(double size) => PixelSpotifyMark(size: size, edge: ink);
 
   @override
   Widget coverPlaceholder(Color color, ItemKind kind, double size) =>

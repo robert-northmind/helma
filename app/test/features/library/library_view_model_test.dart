@@ -53,8 +53,11 @@ void main() {
       'Animal Sounds',
       'Dance Party',
       'Morning Songs',
+      'Summer Hits', // Spotify's, among the others
       'The Jelly Beans',
     ]);
+    expect(music.read().entries[4].source, ItemSource.spotify);
+    expect(music.read().entries[5].source, ItemSource.local, reason: 'a pile');
   });
 
   test('selection wraps and the loaded cover is marked', () async {
@@ -123,7 +126,13 @@ void main() {
       "Daddy Pig's Birthday",
       'Muddy Puddles',
       'The Tree House',
+      'Windy Castle',
     ]);
+    expect(
+      [for (final e in other.read().entries) e.source],
+      [...List.filled(3, ItemSource.local), ItemSource.spotify],
+      reason: "Spotify's sits in the series with the others",
+    );
   });
 
   test('the top shelf keeps its selection; a series opens afresh', () async {

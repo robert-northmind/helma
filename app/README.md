@@ -12,7 +12,20 @@ There are two shelves: Stories (audiobooks, radio plays; kind `audiobook`) and M
 - A series' cover is its own if the parent set one, else its first episode's.
 - An empty shelf says "No stories yet" or "No music yet" and points to Settings → Parent mode → Manage library.
 
+- An item streamed from Spotify (`source` `spotify` in `/api/library`) sits on its shelf and in its series like any other and plays the same way. Its cover carries Spotify's mark in the bottom right corner, drawn in code (`lib/core/widgets/spotify_mark.dart`): on the shelves, in a series, on its page and in now playing. A series' pile has none. Each look draws the mark its way (`HelmaStyle.sourceMark`): Pocket in blocks, Picture book as a sticker on paper, Cassette on the case. Cassette's now playing shows a tape instead of a cover, so a Spotify item gets its cover there small, next to "Now playing".
+
 The ordering and grouping live in `lib/features/library/domain/shelf.dart`. `ServiceBackend` reads `/api/library` and `/api/series` together: at start, when the service reports a change, and when the loaded item changes.
+
+## Spotify from a phone
+
+When a parent picks the GPi as the speaker in the Spotify app and starts something that isn't on a shelf, the player has no item but plays. Now playing opens by itself, once per album or playlist; X opens it again. It shows what Spotify says of it (`GET /api/spotify`, read again on the service's `spotify` message): its cover from Spotify's servers (the placeholder if it doesn't load), the album's or playlist's name, the track and its artist, and the progress. A plays and pauses. Left/right are sent as for an item; the service decides what they do.
+
+An album, playlist or audiobook can be saved: Y opens two lists in turn (`lib/features/save_spotify/`), outside Parent mode.
+
+1. **Where does it go?** Stories or Music, opening on the one the service suggests.
+2. **In a series?** No series, each series on that shelf, and "New series: <artist>" when the track's artist is known and isn't a series there yet. A series named like the artist is preselected.
+
+Up/down pick, A goes on (on the second list: saves), B goes a step back (on the first list: back to now playing). Saving takes a few seconds, in which the music stops and the screen says so; then it closes and now playing shows the new item, which plays on where it was. Something already saved counts as saved. If Spotify isn't available or stopped playing, the screen says so and B returns; any other failure can be tried again with A.
 
 Settings has what kids may change (Theme, Language, Screen timeout), Device info, and **Parent mode**, which asks for a 4-digit parent PIN: up/down change the selected digit, left/right or A move along, A on the last digit tries it. Only the selected digit shows. The first time, it asks for a new PIN twice instead (there is no default). After three wrong PINs each try waits 30 s, then twice as long each time. Parent mode holds Manage library, Wi-Fi, Bluetooth, Software update and Change PIN, and locks again when the screen leaves it or sleeps. A forgotten PIN is reset over SSH (see [`service/`](../service/README.md#behaviour)).
 
@@ -20,7 +33,7 @@ Parent mode → Wi-Fi: the first row switches Wi-Fi on or off (left/right or A).
 
 Settings → Parent mode → Manage library is for a parent: it shows how to open the upload site the device service runs on the home network (`service/gpi_service/upload.py`). A phone scans the QR code, which opens the site signed in; a computer opens the address shown and types the 4-digit code. Y replaces the link and the code, so the old ones stop working. Without Wi-Fi the screen asks for it and shows the QR code once Wi-Fi is back.
 
-The UI talks to the device service through `PlayerBackend` (`lib/core/backend/player_backend.dart`). `ServiceBackend` talks to the service over loopback HTTP/WebSocket and reconnects on its own; `FakeBackend` keeps an in-memory library (two story series, single stories, music with one artist) for running on the Mac without it.
+The UI talks to the device service through `PlayerBackend` (`lib/core/backend/player_backend.dart`). `ServiceBackend` talks to the service over loopback HTTP/WebSocket and reconnects on its own; `FakeBackend` keeps an in-memory library (two story series, single stories, music with one artist; one story and one album are Spotify's) for running on the Mac without it. Its `castFromPhone()` acts as a phone starting an album that isn't saved; `--dart-define=GPI_FAKE_CAST=true` starts the Mac app that way.
 
 ## Structure
 
@@ -38,7 +51,7 @@ lib/
     presentation/            <name>_screen.dart, <name>_view_model.dart, widgets/
 ```
 
-Navigation is declarative with GoRouter: the path is the back stack (`/home/stories/series/<name>/item/<id>`, `/home/music/item/<id>`, `/home/settings/manage-library`, `/home/settings/device-info`), B pops to the parent, X pushes `/now-playing` over the current screen. Home goes to the shelf of the item loaded in the player (`/home/stories` or `/home/music`), and to `/home/stories` when nothing is loaded. Screens slide in from the right in 200 ms; now playing slides up from the bottom as a modal.
+Navigation is declarative with GoRouter: the path is the back stack (`/home/stories/series/<name>/item/<id>`, `/home/music/item/<id>`, `/home/settings/manage-library`, `/home/settings/device-info`), B pops to the parent, X pushes `/now-playing` over the current screen, and Y there pushes `/save-spotify` when there is something to save. Home goes to the shelf of the item loaded in the player (`/home/stories` or `/home/music`), and to `/home/stories` when nothing is loaded. Screens slide in from the right in 200 ms; now playing slides up from the bottom as a modal.
 
 Riverpod is used for both state and dependency injection; tests swap the backend with `playerBackendProvider.overrideWithValue(...)`. Each screen has a view model (`Notifier`) with an immutable `UiState` and an `Actions` interface; screens map pad actions to those actions and handle navigation.
 
@@ -52,7 +65,7 @@ The player is called Helma and comes in three looks, picked under Settings → T
 
 In code, a `Look` (`lib/core/theme/look.dart`) names one and gives its `HelmaStyle` (`lib/core/theme/looks/`). Screens keep state, wording and navigation and hand the style plain data (`ShelfView`, `NowPlayingView` with a `Progress` listenable, `RowValue`); the style lays out and draws the 640×452 below the status bar. `lookProvider` loads the choice from the device service (`GET`/`POST /api/theme`, a missing or unknown one gives Pocket) while the splash shows, and saves changes one write at a time. Fonts are bundled in `assets/fonts/` (SIL Open Font License), so nothing loads from the network. Pocket's book, note and cog come from HackerNoon's Pixel Icon Library (CC BY 4.0, credited in `assets/icons/CREDITS.md`). Small animations (cursor, blinking label, reels) step a few times a second rather than every frame, and stop while the screen sleeps.
 
-`flutter test test/tools/theme_screens_test.dart` walks the main screens in every look and language, also with very long names, empty shelves and no Wi-Fi, fails on any overflow, and writes `build/screens/themes/<language>/<look>-<screen>.png`.
+`flutter test test/tools/theme_screens_test.dart` walks the main screens in every look and language, also with very long names, empty shelves, no Wi-Fi, Spotify covers and saving an album from a phone, fails on any overflow, and writes `build/screens/themes/<language>/<look>-<screen>.png`.
 
 ## Languages
 
@@ -79,7 +92,7 @@ While the service reports the screen asleep (`PlayerBackend.screenOn`), the app 
 | Enter | A | Open (a series, a story's page, an album's songs); on a story's page, play it; on a song, play it; on now playing, play/pause |
 | Escape | B | Back (playback keeps going) |
 | X | X | Now playing, from any screen |
-| Y | Y | On Manage library, a new link and code |
+| Y | Y | On Manage library, a new link and code; on now playing, save what a phone started from Spotify |
 | Home | Flag | The shelf of what is loaded in the player, else Stories |
 | Space | Start / star | The home screen (Stories, Music, Settings), from any screen |
 
@@ -94,7 +107,7 @@ flutter create --empty --platforms=macos --project-name gpi_player .   # keeps e
 flutter run -d macos
 ```
 
-The fake backend keeps the look and language between launches in `~/Library/Application Support/gpi_player/settings.json` (inside the app's sandbox container). To use the real API from `service/tests/dev_server.py`, add `com.apple.security.network.client` to `macos/Runner/DebugProfile.entitlements` (the sandbox blocks outgoing connections otherwise) and run with `--dart-define=GPI_BACKEND=service`.
+The fake backend keeps the look and language between launches in `~/Library/Application Support/gpi_player/settings.json` (inside the app's sandbox container). To use the real API from `service/tests/dev_server.py`, add `com.apple.security.network.client` to `macos/Runner/DebugProfile.entitlements` (the sandbox blocks outgoing connections otherwise) and run with `--dart-define=GPI_BACKEND=service`. The dev server has a fake Spotify: two saved Spotify items, and an album a phone has started that isn't saved, so X shows it and Y saves it (`POST /dev/cast` on the API port starts it again).
 
 ## Splash picture
 

@@ -334,6 +334,98 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await _end(tester, backend);
     });
 
+    testWidgets('$tag: Spotify covers, a cast album and saving lay out', (
+      tester,
+    ) async {
+      final backend = FakeBackend();
+      final key = await _start(tester, backend, look, language);
+      Future<void> shot(String name) =>
+          _shot(tester, key, look, language, name);
+
+      await _press(tester, LogicalKeyboardKey.enter); // Stories
+      for (var i = 0; i < 2; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowRight); // Peppa Pig
+      }
+      await _press(tester, LogicalKeyboardKey.enter);
+      await _press(tester, LogicalKeyboardKey.arrowLeft); // Windy Castle
+      expect(find.text('Windy Castle'), findsOneWidget);
+      await shot('14-spotify-in-series');
+      await _press(tester, LogicalKeyboardKey.enter); // its page
+      await shot('14b-spotify-page');
+      await _press(tester, LogicalKeyboardKey.enter); // play
+      await tester.pump(const Duration(seconds: 3));
+      await shot('14c-spotify-now-playing');
+      await _press(tester, LogicalKeyboardKey.space); // home
+      await _press(tester, LogicalKeyboardKey.arrowRight); // Music
+      await _press(tester, LogicalKeyboardKey.enter);
+      for (var i = 0; i < 2; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowLeft); // Summer Hits
+      }
+      expect(find.text('Summer Hits'), findsOneWidget);
+      await shot('14d-spotify-on-shelf');
+
+      backend.castFromPhone(); // a phone starts an album on the GPi
+      await tester.pump(const Duration(milliseconds: 100));
+      await _press(tester, LogicalKeyboardKey.keyX);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text(l10n.save), findsOneWidget);
+      await shot('15-cast-now-playing');
+      await _press(tester, LogicalKeyboardKey.keyY);
+      expect(find.text(l10n.saveWhere), findsOneWidget);
+      await shot('15b-save-shelf');
+      await _press(tester, LogicalKeyboardKey.enter);
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      expect(find.text(l10n.newSeries('The Acorns')), findsOneWidget);
+      await shot('15c-save-series');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(l10n.saving), findsOneWidget);
+      await shot('15d-saving');
+      await tester.pump(const Duration(seconds: 2));
+      await shot('15e-saved-now-playing');
+      expect(find.text(l10n.save), findsNothing);
+
+      // A save that fails.
+      backend.castFromPhone();
+      backend.spotifySaveError = SpotifySaveError.failed;
+      await tester.pump(const Duration(milliseconds: 100));
+      await _press(tester, LogicalKeyboardKey.keyY);
+      await _press(tester, LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text(l10n.saveFailed), findsOneWidget);
+      await shot('15f-save-failed');
+      await _end(tester, backend);
+    });
+
+    testWidgets('$tag: a cast album with long names is cut', (tester) async {
+      final backend = _LongNames();
+      await _start(tester, backend, look, language);
+      const long =
+          'The Extraordinarily Long Collected Works of a Band With '
+          'a Name That Never Quite Seems to End';
+      backend.castFromPhone(
+        const SpotifyPlaying(
+          uri: 'spotify:album:long',
+          title: long,
+          saveable: true,
+          artist: '$long and Their Many Friends',
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await _press(tester, LogicalKeyboardKey.keyX);
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull, reason: 'now playing');
+      await _press(tester, LogicalKeyboardKey.keyY);
+      expect(tester.takeException(), isNull, reason: 'shelf');
+      await _press(tester, LogicalKeyboardKey.enter);
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      await tester.pump(const Duration(seconds: 3)); // the row scrolls
+      expect(tester.takeException(), isNull, reason: 'series');
+      await _end(tester, backend);
+    });
+
     testWidgets('$tag: long names are cut, not spilled', (tester) async {
       final backend = _LongNames();
       await _start(tester, backend, look, language);

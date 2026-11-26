@@ -20,6 +20,9 @@
 # - NetworkManager: Wi-Fi power saving; the Wi-Fi network set in Raspberry
 #   Pi Imager (netplan, on the read-only root) moved to its saved networks,
 #   so Settings can forget it
+# - Spotify: PulseAudio for Spotify's own player Soloist, which the device
+#   downloads itself once a parent has entered an API key (gpi-pulse,
+#   gpi-soloist; docs/poc/spotify.md)
 # - systemd units, polkit rules (gpi may power off and manage Wi-Fi; sudo
 #   group may restart the gpi units), Debian's own MPD disabled
 # - quiet boot: kernel messages and login prompt off the panel; cloud-init off
@@ -96,6 +99,10 @@ apt-get install -y -q --no-install-recommends \
   libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 fonts-dejavu-core fontconfig \
   overlayroot
 systemctl disable --now mpd.service mpd.socket 2>/dev/null || true
+# Spotify's player only plays to a sound server. One PulseAudio for it alone
+# (gpi-pulse.service), none per login session.
+apt-get install -y -q --no-install-recommends pulseaudio
+systemctl --global disable pulseaudio.service pulseaudio.socket 2>/dev/null || true
 # cloud-init only applies Raspberry Pi Imager's first-boot settings (already
 # done; Wi-Fi stays in NetworkManager) and delays every boot by seconds.
 touch /etc/cloud/cloud-init.disabled
@@ -180,7 +187,8 @@ install -m 644 "$here"/system/systemd/gpi-*.service /etc/systemd/system/
 install -m 644 "$here"/system/polkit/50-gpi.rules /etc/polkit-1/rules.d/
 install -m 755 "$here/system/gpi-maint" /usr/local/sbin/gpi-maint
 $in_chroot || systemctl daemon-reload
-systemctl enable gpi-mpd.service gpi-service.service gpi-ui.service gpi-powerlog.service
+systemctl enable gpi-mpd.service gpi-service.service gpi-ui.service gpi-powerlog.service \
+  gpi-pulse.service gpi-soloist.service
 systemctl disable getty@tty1.service
 
 echo "== quiet boot"

@@ -38,6 +38,6 @@ Stage 3 (boot, robustness, battery) in progress ([results](stage3-results.md)):
 
 Open for stage 4 (Wi-Fi settings): the status bar's Wi-Fi states other than connected (searching, not connected, off) and the hidden clock after a boot without Wi-Fi are only covered by tests; check them on the device.
 
-Stage 7 (Spotify): parked, Spotify refuses audio to the open-source receiver ([findings](spotify.md)).
+Stage 7 (Spotify): installed on the device (2026-11-26) with Spotify's official client Soloist: casting from a phone, saving from the GPi and starting saved albums and playlists work; audiobooks and Bluetooth headphones are open ([findings](spotify.md)).
 
 Managing the library from a phone or Mac (web page, QR code on the GPi; Stories/Music, series): on the GPi. Still to try: uploading from an iPhone.

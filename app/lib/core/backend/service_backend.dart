@@ -22,6 +22,7 @@ class ServiceBackend implements PlayerBackend {
   final _buttons = StreamController<PadEvent>.broadcast();
   final _libraryChanges = StreamController<void>.broadcast();
   final _wifiChanges = StreamController<void>.broadcast();
+  final _spotifyChanges = StreamController<void>.broadcast();
   final _screenOn = ValueNotifier(true);
   final _status = ValueNotifier(const DeviceStatus.unknown());
   final _http = HttpClient()..connectionTimeout = const Duration(seconds: 2);
@@ -82,6 +83,8 @@ class ServiceBackend implements PlayerBackend {
         _libraryChanges.add(null);
       case 'wifi':
         _wifiChanges.add(null);
+      case 'spotify':
+        _spotifyChanges.add(null);
       case 'screen':
         _screenOn.value = msg['on']! as bool;
       case 'status':
@@ -158,6 +161,7 @@ class ServiceBackend implements PlayerBackend {
       title: j['title']! as String,
       kind: _kind(j['kind']),
       trackCount: j['trackCount']! as int,
+      source: j['source'] == 'spotify' ? ItemSource.spotify : ItemSource.local,
       series: series.isEmpty ? null : series,
       lastPlayed: lastPlayed == null || lastPlayed <= 0
           ? null
@@ -176,6 +180,62 @@ class ServiceBackend implements PlayerBackend {
     coverUrl: _url(j['cover']),
     color: _colorFor(j['name']! as String),
   );
+
+  @override
+  Stream<void> get spotifyChanges => _spotifyChanges.stream;
+
+  @override
+  Future<SpotifyInfo> spotify() async {
+    final j = await _getJson('/api/spotify');
+    if (j == null) return const SpotifyInfo(); // a service without Spotify
+    return SpotifyInfo(
+      enabled: j['enabled'] as bool? ?? false,
+      available: j['available'] as bool? ?? false,
+      playing: switch (j['playing']) {
+        final Map<String, Object?> p => SpotifyPlaying(
+          uri: p['uri'] as String? ?? '',
+          title: p['title'] as String? ?? '',
+          saveable: p['saveable'] as bool? ?? false,
+          kind: _kind(p['kind']),
+          trackTitle: p['trackTitle'] as String? ?? '',
+          artist: p['artist'] as String? ?? '',
+          coverUrl: p['cover'] as String?,
+          playing: p['playing'] as bool? ?? false,
+          itemId: p['itemId'] as String?,
+        ),
+        _ => null,
+      },
+    );
+  }
+
+  @override
+  Future<String> saveSpotify({required ItemKind kind, String? series}) async {
+    Object? answer;
+    try {
+      final req = await _http.postUrl(base.replace(path: '/api/spotify/save'));
+      req.headers.contentType = ContentType.json;
+      req.write(
+        jsonEncode({
+          'kind': kind == ItemKind.audiobook ? 'audiobook' : 'album',
+          'series': series,
+        }),
+      );
+      final resp = await req.close();
+      final body = await resp.transform(utf8.decoder).join();
+      answer = body.isEmpty ? null : jsonDecode(body);
+    } on Object catch (e) {
+      debugPrint('spotify save: $e');
+      throw const SpotifySaveException(SpotifySaveError.failed);
+    }
+    // 201 {"id"}, or an error {"code", "id"?}: already saved has the id.
+    if (answer case {'id': final String id}) return id;
+    final code = answer is Map<String, Object?> ? answer['code'] : null;
+    throw SpotifySaveException(switch (code) {
+      'nothing_playing' => SpotifySaveError.nothingPlaying,
+      'unavailable' => SpotifySaveError.unavailable,
+      _ => SpotifySaveError.failed,
+    });
+  }
 
   @override
   Future<UploadInfo> uploadInfo() async {
@@ -508,6 +568,7 @@ class ServiceBackend implements PlayerBackend {
     _buttons.close();
     _libraryChanges.close();
     _wifiChanges.close();
+    _spotifyChanges.close();
     _state.dispose();
     _screenOn.dispose();
     _status.dispose();

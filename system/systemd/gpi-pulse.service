@@ -1,0 +1,16 @@
+[Unit]
+Description=GPi player: PulseAudio for Spotify (Soloist plays through it)
+After=sound.target
+RequiresMountsFor=/opt/gpi
+
+[Service]
+User=gpi
+RuntimeDirectory=gpi-pulse
+# Its socket, and state it doesn't need to keep, in /run/gpi-pulse.
+Environment=XDG_RUNTIME_DIR=/run/gpi-pulse XDG_CONFIG_HOME=/run/gpi-pulse/config HOME=/run/gpi-pulse
+ExecStart=/usr/bin/pulseaudio -n --daemonize=no --exit-idle-time=-1 --disallow-exit --log-target=journal -F /opt/gpi/current/system/pulse/gpi.pa
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

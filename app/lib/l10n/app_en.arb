@@ -614,5 +614,54 @@
   "hotspotTimeNote": "The GPi's Wi-Fi closes after 10 minutes.",
   "@hotspotTimeNote": {
     "description": "Add network via hotspot: note at the bottom"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Button hint and screen title: put what Spotify plays on a shelf"
+  },
+  "saveWhere": "Where does it go?",
+  "@saveWhere": {
+    "description": "Save: pick Stories or Music"
+  },
+  "saveWhichSeries": "In a series?",
+  "@saveWhichSeries": {
+    "description": "Save: pick no series, an existing one or a new one"
+  },
+  "noSeries": "No series",
+  "@noSeries": {
+    "description": "Save: the item stands alone on its shelf"
+  },
+  "newSeries": "New series: {name}",
+  "@newSeries": {
+    "description": "Save: make a new series, named after the artist",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saving": "Saving…",
+  "@saving": {
+    "description": "Save: waiting for the service"
+  },
+  "savingNote": "This takes a few seconds. The music stops for a moment.",
+  "@savingNote": {
+    "description": "Save: under Saving…"
+  },
+  "saveFailed": "That didn't work. Try again.",
+  "@saveFailed": {
+    "description": "Save: it failed"
+  },
+  "spotifyUnavailable": "Spotify isn't available right now.",
+  "@spotifyUnavailable": {
+    "description": "Save: Spotify can't play now"
+  },
+  "spotifyStopped": "Spotify isn't playing any more.",
+  "@spotifyStopped": {
+    "description": "Save: nothing to save any more"
+  },
+  "tryAgain": "Try again",
+  "@tryAgain": {
+    "description": "Button hint: A tries once more"
   }
 }

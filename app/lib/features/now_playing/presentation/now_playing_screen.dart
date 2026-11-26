@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/backend/models.dart';
 import '../../../core/input/pad_listener.dart';
@@ -13,7 +14,8 @@ import 'now_playing_view_model.dart';
 import 'widgets/progress_source.dart';
 
 /// Now playing, or the page of a cover opened from the library ([itemId]).
-/// A cover's page only shows where it would start; A plays it.
+/// A cover's page only shows where it would start; A plays it. What a
+/// phone started from Spotify shows like an item, and Y saves it.
 class NowPlayingScreen extends ConsumerWidget {
   const NowPlayingScreen({super.key, this.itemId});
 
@@ -32,6 +34,8 @@ class NowPlayingScreen extends ConsumerWidget {
           actions.skipPressed(-1);
         case PadAction.right:
           actions.skipPressed(1);
+        case PadAction.y when ui.canSave:
+          context.push(Routes.saveSpotify);
         case PadAction.b:
           goBack(context);
         case PadAction.home:
@@ -53,7 +57,9 @@ class NowPlayingScreen extends ConsumerWidget {
       child: PadListener(
         onAction: onAction,
         onRelease: onRelease,
-        child: item == null
+        child: ui.waiting
+            ? const SizedBox.expand()
+            : item == null
             ? Center(
                 child: Text(context.l10n.nothingPlayedYet, style: style.title),
               )
@@ -64,7 +70,22 @@ class NowPlayingScreen extends ConsumerWidget {
                 builder: (_, progress) => style.nowPlaying(
                   progress == null
                       ? _preview(item, context.l10n)
-                      : _playing(item, ui.player, progress, context.l10n),
+                      : switch (ui.cast) {
+                          final cast? => _cast(
+                            item,
+                            cast,
+                            ui.player,
+                            progress,
+                            context.l10n,
+                            canSave: ui.canSave,
+                          ),
+                          null => _playing(
+                            item,
+                            ui.player,
+                            progress,
+                            context.l10n,
+                          ),
+                        },
                 ),
               ),
       ),
@@ -88,6 +109,25 @@ class NowPlayingScreen extends ConsumerWidget {
       progress: null,
     );
   }
+
+  /// What a phone started from Spotify: the album, its track and artist,
+  /// and Y to save it.
+  static NowPlayingView _cast(
+    LibraryItem item,
+    SpotifyPlaying cast,
+    PlayerState player,
+    ValueListenable<Progress> progress,
+    AppLocalizations l10n, {
+    required bool canSave,
+  }) => NowPlayingView(
+    item: item,
+    header: player.playing ? l10n.nowPlaying : l10n.paused,
+    line: player.trackTitle.isEmpty ? cast.trackTitle : player.trackTitle,
+    detail: cast.artist.isEmpty ? null : cast.artist,
+    playing: player.playing,
+    progress: progress,
+    hint: canSave ? PadHint('Y', l10n.save) : null,
+  );
 
   static NowPlayingView _playing(
     LibraryItem item,

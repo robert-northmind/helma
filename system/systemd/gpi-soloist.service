@@ -1,0 +1,28 @@
+[Unit]
+Description=GPi player: Spotify (Soloist, Spotify's headless client)
+# Soloist waits for the network itself.
+After=network.target gpi-pulse.service
+Wants=gpi-pulse.service
+RequiresMountsFor=/var/lib/gpi /opt/gpi
+# Not until a parent has entered a Soloist API key (Manage library ->
+# Spotify); the device service starts this unit then.
+ConditionPathExists=/var/lib/gpi/soloist/data/credentials
+
+[Service]
+User=gpi
+Environment=PULSE_SERVER=unix:/run/gpi-pulse/native HOME=/var/lib/gpi/soloist
+# The build lives on the data partition and is replaced when it gets old
+# (system/soloist/fetch).
+ExecStartPre=/opt/gpi/current/system/soloist/fetch
+# The WebSocket API has no authentication: loopback only. The device
+# service talks to it (service/gpi_service/soloist.py) and sets the volume.
+ExecStart=/var/lib/gpi/soloist/bin/soloist --device-name GPi \
+  --data-dir /var/lib/gpi/soloist/data \
+  --cache-dir /var/lib/gpi/cache/soloist --cache-size 100 \
+  --initial-volume 40 --ws 127.0.0.1:8766
+ExecStopPost=/opt/gpi/current/system/soloist/fetch --after-exit
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

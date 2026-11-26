@@ -71,8 +71,8 @@ class FakeBackend implements PlayerBackend {
   }
 
   /// Stories: two series and two on their own. Music: one artist with two
-  /// albums and four on their own. Two were played before, so the shelves
-  /// show their order.
+  /// albums and five on their own. One Peppa Pig story and one album are
+  /// Spotify's. Two were played before, so the shelves show their order.
   static final List<_FakeItem> _items = [
     _book(
       'conni-1',
@@ -103,6 +103,16 @@ class FakeBackend implements PlayerBackend {
     _book('peppa-1', 'Muddy Puddles', 0xffe56b9f, 3, 300, 'Peppa Pig'),
     _book('peppa-2', 'The Tree House', 0xff7fb069, 3, 310, 'Peppa Pig'),
     _book('peppa-3', "Daddy Pig's Birthday", 0xff4a6fa5, 3, 320, 'Peppa Pig'),
+    _book(
+      'peppa-4',
+      'Windy Castle',
+      0xfff2cc8f,
+      4,
+      330,
+      'Peppa Pig',
+      null,
+      ItemSource.spotify,
+    ),
     _book('fox', 'The Brave Little Fox', 0xff3d7a5c, 12, 540),
     _book('moon', 'A Trip to the Moon', 0xff3d405b, 6, 900),
     _album('songs', 'Morning Songs', 0xffe07a5f, 8, 150),
@@ -117,6 +127,16 @@ class FakeBackend implements PlayerBackend {
       DateTime(2026, 3, 13, 19, 45),
     ),
     _album('dance', 'Dance Party', 0xffd1495b, 11, 165),
+    _album(
+      'summer',
+      'Summer Hits',
+      0xff3d7a5c,
+      12,
+      175,
+      null,
+      null,
+      ItemSource.spotify,
+    ),
     _album('beans-1', 'Jump Around', 0xff4a6fa5, 9, 140, 'The Jelly Beans'),
     _album('beans-2', 'Sleepy Time', 0xff3d405b, 7, 170, 'The Jelly Beans'),
   ];
@@ -135,12 +155,14 @@ class FakeBackend implements PlayerBackend {
     int secs, [
     String? series,
     DateTime? lastPlayed,
+    ItemSource source = ItemSource.local,
   ]) => _FakeItem(
     LibraryItem(
       id: id,
       title: t,
       kind: ItemKind.album,
       trackCount: n,
+      source: source,
       series: series,
       lastPlayed: lastPlayed,
       color: c,
@@ -156,12 +178,14 @@ class FakeBackend implements PlayerBackend {
     int secs, [
     String? series,
     DateTime? lastPlayed,
+    ItemSource source = ItemSource.local,
   ]) => _FakeItem(
     LibraryItem(
       id: id,
       title: t,
       kind: ItemKind.audiobook,
       trackCount: n,
+      source: source,
       series: series,
       lastPlayed: lastPlayed,
       color: c,
@@ -182,8 +206,150 @@ class FakeBackend implements PlayerBackend {
   @override
   Stream<PadEvent> get buttons => const Stream.empty();
 
+  final _libraryChanges = StreamController<void>.broadcast();
+
   @override
-  Stream<void> get libraryChanges => const Stream.empty();
+  Stream<void> get libraryChanges => _libraryChanges.stream;
+
+  /// Saved from Spotify while the app runs, after the fixed [_items].
+  final _saved = <_FakeItem>[];
+
+  List<_FakeItem> get _all => [..._items, ..._saved];
+
+  final _spotifyChanges = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get spotifyChanges => _spotifyChanges.stream;
+
+  void _spotifyChanged() {
+    if (!_disposed && !_spotifyChanges.isClosed) _spotifyChanges.add(null);
+  }
+
+  /// What a phone started on the device and isn't on a shelf: the player
+  /// then has no item ([PlayerState.itemId] null) but plays.
+  ({SpotifyPlaying album, _FakeItem item})? _cast;
+
+  /// Whether Spotify can play (tests).
+  var spotifyAvailable = true;
+
+  /// How long a fake save takes; the service's takes a few seconds.
+  Duration spotifySaveTime = const Duration(seconds: 2);
+
+  /// Tests: [saveSpotify] fails with this.
+  SpotifySaveError? spotifySaveError;
+
+  /// What [castFromPhone] plays unless told otherwise: an album of a band
+  /// that has no series yet.
+  static const castAlbum = SpotifyPlaying(
+    uri: 'spotify:album:forest-friends',
+    title: 'Forest Friends',
+    saveable: true,
+    artist: 'The Acorns',
+  );
+
+  /// A phone picks the GPi as its speaker in Spotify and starts [album],
+  /// which isn't saved: it plays with no item loaded. With
+  /// `--dart-define=GPI_FAKE_CAST=true` the Mac app starts like this.
+  void castFromPhone([SpotifyPlaying album = castAlbum]) {
+    _saveResume();
+    _cast = (
+      album: album,
+      item: _album(
+        '',
+        album.title,
+        0xff3d7a5c,
+        6,
+        160,
+        null,
+        null,
+        ItemSource.spotify,
+      ),
+    );
+    _load(null, 0, Duration.zero, playing: true);
+    _spotifyChanged();
+  }
+
+  /// The phone stops playing on the device.
+  void castEnds() {
+    if (_cast == null) return;
+    _cast = null;
+    _trackEnd?.cancel();
+    _state.value = PlayerState.idle();
+    _spotifyChanged();
+  }
+
+  @override
+  Future<SpotifyInfo> spotify() async {
+    await Future<void>.delayed(latency);
+    final s = _state.value;
+    final loaded = _all.where((i) => i.item.id == s.itemId).firstOrNull?.item;
+    return SpotifyInfo(
+      enabled: true,
+      available: spotifyAvailable,
+      playing: !spotifyAvailable
+          ? null
+          : switch (_cast) {
+              final cast? => SpotifyPlaying(
+                uri: cast.album.uri,
+                title: cast.album.title,
+                saveable: cast.album.saveable,
+                kind: cast.album.kind,
+                trackTitle: s.trackTitle,
+                artist: cast.album.artist,
+                coverUrl: cast.album.coverUrl,
+                playing: s.playing,
+              ),
+              null when loaded?.source == ItemSource.spotify => SpotifyPlaying(
+                uri: 'spotify:album:${loaded!.id}',
+                title: loaded.title,
+                saveable: true,
+                kind: loaded.kind,
+                trackTitle: s.trackTitle,
+                playing: s.playing,
+                itemId: loaded.id,
+              ),
+              null => null,
+            },
+    );
+  }
+
+  @override
+  Future<String> saveSpotify({required ItemKind kind, String? series}) async {
+    await Future<void>.delayed(spotifySaveTime);
+    if (spotifySaveError case final error?) throw SpotifySaveException(error);
+    if (!spotifyAvailable) {
+      throw const SpotifySaveException(SpotifySaveError.unavailable);
+    }
+    final cast = _cast;
+    final s = _state.value;
+    if (cast == null) {
+      // Already saved: its item.
+      final loaded = _all.where((i) => i.item.id == s.itemId).firstOrNull;
+      if (loaded?.item.source == ItemSource.spotify) return loaded!.item.id;
+      throw const SpotifySaveException(SpotifySaveError.nothingPlaying);
+    }
+    final id = 'spotify-${_saved.length + 1}';
+    _saved.add(
+      _FakeItem(
+        LibraryItem(
+          id: id,
+          title: cast.album.title,
+          kind: kind,
+          trackCount: cast.item.tracks.length,
+          source: ItemSource.spotify,
+          series: series,
+          color: cast.item.item.color,
+        ),
+        cast.item.tracks,
+      ),
+    );
+    // Plays on where it was, as the new item.
+    _cast = null;
+    _load(id, s.trackIndex, s.positionAt(DateTime.now()), playing: s.playing);
+    if (!_libraryChanges.isClosed) _libraryChanges.add(null);
+    _spotifyChanged();
+    return id;
+  }
 
   /// The Mac has no service to put the screen to sleep; tests set it.
   @override
@@ -725,7 +891,7 @@ class FakeBackend implements PlayerBackend {
     await Future<void>.delayed(latency);
     _saveResume();
     final items = [
-      for (final i in _items)
+      for (final i in _all)
         if (_resume[i.item.id] case final r?)
           i.item.withResume(
             r.track,
@@ -753,7 +919,7 @@ class FakeBackend implements PlayerBackend {
   @override
   Future<List<Track>> tracks(String itemId) async {
     await Future<void>.delayed(latency);
-    final item = _items.firstWhere((i) => i.item.id == itemId);
+    final item = _all.firstWhere((i) => i.item.id == itemId);
     return [
       for (final (n, (title, duration)) in item.tracks.indexed)
         Track(title: trackTitle(itemId, n, title), duration: duration),
@@ -781,7 +947,7 @@ class FakeBackend implements PlayerBackend {
   @override
   Future<void> togglePause() async {
     await Future<void>.delayed(latency);
-    if (_state.value.itemId == null) return;
+    if (!_loaded) return;
     _emit(playing: !_state.value.playing);
   }
 
@@ -795,39 +961,44 @@ class FakeBackend implements PlayerBackend {
   Future<void> seekBy(Duration delta) async {
     await Future<void>.delayed(latency);
     final s = _state.value;
-    if (s.itemId == null) return;
+    if (!_loaded) return;
     var pos = s.positionAt(DateTime.now()) + delta;
     if (pos < Duration.zero) pos = Duration.zero;
     final last = s.duration - const Duration(seconds: 1);
     if (pos > last) pos = last;
-    _load(s.itemId!, s.trackIndex, pos, playing: s.playing);
+    _load(s.itemId, s.trackIndex, pos, playing: s.playing);
   }
 
   @override
   Future<void> previousTrack() async {
     await Future<void>.delayed(latency);
     final s = _state.value;
-    if (s.itemId == null) return;
+    if (!_loaded) return;
     if (s.positionAt(DateTime.now()) > const Duration(seconds: 3) ||
         s.trackIndex == 0) {
-      _load(s.itemId!, s.trackIndex, Duration.zero, playing: s.playing);
+      _load(s.itemId, s.trackIndex, Duration.zero, playing: s.playing);
     } else {
       _skip(-1);
     }
   }
 
+  /// An item is loaded, or a phone's cast plays.
+  bool get _loaded => _state.value.itemId != null || _cast != null;
+
   void _skip(int delta) {
     final s = _state.value;
-    if (s.itemId == null) return;
+    if (!_loaded) return;
+    // A cast reports no track count.
+    final count = s.itemId == null ? _cast!.item.tracks.length : s.trackCount;
     final next = s.trackIndex + delta;
-    if (next >= s.trackCount) {
+    if (next >= count) {
       // End of the item: rewind to the first track and stop.
-      _load(s.itemId!, 0, Duration.zero, playing: false);
+      _load(s.itemId, 0, Duration.zero, playing: false);
       return;
     }
     _load(
-      s.itemId!,
-      next.clamp(0, s.trackCount - 1),
+      s.itemId,
+      next.clamp(0, count - 1),
       Duration.zero,
       playing: s.playing,
     );
@@ -837,14 +1008,21 @@ class FakeBackend implements PlayerBackend {
   @protected
   String trackTitle(String itemId, int track, String title) => title;
 
-  void _load(String itemId, int track, Duration pos, {required bool playing}) {
-    final item = _items.firstWhere((i) => i.item.id == itemId);
+  /// [itemId] null: the phone's cast.
+  void _load(String? itemId, int track, Duration pos, {required bool playing}) {
+    final hadCast = _cast != null;
+    if (itemId != null) _cast = null; // an item takes over from the phone
+    final item = itemId == null
+        ? _cast!.item
+        : _all.firstWhere((i) => i.item.id == itemId);
     final (fakeTitle, duration) = item.tracks[track];
-    final title = trackTitle(itemId, track, fakeTitle);
+    final title = itemId == null
+        ? fakeTitle
+        : trackTitle(itemId, track, fakeTitle);
     _state.value = PlayerState(
       itemId: itemId,
       trackIndex: track,
-      trackCount: item.tracks.length,
+      trackCount: itemId == null ? 0 : item.tracks.length,
       trackTitle: title,
       position: pos,
       duration: duration,
@@ -853,6 +1031,8 @@ class FakeBackend implements PlayerBackend {
     );
     _saveResume();
     _scheduleTrackEnd();
+    // Spotify's answer names the track, and a cast may have ended.
+    if (hadCast || item.item.source == ItemSource.spotify) _spotifyChanged();
   }
 
   void _emit({required bool playing}) {
@@ -893,6 +1073,8 @@ class FakeBackend implements PlayerBackend {
   void dispose() {
     _disposed = true;
     _wifiChanges.close();
+    _libraryChanges.close();
+    _spotifyChanges.close();
     _trackEnd?.cancel();
     _state.dispose();
     screenOn.dispose();

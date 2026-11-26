@@ -156,13 +156,13 @@ section { margin-top: 28px; }
   .icon-btn.danger:hover { color: var(--danger); }
 }
 
-input[type=text], input[type=search] {
+input[type=text], input[type=search], input[type=password] {
   width: 100%; min-height: 48px; padding: 8px 14px;
   border: 1.5px solid var(--edge); border-radius: 14px;
   background: var(--surface); color: var(--text);
   font: inherit; -webkit-appearance: none; appearance: none;
 }
-input[type=text]:focus, input[type=search]:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
+input[type=text]:focus, input[type=search]:focus, input[type=password]:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
 input::placeholder { color: var(--dim); opacity: 1; }
 .field { display: block; font-weight: 700; margin-bottom: 6px; }
 
@@ -172,6 +172,9 @@ input::placeholder { color: var(--dim); opacity: 1; }
 .cover::before { content: ""; display: block; padding-top: 100%; }
 .cover > svg { position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; stroke-width: 1.6; }
 .cover > img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+/* What plays from Spotify has Spotify's mark in the corner of its cover. */
+.cover > .sp { position: absolute; right: 6%; bottom: 6%; width: 22%; min-width: 16px; max-width: 34px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(27, 31, 59, .7); }
+.sp svg { display: block; width: 100%; height: auto; }
 /* A series: its cover on a pile of two more cards (cover_carousel.dart),
    inside the square of one cover. */
 .pile { position: relative; }
@@ -468,6 +471,18 @@ dialog.list .grow { flex: 1; }
 .opt b { display: block; overflow-wrap: anywhere; }
 .inset { display: grid; gap: 14px; padding: 4px 0 8px; }
 
+/* Spotify: what to do, step by step, and a bar while the GPi works. */
+.steps { display: grid; gap: 12px; counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; counter-increment: step; }
+.steps li > span { min-width: 0; overflow-wrap: break-word; }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--edge); font-size: 15px; font-weight: 700; }
+.steps li > span { padding-top: 2px; }
+.steps a { font-weight: 700; color: var(--ink); }
+.wait { height: 8px; margin-bottom: 8px; border-radius: 4px; overflow: hidden; background: var(--line); }
+.wait::before { content: ""; display: block; width: 40%; height: 100%; border-radius: 4px; background: var(--accent); animation: slide 1.3s ease-in-out infinite alternate; }
+@keyframes slide { from { transform: translateX(-30%); } to { transform: translateX(180%); } }
+.btn.plain.left { margin: 0 0 0 -10px; font-size: 15px; }
+
 .search { display: flex; gap: 8px; }
 .search input { flex: 1; min-width: 0; }
 .viewer { display: flex; align-items: center; justify-content: center; gap: 4px; }
@@ -538,6 +553,13 @@ const ICONS = {
   down: '<path d="M12 5v13M6 12l6 6 6-6"/>',
   top: '<path d="M5 4h14M12 21V9M6 15l6-6 6 6"/>',
   bottom: '<path d="M5 20h14M12 3v12M6 9l6 6 6-6"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  // Spotify's mark: a green disc with three arcs. Drawn here; nothing is
+  // fetched for it.
+  spotify: '<circle cx="12" cy="12" r="12" fill="#1ed760" stroke="none"/>'
+    + '<path stroke="#10131f" stroke-width="2" d="M6.3 9.2c3.9-1.2 8.2-.8 11.6 1.2"/>'
+    + '<path stroke="#10131f" stroke-width="1.7" d="M7 12.6c3.2-.9 6.5-.6 9.4 1"/>'
+    + '<path stroke="#10131f" stroke-width="1.4" d="M7.7 15.7c2.5-.6 4.9-.4 7.1.9"/>',
 };
 
 const app = document.getElementById('app');
@@ -545,8 +567,9 @@ const pill = document.getElementById('pill');
 const bar = document.getElementById('bar');
 const enc = encodeURIComponent;
 /** items: as the GPi lists them. series: [{name, kind, items, cover,
- *  ownCover}], made from the items and what the GPi says of its series. */
-const state = { items: null, series: [], pairing: false };
+ *  ownCover}], made from the items and what the GPi says of its series.
+ *  spotify: GET /api/spotify as last seen ({enabled: false} without it). */
+const state = { items: null, series: [], pairing: false, spotify: { enabled: false } };
 /** What is on screen besides the library itself.
  *  entries: what can be picked on this page, in its order: [{key, ids,
  *    title, el, hit}] (ids: item ids, or one file name).
@@ -572,6 +595,11 @@ function h(tag, props, ...kids) {
   }
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid);
   return el;
+}
+
+/** Draws a page: its parts, without those that are null or false. */
+function draw(...kids) {
+  app.replaceChildren(...kids.flat(Infinity).filter((kid) => kid != null && kid !== false));
 }
 
 function icon(name) {
@@ -602,7 +630,14 @@ function kindOf(thing) { return KINDS[kindKey(thing)]; }
 const things = (n, k) => k.things(n);
 const tracks = (n, k) => k.tracks(n);
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+/** A Spotify item: a cover like the others, but its tracks are Spotify's:
+ *  there are no files to list, add, sort or move. */
+const isSpotify = (item) => item.source === 'spotify';
+const spotifyOn = () => !!(state.spotify && state.spotify.enabled);
+const spotifyMark = () => icon('spotify');
+const spotifyBadge = () => h('span', { class: 'sp' }, spotifyMark());
 function count(item) {
+  if (isSpotify(item)) return W.fromSpotify;
   const n = item.files.length;
   return n ? tracks(n, kindOf(item)) : W.noFiles;
 }
@@ -741,7 +776,49 @@ const WORDS = {
       empty_name: "The name can't be empty.",
       series_too_long: 'That series name is too long.',
       not_found: "It isn't on the GPi any more.",
+      spotify_item: "That one plays from Spotify: files can't be added to it.",
+      bad_link: "That isn't a link to a Spotify album, playlist or audiobook.",
+      bad_kind: 'Choose a shelf: Stories or Music.',
+      bad_type: 'Only albums, playlists and audiobooks can be saved.',
+      already_saved: 'That one is already on the GPi.',
+      busy: 'The GPi is still adding another one. Try again in a moment.',
+      unavailable: "Spotify isn't ready on the GPi. Check that the GPi is online.",
+      not_loaded: "Spotify didn't load it. Check the link, or try again in a moment.",
+      nothing_playing: "Spotify isn't playing anything on the GPi any more.",
+      bad_key: "That doesn't look like an API key. Copy it again from Spotify's page.",
+      download: "The GPi couldn't download Spotify's player. Check that it is online, then try again.",
+      failed: "Spotify's player on the GPi didn't take the key. Check it and try again.",
     },
+    // Spotify: items whose tracks are Spotify's, setting it up, adding.
+    fromSpotify: 'From Spotify', newFromFiles: 'From audio files',
+    spotifyTracks: "It plays from Spotify over Wi-Fi. Its tracks are Spotify's: there is nothing to add or sort here.",
+    deleteSpotifyText: (n) => (n === 1 ? 'It is removed from the GPi. On Spotify it stays.' : 'They are removed from the GPi. On Spotify they stay.'),
+    spPlaying: (t) => `Spotify is playing ${q(t)} on the GPi.`, spSaveIt: 'Put it on a shelf',
+    spSetupTitle: 'Set up Spotify',
+    spSetupIntro: 'The GPi can play albums, playlists and audiobooks from Spotify. It needs this once:',
+    spStep1: 'A Spotify Premium account.',
+    spStep2: ['Log in with it at ', ' and create a “Soloist API key”.'],
+    spStep3: 'Paste the key here.',
+    spKey: 'API key', spKeyStays: 'The key is kept on the GPi only.', spSaveKey: 'Save key',
+    spSettingUp: 'Setting up …',
+    spFirstTime: "The first time, the GPi downloads Spotify's player. That can take a minute. Keep this page open.",
+    spLoginTitle: 'Log in to Spotify',
+    spLogin1: 'Open the Spotify app on a phone that is on the same Wi-Fi as the GPi.',
+    spLogin2: 'Play something and tap the speaker symbol.',
+    spLogin3: 'Choose “GPi”.',
+    spWaitingLogin: 'Waiting for you to choose the GPi in Spotify …',
+    spStarting: "Starting Spotify's player on the GPi …",
+    spNotStarted: "Spotify's player on the GPi hasn't started. The key may be wrong.",
+    spKeyAgain: 'Enter the key again', spChangeKey: 'Change the API key',
+    spAddTitle: 'Add from Spotify', spPlayingNow: 'Playing on the GPi now',
+    spALink: 'A Spotify link', spLinkSub: 'An album, a playlist or an audiobook',
+    spLink: 'Spotify link', spLinkHint: 'In Spotify: Share, then Copy link. Paste it here.',
+    spOrCast: 'Or play it in the Spotify app with “GPi” as the speaker: then it shows up here to save.',
+    spSavedAlready: (t) => `${q(t)} is playing on the GPi and is on a shelf already. `,
+    spNotSaveable: 'What Spotify plays on the GPi now is a single song or a radio. Albums, playlists and audiobooks can be saved.',
+    spTitleHint: 'As on Spotify',
+    spPause: 'Spotify on the GPi pauses for a few seconds while it is added.',
+    spAdd: 'Add', spAdding: 'Adding …', spAdded: (t) => `Added ${q(t)}`,
     stoppedDeleted: (d, t) => `Deleted ${d} of ${t}.`, stoppedMoved: (d, t) => `Moved ${d} of ${t}.`,
     pairTitle: "Manage the GPi's library",
     pairText: 'Type the 4-digit code shown on the GPi. You find it under Settings, then Parent mode, then Manage library.',
@@ -883,7 +960,48 @@ const WORDS = {
       empty_name: 'Namnet får inte vara tomt.',
       series_too_long: 'Seriens namn är för långt.',
       not_found: 'Det finns inte på GPi längre.',
+      spotify_item: 'Det spelas från Spotify: det går inte att lägga till filer där.',
+      bad_link: 'Det är inte en länk till ett album, en spellista eller en ljudbok på Spotify.',
+      bad_kind: 'Välj en hylla: Sagor eller Musik.',
+      bad_type: 'Bara album, spellistor och ljudböcker kan sparas.',
+      already_saved: 'Det finns redan på GPi.',
+      busy: 'GPi lägger fortfarande till något annat. Försök igen om en stund.',
+      unavailable: 'Spotify är inte redo på GPi. Kolla att GPi är ansluten till internet.',
+      not_loaded: 'Spotify laddade inte det. Kolla länken eller försök igen om en stund.',
+      nothing_playing: 'Spotify spelar inte längre något på GPi.',
+      bad_key: 'Det ser inte ut som en API-nyckel. Kopiera den igen från Spotifys sida.',
+      download: 'GPi kunde inte hämta Spotifys spelare. Kolla att den är ansluten till internet och försök igen.',
+      failed: 'Spotifys spelare på GPi tog inte emot nyckeln. Kolla den och försök igen.',
     },
+    fromSpotify: 'Från Spotify', newFromFiles: 'Från ljudfiler',
+    spotifyTracks: 'Den spelas från Spotify över Wi-Fi. Spåren är Spotifys: här finns inget att lägga till eller sortera.',
+    deleteSpotifyText: (n) => (n === 1 ? 'Den tas bort från GPi. På Spotify finns den kvar.' : 'De tas bort från GPi. På Spotify finns de kvar.'),
+    spPlaying: (t) => `Spotify spelar ${q(t)} på GPi.`, spSaveIt: 'Lägg på en hylla',
+    spSetupTitle: 'Ställ in Spotify',
+    spSetupIntro: 'GPi kan spela album, spellistor och ljudböcker från Spotify. Det här behövs en gång:',
+    spStep1: 'Ett Spotify Premium-konto.',
+    spStep2: ['Logga in med det på ', ' och skapa en ”Soloist API key”.'],
+    spStep3: 'Klistra in nyckeln här.',
+    spKey: 'API-nyckel', spKeyStays: 'Nyckeln sparas bara på GPi.', spSaveKey: 'Spara nyckeln',
+    spSettingUp: 'Ställer in …',
+    spFirstTime: 'Första gången hämtar GPi Spotifys spelare. Det kan ta en minut. Låt sidan vara öppen.',
+    spLoginTitle: 'Logga in på Spotify',
+    spLogin1: 'Öppna Spotify-appen på en telefon som är på samma Wi-Fi som GPi.',
+    spLogin2: 'Spela något och tryck på högtalarsymbolen.',
+    spLogin3: 'Välj ”GPi”.',
+    spWaitingLogin: 'Väntar på att du väljer GPi i Spotify …',
+    spStarting: 'Startar Spotifys spelare på GPi …',
+    spNotStarted: 'Spotifys spelare på GPi har inte startat. Nyckeln kan vara fel.',
+    spKeyAgain: 'Ange nyckeln igen', spChangeKey: 'Byt API-nyckel',
+    spAddTitle: 'Lägg till från Spotify', spPlayingNow: 'Spelas på GPi nu',
+    spALink: 'En Spotify-länk', spLinkSub: 'Ett album, en spellista eller en ljudbok',
+    spLink: 'Spotify-länk', spLinkHint: 'I Spotify: Dela, sedan Kopiera länk. Klistra in den här.',
+    spOrCast: 'Eller spela det i Spotify-appen med ”GPi” som högtalare: då visas det här och kan sparas.',
+    spSavedAlready: (t) => `${q(t)} spelas på GPi och står redan på en hylla. `,
+    spNotSaveable: 'Det Spotify spelar på GPi nu är en enstaka låt eller en radio. Album, spellistor och ljudböcker kan sparas.',
+    spTitleHint: 'Som på Spotify',
+    spPause: 'Spotify på GPi pausas några sekunder medan det läggs till.',
+    spAdd: 'Lägg till', spAdding: 'Lägger till …', spAdded: (t) => `Lade till ${q(t)}`,
     stoppedDeleted: (d, t) => `Tog bort ${d} av ${t}.`, stoppedMoved: (d, t) => `Flyttade ${d} av ${t}.`,
     pairTitle: 'Hantera biblioteket på GPi',
     pairText: 'Skriv den fyrsiffriga koden som visas på GPi. Du hittar den under Inställningar → Föräldraläge → Hantera bibliotek.',
@@ -1025,7 +1143,48 @@ const WORDS = {
       empty_name: 'Der Name darf nicht leer sein.',
       series_too_long: 'Der Name der Serie ist zu lang.',
       not_found: 'Das ist nicht mehr auf dem GPi.',
+      spotify_item: 'Das kommt von Spotify: Dateien lassen sich dort nicht hinzufügen.',
+      bad_link: 'Das ist kein Link zu einem Album, einer Playlist oder einem Hörbuch bei Spotify.',
+      bad_kind: 'Wähle ein Regal: Geschichten oder Musik.',
+      bad_type: 'Nur Alben, Playlists und Hörbücher lassen sich speichern.',
+      already_saved: 'Das ist schon auf dem GPi.',
+      busy: 'Der GPi fügt gerade noch etwas anderes hinzu. Versuch es gleich noch mal.',
+      unavailable: 'Spotify ist auf dem GPi nicht bereit. Prüf, ob der GPi online ist.',
+      not_loaded: 'Spotify hat es nicht geladen. Prüf den Link oder versuch es gleich noch mal.',
+      nothing_playing: 'Spotify spielt auf dem GPi nichts mehr.',
+      bad_key: 'Das sieht nicht nach einem API-Schlüssel aus. Kopier ihn noch mal von der Spotify-Seite.',
+      download: 'Der GPi konnte den Player von Spotify nicht herunterladen. Prüf, ob er online ist, und versuch es noch mal.',
+      failed: 'Der Player von Spotify auf dem GPi hat den Schlüssel nicht angenommen. Prüf ihn und versuch es noch mal.',
     },
+    fromSpotify: 'Von Spotify', newFromFiles: 'Aus Audiodateien',
+    spotifyTracks: 'Es wird über WLAN von Spotify abgespielt. Die Titel kommen von Spotify: Hier gibt es nichts hinzuzufügen oder zu sortieren.',
+    deleteSpotifyText: (n) => (n === 1 ? 'Es wird vom GPi gelöscht. Bei Spotify bleibt es.' : 'Sie werden vom GPi gelöscht. Bei Spotify bleiben sie.'),
+    spPlaying: (t) => `Spotify spielt ${q(t)} auf dem GPi.`, spSaveIt: 'Ins Regal stellen',
+    spSetupTitle: 'Spotify einrichten',
+    spSetupIntro: 'Der GPi kann Alben, Playlists und Hörbücher von Spotify abspielen. Einmal braucht es dafür:',
+    spStep1: 'Ein Spotify-Premium-Konto.',
+    spStep2: ['Melde dich damit auf ', ' an und erstelle einen „Soloist API key“.'],
+    spStep3: 'Füg den Schlüssel hier ein.',
+    spKey: 'API-Schlüssel', spKeyStays: 'Der Schlüssel wird nur auf dem GPi gespeichert.', spSaveKey: 'Schlüssel speichern',
+    spSettingUp: 'Wird eingerichtet …',
+    spFirstTime: 'Beim ersten Mal lädt der GPi den Player von Spotify herunter. Das kann eine Minute dauern. Lass diese Seite offen.',
+    spLoginTitle: 'Bei Spotify anmelden',
+    spLogin1: 'Öffne die Spotify-App auf einem Handy, das im selben WLAN ist wie der GPi.',
+    spLogin2: 'Spiel etwas ab und tipp auf das Lautsprecher-Symbol.',
+    spLogin3: 'Wähle „GPi“.',
+    spWaitingLogin: 'Warte darauf, dass du in Spotify den GPi wählst …',
+    spStarting: 'Der Player von Spotify startet auf dem GPi …',
+    spNotStarted: 'Der Player von Spotify auf dem GPi ist nicht gestartet. Vielleicht stimmt der Schlüssel nicht.',
+    spKeyAgain: 'Schlüssel noch mal eingeben', spChangeKey: 'API-Schlüssel ändern',
+    spAddTitle: 'Von Spotify hinzufügen', spPlayingNow: 'Läuft gerade auf dem GPi',
+    spALink: 'Ein Spotify-Link', spLinkSub: 'Ein Album, eine Playlist oder ein Hörbuch',
+    spLink: 'Spotify-Link', spLinkHint: 'In Spotify: Teilen, dann Link kopieren. Füg ihn hier ein.',
+    spOrCast: 'Oder spiel es in der Spotify-App mit „GPi“ als Lautsprecher ab: Dann erscheint es hier zum Speichern.',
+    spSavedAlready: (t) => `${q(t)} läuft gerade auf dem GPi und steht schon im Regal. `,
+    spNotSaveable: 'Was Spotify gerade auf dem GPi spielt, ist ein einzelnes Lied oder ein Radio. Speichern lassen sich Alben, Playlists und Hörbücher.',
+    spTitleHint: 'Wie bei Spotify',
+    spPause: 'Spotify auf dem GPi pausiert ein paar Sekunden, während es hinzugefügt wird.',
+    spAdd: 'Hinzufügen', spAdding: 'Wird hinzugefügt …', spAdded: (t) => `${q(t)} hinzugefügt`,
     stoppedDeleted: (d, t) => `${d} von ${t} gelöscht.`, stoppedMoved: (d, t) => `${d} von ${t} verschoben.`,
     pairTitle: 'Die Mediathek des GPi verwalten',
     pairText: 'Gib den 4-stelligen Code ein, den der GPi anzeigt. Du findest ihn unter Einstellungen → Elternmodus → Mediathek verwalten.',
@@ -1157,7 +1316,7 @@ function colorFor(id) {
 // --- API -----------------------------------------------------------------
 
 class ApiError extends Error {
-  constructor(status, message, code) { super(message); this.status = status; this.code = code; }
+  constructor(status, message, code, data) { super(message); this.status = status; this.code = code; this.data = data; }
 }
 
 /** JSON in and out; a Blob goes as it is. Throws ApiError with words for a
@@ -1180,7 +1339,7 @@ async function api(method, path, body) {
     throw new ApiError(401, W.askCode, 'needs_code');
   }
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, errorText(res.status, data), data && data.code);
+  if (!res.ok) throw new ApiError(res.status, errorText(res.status, data), data && data.code, data);
   return data;
 }
 function sentence(text) {
@@ -1243,14 +1402,17 @@ let loads = 0;
  *  one). */
 async function refresh() {
   const mine = ++loads;
-  const [items, known] = await Promise.all([
+  const [items, known, spotify] = await Promise.all([
     api('GET', '/api/items'),
     // Without the list of series their covers are their first episode's.
     api('GET', '/api/series').catch((err) => { if (err.status === 401) throw err; return []; }),
+    // A GPi without Spotify: the page is as it was before there was any.
+    api('GET', '/api/spotify').catch((err) => { if (err.status === 401) throw err; return null; }),
   ]);
   if (mine !== loads) return false;
   applyOrder(items);
   state.items = items;
+  state.spotify = spotify && spotify.enabled ? spotify : { enabled: false };
   state.series = groupSeries(items, Array.isArray(known) ? known : []);
   return true;
 }
@@ -1459,8 +1621,17 @@ function coverBox(src, kind, colorKey) {
   if (src) box.append(coverImg(src));
   return box;
 }
-const cover = (item) => coverBox(coverSrc(item.id, item.cover), kindOf(item), item.id);
-const seriesCover = (series) => coverBox(coverSrc(coverKey(series), series.cover), kindOf(series), series.name);
+function cover(item) {
+  const box = coverBox(coverSrc(item.id, item.cover), kindOf(item), item.id);
+  if (isSpotify(item)) box.append(spotifyBadge());
+  return box;
+}
+/** A series all from Spotify has the mark too. */
+function seriesCover(series) {
+  const box = coverBox(coverSrc(coverKey(series), series.cover), kindOf(series), series.name);
+  if (series.items.every(isSpotify)) box.append(spotifyBadge());
+  return box;
+}
 /** A series as the GPi draws it: its cover on a pile of two more. */
 const pile = (series) => h('div', { class: 'pile' }, h('i'), h('i'), seriesCover(series));
 
@@ -1620,7 +1791,8 @@ async function deleteItems() {
   const ids = [...ui.sel.ids];
   const what = w.n(ids.length);
   const whole = ui.entries.filter((e) => e.series && isPicked(e)).map((e) => q(e.title));
-  const text = W.deleteItemsText(ids.length, what) + (whole.length ? W.wholeSeries(whole.length, list(whole)) : '');
+  const picked = ids.map(findItem).filter(Boolean);
+  const text = (picked.length && picked.every(isSpotify) ? W.deleteSpotifyText(ids.length) : W.deleteItemsText(ids.length, what)) + (whole.length ? W.wholeSeries(whole.length, list(whole)) : '');
   if (!await confirmDialog(W.deleteWhat(what), text, W.deleteButton(what))) return;
   const result = await each(ids, async (id) => {
     await api('DELETE', `/api/items/${enc(id)}`);
@@ -1713,10 +1885,12 @@ function renderLibrary(kind) {
   const alone = state.items.filter((i) => kindKey(i) === kind && !i.series);
   ui.entries = [...series.map(seriesEntry), ...alone.map(itemEntry)].sort(byShelf);
   const summary = list([alone.length && things(alone.length, k), series.length && W.series(series.length)].filter(Boolean));
-  app.replaceChildren(
+  const now = spotifyOn() && state.spotify.playing;
+  const casting = now && now.saveable && !now.itemId ? now : null;
+  draw(
     h('div', { class: 'head' },
       h('h1', { tabindex: '-1', text: W.title }),
-      h('button', { class: 'btn', onclick: () => openNew({ kind }) }, icon('plus'), W.new)),
+      h('button', { class: 'btn', 'data-keep': 'new', onclick: (e) => startNew(e.currentTarget, { kind }) }, icon('plus'), W.new)),
     h('div', { class: 'lib-top' },
       h('nav', { class: 'shelves', 'aria-label': W.shelves },
         Object.entries(KINDS).map(([key, shelf]) => h('a', {
@@ -1725,12 +1899,19 @@ function renderLibrary(kind) {
       ui.entries.length > 0 && h('div', { class: 'shelf-bar' },
         h('p', { class: 'dim small', text: summary }),
         selectButton('items'))),
+    // Started from the Spotify app with the GPi as the speaker: one tap
+    // from here to a shelf.
+    casting && !ui.sel && h('div', { class: 'notice', role: 'status', style: 'margin: 16px 0 0' },
+      h('div', null,
+        W.spPlaying(casting.title || casting.trackTitle || 'Spotify'),
+        h('div', null, h('button', { class: 'btn quiet', 'data-keep': 'cast', onclick: () => openSpotify({ kind }) },
+          spotifyMark(), W.spSaveIt)))),
     ui.entries.length
       ? h('ul', { class: 'grid' }, ui.entries.map(card))
       : h('div', { class: 'empty' },
         h('h2', { text: k.emptyTitle }),
         h('p', { text: k.emptyText }),
-        h('button', { class: 'btn', onclick: () => openNew({ kind }) }, icon('plus'), k.newThing)),
+        h('button', { class: 'btn', 'data-keep': 'new-empty', onclick: (e) => startNew(e.currentTarget, { kind }) }, icon('plus'), k.newThing)),
     ui.entries.length > 1 && h('p', { class: 'tip', text: W.orderTip }),
     h('p', { class: 'tip desktop', text: W.dropTip }));
   // The other shelf's covers, for switching to it without a flicker.
@@ -1841,6 +2022,7 @@ function renderItem(item) {
   group.input.addEventListener('blur', setSeries);
   group.input.addEventListener('keydown', leaveOnEnter);
 
+  const spot = isSpotify(item);
   const total = item.files.reduce((sum, f) => sum + (f.duration || 0), 0);
   const rows = h('ol', { class: 'tracks' });
   ui.entries = item.files.map((f, i) => {
@@ -1901,11 +2083,11 @@ function renderItem(item) {
   const canPickFolders = 'webkitdirectory' in HTMLInputElement.prototype;
   const notice = ui.notice && ui.notice.from === item.id ? ui.notice : null;
 
-  app.replaceChildren(
+  draw(
     h('a', { class: 'back', href: series ? seriesHref(series) : k.href }, icon('prev'), series ? series.name : k.shelf),
     h('h1', { class: 'sr', tabindex: '-1', text: item.title }),
     head(cover(item), W.titleField, title,
-      item.files.length ? `${count(item)}${total > 0 ? `, ${about(total)}` : ''}` : W.noFiles,
+      spot ? W.fromSpotify : item.files.length ? `${count(item)}${total > 0 ? `, ${about(total)}` : ''}` : W.noFiles,
       itemCover(item)),
     h('section', null,
       notice && h('div', { class: 'notice', role: 'status' },
@@ -1918,12 +2100,13 @@ function renderItem(item) {
       h('div', { class: 'head' },
         h('h2', { text: k.Tracks }),
         item.files.length > 0 && selectButton('tracks')),
-      item.files.length
+      spot ? h('p', { class: 'dim', text: W.spotifyTracks })
+      : item.files.length
         ? [rows, !sel && h('p', { class: 'hint', text: item.files.length > 1
           ? W.dragHint
           : W.tapHint })]
         : h('p', { class: 'dim', text: W.noFilesAdd })),
-    h('section', { class: 'drop' },
+    !spot && h('section', { class: 'drop' },
       h('div', { class: 'row' },
         pickFiles('pick-files', false),
         h('label', { class: 'btn', for: 'pick-files' }, icon('plus'), W.addFiles),
@@ -1931,7 +2114,7 @@ function renderItem(item) {
         canPickFolders && h('label', { class: 'btn quiet desktop', for: 'pick-folder' }, icon('folder'), W.addFolder)),
       h('p', { class: 'dim small desktop', text: W.orDrop }),
       h('p', { class: 'dim small', text: W.newFilesEnd })),
-    queueBox,
+    !spot && queueBox,
     h('div', { class: 'fields' },
       h('div', null,
         h('span', { class: 'field', 'aria-hidden': 'true', text: W.shelfField }),
@@ -1945,7 +2128,7 @@ function renderItem(item) {
           : h('p', { class: 'hint', text: k.seriesExplain }))),
     h('section', { class: 'tools' },
       // The quick way to the next one of many.
-      series && h('button', { class: 'btn quiet', onclick: () => openNew({ kind: series.kind, series: series.name }) },
+      series && h('button', { class: 'btn quiet', 'data-keep': 'new', onclick: (e) => startNew(e.currentTarget, { kind: series.kind, series: series.name }) },
         icon('plus'), k.newIn(series.name)),
       h('button', { class: 'btn danger', onclick: () => deleteItem(item) }, icon('trash'), W.deleteFromGpi)));
 }
@@ -1996,7 +2179,8 @@ function openTrackMenu(anchor, item, f) {
 
 async function deleteItem(item, empty) {
   const k = kindOf(item);
-  if (!empty && !await confirmDialog(W.deleteItemTitle(item.title), k.deleteText(item.files.length > 0), W.delete)) return;
+  const text = isSpotify(item) ? W.deleteSpotifyText(1) : k.deleteText(item.files.length > 0);
+  if (!empty && !await confirmDialog(W.deleteItemTitle(item.title), text, W.delete)) return;
   try {
     await api('DELETE', `/api/items/${enc(item.id)}`);
     dropJobs(item.id);
@@ -2248,7 +2432,7 @@ function renderSeries(series) {
       h('ul', { class: 'grid' }, ui.entries.map(card)),
       h('p', { class: 'tip', text: W.titleOrderTip })),
     h('section', { class: 'tools' },
-      h('button', { class: 'btn', onclick: () => openNew({ kind: series.kind, series: series.name }) }, icon('plus'), k.newThing),
+      h('button', { class: 'btn', 'data-keep': 'new', onclick: (e) => startNew(e.currentTarget, { kind: series.kind, series: series.name }) }, icon('plus'), k.newThing),
       h('button', {
         class: 'btn quiet',
         async onclick() {
@@ -2289,7 +2473,7 @@ function openDialog(dialog) {
 
 /** A few things to do with what was tapped, one of them to pick: a sheet
  *  from the bottom on a phone, a menu beside `anchor` on a computer.
- *  rows: [{ icon, text, disabled, run() | file(picked) }]; `file` makes the
+ *  rows: [{ icon | art(), text, disabled, run() | file(picked) }]; `file` makes the
  *  row a file picker for a picture. Arrow keys go through the rows. */
 function openMenu(anchor, title, rows) {
   const keys = !!anchor && anchor.matches(':focus-visible');
@@ -2299,7 +2483,7 @@ function openMenu(anchor, title, rows) {
       return h('button', {
         class: 'menu-row', type: 'button', disabled: !!r.disabled,
         onclick() { dialog.close(); r.run(); },
-      }, icon(r.icon), r.text);
+      }, r.art ? r.art() : icon(r.icon), r.text);
     }
     // The picker's label is in the sheet, which stays until a file is
     // picked: so it works on every browser.
@@ -2419,6 +2603,303 @@ function openNew(preset = {}) {
       h('button', { class: 'btn quiet', type: 'button', text: W.cancel, onclick: () => dialog.close() }),
       create))));
   title.focus();
+}
+
+/** "New": from audio files, or, on a GPi with Spotify, from Spotify. */
+function startNew(anchor, preset) {
+  if (!spotifyOn()) return openNew(preset);
+  openMenu(anchor, W.new, [
+    { icon: 'folder', text: W.newFromFiles, run: () => openNew(preset) },
+    { art: spotifyMark, text: W.fromSpotify, run: () => openSpotify(preset) },
+  ]);
+}
+
+const SPOTIFY_KEYS = 'https://developer.spotify.com/dashboard/soloist';
+const SPOTIFY_POLL = 3000; // ms between looks at /api/spotify while the sheet is open
+const SPOTIFY_SLOW = 20000; // ms Spotify's player may take to start before the key is doubted
+
+/** Spotify, in one sheet that follows what the GPi says (GET /api/spotify,
+ *  asked again every few seconds while the sheet is open): the API key,
+ *  then the login from the Spotify app, then adding: what Spotify plays on
+ *  the GPi now, or a link. `preset`: { kind, series } to start from.
+ *  The API key only ever goes into the body of one POST: never into an
+ *  address, the browser's storage or a message. */
+function openSpotify(preset = {}) {
+  const last = kept.get('last', {});
+  let info = state.spotify || {};
+  let stage = null; // key | login | ready | off: what is drawn
+  let rekey = false; // the parent wants to enter the key again
+  let busy = false; // a key or an item is on its way: the sheet waits
+  let closed = false;
+  let since = Date.now(); // when Spotify's player was last seen running
+  let submit = null; // what the stage's main button does
+  let paint = null; // puts a new answer into the stage that is drawn
+  let timer;
+
+  const body = h('form', { class: 'dlg', onsubmit(e) { e.preventDefault(); if (submit) submit(); } });
+  const dialog = openDialog(h('dialog', { class: 'wide', 'aria-labelledby': 'sp-heading' }, body));
+  dialog.addEventListener('close', () => {
+    closed = true;
+    clearTimeout(timer);
+    if (state.items && !state.pairing) render(); // the shelf may say what plays
+  });
+
+  const heading = (text) => h('div', { class: 'dlg-head' },
+    h('h2', { id: 'sp-heading', tabindex: '-1', text }),
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': W.close, onclick: () => dialog.close() }, icon('close')));
+  const step = (...kids) => h('li', null, h('span', null, kids));
+  const waitBar = (label) => h('div', { class: 'wait', role: 'progressbar', 'aria-label': label });
+  const closeButton = () => h('button', { class: 'btn quiet', type: 'button', text: W.close, onclick: () => dialog.close() });
+
+  function stageNow() {
+    if (rekey) return 'key';
+    const setup = info.setup;
+    if (!setup) return info.available ? 'ready' : 'off'; // set up elsewhere
+    if (!setup.keySet) return 'key';
+    return setup.loggedIn ? 'ready' : 'login';
+  }
+  function update() {
+    if (closed) return;
+    if (!info.enabled) return dialog.close();
+    const next = stageNow();
+    if (next === stage) return paint && paint();
+    stage = next;
+    submit = paint = null;
+    ({ key: drawKey, login: drawLogin, ready: drawReady, off: drawOff })[stage]();
+    if (paint) paint();
+    const h2 = body.querySelector('h2');
+    if (h2 && !body.contains(document.activeElement)) h2.focus();
+  }
+  async function poll() {
+    clearTimeout(timer);
+    if (closed) return;
+    if (!busy && !document.hidden) {
+      try {
+        const answer = await api('GET', '/api/spotify');
+        if (closed) return;
+        if (!busy) {
+          info = state.spotify = answer && answer.enabled ? answer : { enabled: false };
+          update();
+        }
+      } catch (err) {
+        if (err.status === 401) return dialog.close();
+      }
+    }
+    if (!closed) timer = setTimeout(poll, SPOTIFY_POLL);
+  }
+
+  function drawOff() {
+    body.replaceChildren(heading(W.spAddTitle),
+      h('p', { class: 'dim', text: W.errors.unavailable }),
+      h('div', { class: 'dlg-actions' }, closeButton()));
+  }
+
+  // 1. The API key.
+  function drawKey() {
+    const error = h('p', { class: 'error', role: 'alert', hidden: true });
+    const key = h('input', { type: 'password', id: 'sp-key', name: 'sp-key', maxlength: '512', autocomplete: 'off', autocapitalize: 'off', required: true });
+    key.setAttribute('spellcheck', 'false');
+    const go = h('button', { class: 'btn', type: 'submit', text: W.spSaveKey });
+    const wait = h('div', { hidden: true }, waitBar(W.spSettingUp), h('p', { class: 'dim small', role: 'status', text: W.spFirstTime }));
+    const back = rekey && info.setup && info.setup.keySet;
+    body.replaceChildren(heading(W.spSetupTitle),
+      h('p', { class: 'dim', text: W.spSetupIntro }),
+      h('ol', { class: 'steps' },
+        step(W.spStep1),
+        step(W.spStep2[0], h('a', { href: SPOTIFY_KEYS, target: '_blank', rel: 'noopener noreferrer' },
+          // May break after a slash, not inside a word.
+          SPOTIFY_KEYS.replace('https://', '').split('/').map((part, n) => [n > 0 && ['/', h('wbr')], part])), W.spStep2[1]),
+        step(W.spStep3)),
+      h('div', null,
+        h('label', { class: 'field', for: 'sp-key', text: W.spKey }),
+        key,
+        h('p', { class: 'hint', text: W.spKeyStays })),
+      wait, error,
+      h('div', { class: 'dlg-actions' },
+        h('button', { class: 'btn quiet', type: 'button', text: W.cancel, onclick() { if (back) { rekey = false; update(); } else dialog.close(); } }),
+        go));
+    submit = async () => {
+      const value = key.value.trim();
+      if (!value || busy) return;
+      busy = go.disabled = key.disabled = true;
+      go.textContent = W.spSettingUp;
+      wait.hidden = false;
+      error.hidden = true;
+      try {
+        await api('POST', '/api/spotify/key', { key: value });
+        key.value = '';
+        busy = rekey = false;
+        since = Date.now();
+        // What the GPi will say next, should it be slow to answer.
+        info = { ...info, setup: { keySet: true, running: false, loggedIn: false } };
+        update();
+        poll();
+      } catch (err) {
+        busy = false;
+        if (err.status === 401) return dialog.close();
+        go.disabled = key.disabled = false;
+        go.textContent = W.spSaveKey;
+        wait.hidden = true;
+        error.hidden = false;
+        error.textContent = err.message;
+        key.focus();
+      }
+    };
+  }
+
+  // 2. The login, from the Spotify app.
+  function drawLogin() {
+    const status = h('p', { class: 'dim small', role: 'status' });
+    const warn = h('p', { class: 'error', role: 'alert', hidden: true, text: W.spNotStarted });
+    body.replaceChildren(heading(W.spLoginTitle),
+      h('ol', { class: 'steps' }, step(W.spLogin1), step(W.spLogin2), step(W.spLogin3)),
+      h('div', null, waitBar(W.spWaitingLogin), status),
+      warn,
+      h('div', { class: 'dlg-actions' },
+        h('button', { class: 'btn quiet', type: 'button', text: W.spKeyAgain, onclick() { rekey = true; update(); } }),
+        closeButton()));
+    paint = () => {
+      const running = !!info.setup.running;
+      if (running) since = Date.now();
+      status.textContent = running ? W.spWaitingLogin : W.spStarting;
+      warn.hidden = running || Date.now() - since < SPOTIFY_SLOW;
+    };
+  }
+
+  // 3. Adding.
+  function drawReady() {
+    let kind = KINDS[preset.kind] ? preset.kind : KINDS[last.kind] ? last.kind : 'audiobook';
+    // The shelf in view, unless Spotify says the playing one is an
+    // audiobook. From a series, or once picked here, the shelf stays.
+    let kindSet = preset.series !== undefined;
+    let source = 'link'; // or 'playing'
+    let chosen = false; // the parent picked the source
+    let shown = null; // info.playing as in the row
+    let shownKey = '';
+    let playingInput = null;
+    const startSeries = preset.series !== undefined ? preset.series : last.kind === kind ? last.series : '';
+
+    const error = h('p', { class: 'error', role: 'alert', hidden: true });
+    const link = h('input', { type: 'text', id: 'sp-link', inputmode: 'url', autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'done', placeholder: 'https://open.spotify.com/…' });
+    link.setAttribute('spellcheck', 'false');
+    const linkBox = h('div', { class: 'inset' }, h('div', null,
+      h('label', { class: 'field', for: 'sp-link', text: W.spLink }), link,
+      h('p', { class: 'hint', text: W.spLinkHint })));
+    const playingSlot = h('div', { hidden: true });
+    const linkRow = option('sp-src', 'link', h('span', { class: 'plus' }, icon('link')), W.spALink, W.spLinkSub, () => choose('link', true));
+    const note = h('p', { class: 'hint' });
+    const title = h('input', { type: 'text', id: 'sp-title', maxlength: '100', autocomplete: 'off', enterkeyhint: 'done', placeholder: W.spTitleHint });
+    const group = seriesField('sp-series', kind, startSeries);
+    let typed = false;
+    group.input.addEventListener('input', () => { typed = true; });
+    const setKind = (to) => {
+      kind = to;
+      if (!typed && !findSeries(kind, group.input.value.trim())) group.input.value = '';
+      group.setKind(kind);
+    };
+    const kinds = kindPicker('sp-kind', kind, true, (to) => { kindSet = true; setKind(to); });
+    const go = h('button', { class: 'btn', type: 'submit', text: W.spAdd });
+    const wait = h('div', { hidden: true }, waitBar(W.spAdding));
+
+    function choose(to, byHand) {
+      source = to;
+      chosen = chosen || !!byHand;
+      if (playingInput) playingInput.checked = to === 'playing';
+      linkRow.input.checked = to === 'link';
+      linkBox.hidden = to !== 'link';
+      title.placeholder = to === 'playing' && shown.title ? shown.title : W.spTitleHint;
+      if (to === 'playing' && !kindSet && shown.kind === 'audiobook' && kind !== 'audiobook') {
+        setKind(shown.kind);
+        kinds.querySelector(`input[value=${kind}]`).checked = true;
+      }
+      error.hidden = true;
+    }
+
+    paint = () => {
+      const playing = info.playing;
+      const can = playing && playing.saveable && !playing.itemId ? playing : null;
+      const key = can ? [can.uri, can.title, can.artist, can.cover].join('\n') : '';
+      if (key !== shownKey) {
+        shownKey = key;
+        shown = can;
+        if (can) {
+          const art = coverBox(can.cover, KINDS[can.kind] || KINDS.album, can.uri);
+          art.append(spotifyBadge());
+          const row = option('sp-src', 'playing', art, can.title || can.trackTitle || 'Spotify',
+            [can.artist, W.spPlayingNow].filter(Boolean).join(' · '), () => choose('playing', true));
+          playingInput = row.input;
+          playingSlot.replaceChildren(row.el);
+          choose(chosen && source === 'link' ? 'link' : 'playing');
+        } else {
+          playingInput = null;
+          playingSlot.replaceChildren();
+          choose('link');
+        }
+      }
+      // With nothing playing there is only the link: no choice to show.
+      playingSlot.hidden = linkRow.el.hidden = !can;
+      if (playing && playing.itemId) {
+        note.replaceChildren(W.spSavedAlready(playing.title || playing.trackTitle || 'Spotify'),
+          h('a', { href: itemHref(playing.itemId), text: W.openIt, onclick: () => dialog.close() }));
+      } else {
+        note.textContent = can ? '' : playing ? W.spNotSaveable : W.spOrCast;
+      }
+      note.hidden = !!can;
+    };
+
+    /** To the item that was made, or that was there already. */
+    async function show(id, words) {
+      await refresh().catch(() => {});
+      dialog.close();
+      if (location.hash === itemHref(id)) render(true);
+      else location.hash = itemHref(id);
+      const item = findItem(id);
+      toast(words(item ? item.title : ''), 5);
+      loadSoon();
+    }
+    submit = async () => {
+      if (busy) return;
+      const series = group.input.value.trim();
+      const fields = { kind, series: series || null, title: title.value.trim() || null };
+      if (source === 'link' && !link.value.trim()) return link.focus();
+      busy = go.disabled = true;
+      go.textContent = W.spAdding;
+      wait.hidden = false;
+      error.hidden = true;
+      try {
+        const { id } = source === 'playing'
+          ? await api('POST', '/api/spotify/save', fields)
+          : await api('POST', '/api/spotify/add', { link: link.value.trim(), ...fields });
+        kept.set('last', { kind, series });
+        await show(id, (name) => (name ? W.spAdded(name) : W.added));
+      } catch (err) {
+        if (err.status === 401) return dialog.close();
+        if (err.code === 'already_saved' && err.data && err.data.id) return show(err.data.id, () => W.errors.already_saved);
+        busy = go.disabled = false;
+        go.textContent = W.spAdd;
+        wait.hidden = true;
+        error.hidden = false;
+        error.textContent = err.message;
+        poll();
+      }
+    };
+
+    body.replaceChildren(heading(W.spAddTitle),
+      h('div', { class: 'opts', role: 'radiogroup', 'aria-labelledby': 'sp-heading' }, playingSlot, linkRow.el, linkBox),
+      note,
+      h('div', null, h('label', { class: 'field', for: 'sp-title', text: W.titleField }), title),
+      kinds,
+      group.el,
+      h('p', { class: 'dim small', text: W.spPause }),
+      info.setup && h('button', { class: 'btn plain left', type: 'button', text: W.spChangeKey, onclick() { rekey = true; update(); } }),
+      wait, error,
+      h('div', { class: 'dlg-actions stick' },
+        h('button', { class: 'btn quiet', type: 'button', text: W.cancel, onclick: () => dialog.close() }),
+        go));
+  }
+
+  update();
+  poll();
 }
 
 /** One of the places to choose from in a sheet: a radio button drawn as a
@@ -2547,7 +3028,7 @@ function openMoveTracks(item, names) {
   };
 
   // The other items: this kind first, each kind by title.
-  const others = state.items.filter((i) => i.id !== item.id);
+  const others = state.items.filter((i) => i.id !== item.id && !isSpotify(i));
   const fresh = option('dest', 'new', plusArt(), k.newOrOther, k.madeFrom(moving.length), choose(NEW));
   const groups = [kind, kind === 'audiobook' ? 'album' : 'audiobook'].map((key) => {
     const rows = others.filter((i) => kindKey(i) === key).sort((a, b) => byTitle(a.title, b.title)).map((i) => {
@@ -2850,6 +3331,8 @@ function uploadNames(files) {
 }
 
 function addFiles(itemId, files) {
+  const item = findItem(itemId);
+  if (item && isSpotify(item)) return toast(W.errors.spotify_item, 6);
   files = files.filter((f) => !f.name.startsWith('.'));
   const isAudio = (f) => AUDIO.some((ext) => f.name.toLowerCase().endsWith(ext));
   const audio = files.filter(isAudio);
@@ -2859,7 +3342,6 @@ function addFiles(itemId, files) {
     toast(W.skipped(skipped, AUDIO.map((e) => e.slice(1)).join(', ')), 7);
   }
   // A folder's cover.jpg becomes the cover, unless there is one already.
-  const item = findItem(itemId);
   if (pictures.length && item && !coverSrc(item.id, item.cover)) uploadCover(itemCover(item), pictures[0], true);
   if (!audio.length) return;
 

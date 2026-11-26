@@ -41,6 +41,19 @@ abstract class PlayerBackend {
   /// Restarts the current track, or goes to the previous one near its start.
   Future<void> previousTrack();
 
+  /// Whether Spotify can play, and what it has loaded on the device.
+  Future<SpotifyInfo> spotify();
+
+  /// Fires when [spotify] changed: ask it again.
+  Stream<void> get spotifyChanges;
+
+  /// Puts what Spotify plays ([SpotifyInfo.playing]) on the [kind]'s shelf,
+  /// in [series] if given (an existing one or a new name); returns the new
+  /// item's id. Takes a few seconds; playback then continues as that item.
+  /// Something already saved gives its item's id. Throws
+  /// [SpotifySaveException] otherwise.
+  Future<String> saveSpotify({required ItemKind kind, String? series});
+
   /// Address and code of the upload site, for the Manage library screen.
   Future<UploadInfo> uploadInfo();
 

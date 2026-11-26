@@ -6,10 +6,12 @@ import 'package:flutter/material.dart';
 import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
 import '../../l10n/language.dart';
+import '../../widgets/button_hint.dart';
 import '../../widgets/cover.dart';
 import '../../widgets/cut_text.dart';
 import '../../widgets/fit_text.dart';
 import '../../widgets/scrolling_text.dart';
+import '../../widgets/spotify_mark.dart';
 import '../art/common.dart';
 import '../art/pulse.dart';
 import '../art/shapes.dart';
@@ -198,6 +200,7 @@ class CassetteStyle extends HelmaStyle {
         coverUrl: entry.coverUrl,
         color: entry.color,
         kind: entry.kind,
+        source: entry.source,
         size: flow.size,
         dim: darken,
       ),
@@ -310,7 +313,30 @@ class CassetteStyle extends HelmaStyle {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(v.header, style: kanit(18, color: marigold)),
+            // The deck shows a tape, not a cover: what plays from Spotify
+            // gets its cover here, small, with Spotify's mark.
+            if (v.item.source == ItemSource.spotify)
+              Row(
+                children: [
+                  Container(
+                    foregroundDecoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(
+                        color: key,
+                        width: 2,
+                        strokeAlign: BorderSide.strokeAlignOutside,
+                      ),
+                    ),
+                    child: Cover.item(v.item, size: 64),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: oneLine(v.header, kanit(18, color: marigold)),
+                  ),
+                ],
+              )
+            else
+              Text(v.header, style: kanit(18, color: marigold)),
             const SizedBox(height: 6),
             Flexible(
               child: CutText(v.item.title, maxLines: 3, style: kanit(24)),
@@ -318,7 +344,11 @@ class CassetteStyle extends HelmaStyle {
             const SizedBox(height: 10),
             Flexible(child: CutText(v.line, maxLines: 2, style: barlow(22))),
             if (v.detail != null)
-              Text(v.detail!, style: barlow(19, color: muted, w: 600)),
+              oneLine(v.detail!, barlow(19, color: muted, w: 600)),
+            if (v.hint case final hint?) ...[
+              const SizedBox(height: 10),
+              ButtonHint(button: hint.button, label: hint.label),
+            ],
           ],
         ),
       ),
@@ -428,6 +458,9 @@ class CassetteStyle extends HelmaStyle {
     ),
     child: Text(button, style: barlow(17)),
   );
+
+  @override
+  Widget sourceMark(double size) => SpotifyMark(size: size, ring: deck);
 
   @override
   Widget coverPlaceholder(Color color, ItemKind kind, double size) =>

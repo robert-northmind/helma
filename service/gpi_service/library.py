@@ -8,6 +8,12 @@
                            names], "titles": {file name: track name}}
     <library>/.series/<slug>.jpg   optional: a series' own cover
 
+A Spotify item (spotify.py) is a folder too, with no audio in it: its
+item.json also has "source": "spotify", "uri": the album's, playlist's or
+audiobook's Spotify URI, and "tracks": [{"uri", "title", "duration"}] in
+play order, as Spotify listed them when it was saved. Title, kind, series
+and cover work as for local items.
+
 kind: "album" is music, "audiobook" a story ("playlist" from before reads
 as album). series: groups items of one kind on the GPi; a series exists
 while an item names it.
@@ -55,6 +61,24 @@ def read_kind(meta: dict) -> str | None:
 def read_series(meta: dict) -> str | None:
     series = meta.get("series")
     return series.strip() or None if isinstance(series, str) else None
+
+
+def read_spotify(meta: dict) -> tuple[str, list[Track]] | None:
+    """A Spotify item's URI and tracks, or None for a local item (also when
+    the entry is broken: no URI, no usable track)."""
+    uri, listed = meta.get("uri"), meta.get("tracks")
+    if meta.get("source") != "spotify" or not isinstance(uri, str) or not isinstance(listed, list):
+        return None
+    tracks = []
+    for t in listed:
+        if not isinstance(t, dict) or not isinstance(t.get("uri"), str):
+            continue
+        try:
+            duration = float(t.get("duration") or 0)
+        except (TypeError, ValueError):
+            duration = 0.0
+        tracks.append(Track(t["uri"], str(t.get("title") or "") or f"{len(tracks) + 1}", duration))
+    return (uri, tracks) if uri.startswith("spotify:") and tracks else None
 
 
 def play_order(names: list[str], meta: dict) -> list[str]:
@@ -149,7 +173,7 @@ def resize_cover(src: Path, out: Path) -> bool:
 
 
 async def scan(mpd, library_dir: Path, cover_dir: Path, store: Store):
-    """Rebuild the local part of the library index from MPD and the folders."""
+    """Rebuild the library index from MPD and the folders."""
     await mpd.update()
     # Startup only: wait for MPD's database update to finish.
     while "updating_db" in await mpd.status():
@@ -173,6 +197,8 @@ async def scan(mpd, library_dir: Path, cover_dir: Path, store: Store):
             continue
         folder = library_dir / item_id
         meta = read_meta(folder)
+        if read_spotify(meta) is not None:
+            continue  # below; audio files in it aren't part of it
         by_name = {Path(t.file).name: t for t in tracks}
         names = {Path(t.file).name for t in tracks}
         titles = track_titles(meta)
@@ -185,6 +211,20 @@ async def scan(mpd, library_dir: Path, cover_dir: Path, store: Store):
         title = str(meta.get("title") or item_id)
         item = Item(item_id, title, kind, "local", len(tracks), has_cover, read_series(meta))
         found.append((item, tracks))
+    local = len(found)
+    for folder in library_dir.iterdir() if library_dir.is_dir() else ():
+        if not folder.is_dir() or folder.name.startswith("."):
+            continue
+        meta = read_meta(folder)
+        spotify = read_spotify(meta)
+        if spotify is None:
+            continue
+        uri, tracks = spotify
+        has_cover = make_cover(folder, cover_dir / f"{folder.name}.jpg")
+        title = str(meta.get("title") or folder.name)
+        kind = read_kind(meta) or "album"
+        item = Item(folder.name, title, kind, "spotify", len(tracks), has_cover, read_series(meta), uri)
+        found.append((item, tracks))
     found.sort(key=lambda it: it[0].id.lower())
-    store.replace_local_items(found)
-    log.info("library: %d items", len(found))
+    store.replace_items(found)
+    log.info("library: %d items (%d from Spotify)", len(found), len(found) - local)

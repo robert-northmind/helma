@@ -15,8 +15,8 @@ CREATE TABLE IF NOT EXISTS items (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     kind TEXT NOT NULL CHECK (kind IN ('album', 'audiobook', 'playlist')),
-    source TEXT NOT NULL DEFAULT 'local',  -- 'local' (later maybe others)
-    uri TEXT,                              -- source-specific, e.g. a Spotify URI
+    source TEXT NOT NULL DEFAULT 'local',  -- 'local' | 'spotify' (SOURCES)
+    uri TEXT,                              -- spotify: the album's or playlist's URI
     sort INTEGER NOT NULL DEFAULT 0,
     has_cover INTEGER NOT NULL DEFAULT 0,
     series TEXT                            -- groups items of one kind ("Conni"), or NULL
@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS items (
 CREATE TABLE IF NOT EXISTS tracks (
     item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
     idx INTEGER NOT NULL,
-    file TEXT NOT NULL,                    -- path relative to MPD's music_directory
+    file TEXT NOT NULL,                    -- path relative to MPD's music_directory;
+                                           -- spotify: the track's URI
     title TEXT NOT NULL,
     duration REAL NOT NULL DEFAULT 0,
     PRIMARY KEY (item_id, idx)
@@ -54,6 +55,7 @@ DEFAULTS = {
 }
 
 LANGUAGES = ("en", "sv", "de")  # English, Swedish, German
+SOURCES = ("local", "spotify")  # local: files played by MPD; spotify: see spotify.py
 
 
 def current_language(store: "Store") -> str:
@@ -78,6 +80,7 @@ class Item:
     track_count: int
     has_cover: bool
     series: str | None = None
+    uri: str | None = None
 
 
 class Store:
@@ -120,23 +123,24 @@ class Store:
 
     # Library
 
-    def replace_local_items(self, items: list[tuple[Item, list[Track]]]):
-        """Swap in a fresh scan of local items; other sources stay."""
+    def replace_items(self, items: list[tuple[Item, list[Track]]]):
+        """Swap in a fresh scan of the library folders."""
         with self.db:
             self.db.execute("BEGIN")
             keep = [i.id for i, _ in items]
             self.db.execute(
-                f"DELETE FROM items WHERE source = 'local' AND id NOT IN ({','.join('?' * len(keep))})",
+                f"DELETE FROM items WHERE id NOT IN ({','.join('?' * len(keep))})",
                 keep,
             )
             for sort, (item, tracks) in enumerate(items):
                 self.db.execute(
-                    """INSERT INTO items (id, title, kind, source, sort, has_cover, series)
-                       VALUES (?, ?, ?, 'local', ?, ?, ?)
+                    """INSERT INTO items (id, title, kind, source, uri, sort, has_cover, series)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                        ON CONFLICT (id) DO UPDATE SET title = excluded.title,
-                         kind = excluded.kind, sort = excluded.sort,
-                         has_cover = excluded.has_cover, series = excluded.series""",
-                    (item.id, item.title, item.kind, sort, int(item.has_cover), item.series),
+                         kind = excluded.kind, source = excluded.source, uri = excluded.uri,
+                         sort = excluded.sort, has_cover = excluded.has_cover,
+                         series = excluded.series""",
+                    (item.id, item.title, item.kind, item.source, item.uri, sort, int(item.has_cover), item.series),
                 )
                 self.db.execute("DELETE FROM tracks WHERE item_id = ?", (item.id,))
                 self.db.executemany(
@@ -150,14 +154,17 @@ class Store:
 
     def items(self) -> list[Item]:
         rows = self.db.execute(
-            """SELECT i.id, i.title, i.kind, i.source, COUNT(t.idx), i.has_cover, i.series
+            """SELECT i.id, i.title, i.kind, i.source, COUNT(t.idx), i.has_cover, i.series, i.uri
                FROM items i LEFT JOIN tracks t ON t.item_id = i.id
                GROUP BY i.id ORDER BY i.sort, i.title"""
         )
-        return [Item(r[0], r[1], r[2], r[3], r[4], bool(r[5]), r[6]) for r in rows]
+        return [Item(r[0], r[1], r[2], r[3], r[4], bool(r[5]), r[6], r[7]) for r in rows]
 
     def item(self, item_id: str) -> Item | None:
         return next((i for i in self.items() if i.id == item_id), None)
+
+    def item_by_uri(self, uri: str) -> Item | None:
+        return next((i for i in self.items() if i.uri == uri), None)
 
     def tracks(self, item_id: str) -> list[Track]:
         rows = self.db.execute(

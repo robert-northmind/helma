@@ -1,8 +1,68 @@
 # Spotify
 
-Stage 7. **Parked: Spotify doesn't play on the GPi.** Local music is the way to add content ([managing the library](../../service/README.md#managing-the-library)).
+Stage 7. **In progress: Spotify plays on the GPi through Spotify's own headless client, Soloist.** Installed on the device since 2026-11-26: casting from an iPhone, saving from the GPi and starting saved albums and playlists work there. The open-source receivers don't play any more (see [What was tried first](#what-was-tried-first)).
 
-## What was tried
+## Goal
+
+A list of saved albums, playlists and audiobooks on the GPi that a kid scrolls and starts, streamed over Wi-Fi. No phone needed to play, only to add items.
+
+## Spotify Soloist
+
+[Soloist](https://developer.spotify.com/documentation/soloist) is Spotify's official headless Spotify Connect client, released 2026-08-13.
+
+| | |
+|---|---|
+| Build | Linux aarch64, "primarily tested on Raspberry Pi 3 Model A+ running the Debian Trixie-based Raspberry Pi OS": the same 512 MB class and OS as the GPi |
+| Login | Pair once from the Spotify app on a phone on the same network; the session is restored at start from its data directory |
+| Needs | A Soloist API key from the Spotify developer dashboard, made by a Premium account. The key is personal: never in the repo |
+| Start playback without a phone | Yes: the local WebSocket API's `play` takes a `uri` (track, album, playlist or episode) |
+| Other commands | pause, seek, next, previous, volume, shuffle, repeat, queue |
+| Events | Context URI, track title and creators, duration, position, cover URLs in four sizes |
+| Content | Music, podcasts and audiobooks |
+| Audio output | PulseAudio or PipeWire only |
+
+## Results on the device
+
+Measured on 2026-11-25 with Soloist 1.4.0.15, run by hand from the data partition with a PulseAudio unpacked next to it. The installed units behave the same.
+
+| Check | Result |
+|---|---|
+| Runs on the Pi Zero 2 W | Yes; needs only glibc, plus libpulse and libavcodec, which the image has |
+| Login from an iPhone | Yes: GPi shows up in the Spotify app's speaker list |
+| Start an album by URI with no phone | Yes, playing within about a second |
+| After a Soloist restart | Session restored by itself; plays again with no phone |
+| End of an album | Goes back to its first track, paused. No autoplay of other music |
+| Sound through the case's speaker | Yes, at volume 70 (the local player's cap) |
+| Memory | Soloist about 54 MB (three processes), PulseAudio about 9 MB; about 185 MB still available while it played |
+| Sharing the sound card with MPD | PulseAudio opens the card only while Spotify plays and closes it 2 s after; MPD keeps opening it itself |
+| Continue at a saved track and time | No command for it. Start muted, skip track by track, seek, unmute: about 1 s for track 4 of an album. When Soloist still has the album loaded, a plain resume |
+| Reading an album's tracks | Only by playing it: the queue lists the tracks (at most about 80, by Spotify's description) |
+
+Soloist's volume follows PulseAudio's scale, which is steep: 40 is −24 dB and 6 is about −73 dB, which can't be heard.
+
+## How it is built
+
+- **Sound:** `gpi-pulse.service` runs one PulseAudio for Soloist alone ([system/pulse/gpi.pa](../../system/pulse/gpi.pa)). MPD is unchanged.
+- **Soloist:** `gpi-soloist.service`. The device downloads the build itself to the data partition ([system/soloist/fetch](../../system/soloist/fetch)), replaces it every 30 days (a build stops working after 90), and starts it only once an API key is stored. Its WebSocket API listens on loopback.
+- **Service:** [soloist.py](../../service/gpi_service/soloist.py) talks to it, [spotify.py](../../service/gpi_service/spotify.py) plays Spotify items with the same rules as local ones (never autoplay, resume points, volume cap), and [players.py](../../service/gpi_service/players.py) makes sure only one of MPD and Soloist plays.
+- **Items:** a saved album, playlist or audiobook is a library folder whose `item.json` names the Spotify URI and lists the tracks ([library.py](../../service/gpi_service/library.py)). It sits on the shelves and in series like a local item, with a Spotify mark on its cover.
+- **Adding** ([spotify_shelf.py](../../service/gpi_service/spotify_shelf.py)): cast from the Spotify app to the GPi and save what plays (from the GPi's now-playing screen or the Manage library page), or paste a Spotify link on the Manage library page.
+- **Setup by a parent**, on the Manage library page: paste the API key, then pick GPi in the Spotify app once ([soloist_setup.py](../../service/gpi_service/soloist_setup.py)).
+
+### Still open
+
+- **Audiobooks:** whether `play` takes an audiobook's link (a "show" URI) is untested.
+- **Bluetooth headphones:** Spotify plays to the speaker only. It has to follow the speaker/headphones switch and the headphone volume cap of the Bluetooth work.
+- **More than about 80 tracks:** later tracks play, but the GPi doesn't know their names or number.
+- **Offline:** a Spotify item doesn't start and the GPi doesn't say why yet.
+- **Pairing:** how long a stored session lasts is not documented.
+
+### Limits that don't depend on the device
+
+- **One stream per account:** playing on the paired account elsewhere stops the GPi. A Family plan member account for the GPi avoids that.
+- **Spotify's [Developer Policy](https://developer.spotify.com/policy):** "Do not build products and services which are targeted to children", and playback has to show cover art and metadata. Soloist binaries must not be redistributed: the device downloads its own.
+
+## What was tried first
 
 The idea, like the NODI kids' player but without a parent app: a parent casts from Spotify on a phone to the GPi, presses Y to save the album or playlist as a cover, and kids start saved covers themselves.
 
@@ -16,17 +76,21 @@ The receiver was [go-librespot](https://github.com/devgianlu/go-librespot) v0.10
 | Memory | About 25 MB while trying to play |
 | **Sound** | **No: Spotify refuses the audio key for every track ("aes key code 1")** |
 
-The refusal is on Spotify's side and affects every librespot-based receiver: since 2026 Spotify no longer gives unofficial receivers the audio key. According to a Spotify reply quoted in [go-librespot#279](https://github.com/devgianlu/go-librespot/issues/279), only accounts that played on an older certified device (eSDK v1) in the last year still work, and new accounts can't be enabled. The only workaround, reimplementing Spotify's newer DRM, is legally grey (earlier versions got DMCA takedowns).
+The refusal is on Spotify's side and affects every librespot-based receiver: since 2026 Spotify no longer gives unofficial receivers the audio key. According to a Spotify reply quoted in [go-librespot#279](https://github.com/devgianlu/go-librespot/issues/279), only accounts that played on an older certified device (eSDK v1) in the last year still work, and new accounts can't be enabled. The issue was closed as not planned on 2026-11-18; the maintainers point to Soloist. The only workaround, reimplementing Spotify's newer DRM, is legally grey (earlier versions got DMCA takedowns).
 
-## Other official routes
+The prototype code for the cast-and-save design (service, UI, device setup) was not kept.
 
-None fits the Pi Zero 2 W:
+## Other routes that don't fit
 
 - **Spotify for Linux:** x86_64 only.
-- **Web player in Chromium (Widevine):** about 300–400 MB of RAM next to about 190 MB free; the Web Playback SDK needs a developer app, and Spotify's Developer Policy says "Do not build products and services which are targeted to children".
+- **Web player in Chromium (Widevine):** about 300–400 MB of RAM next to about 190 MB free.
 - **Android app:** Android needs at least 1 GB of RAM; Android builds for the Pi target the Pi 4 and 5.
 - **Hardware SDK:** certified partners only.
 
-## Code
+## Apple Music
 
-The prototype code for the cast-and-save design (service, UI, device setup) was not kept. Worth building again if go-librespot can play again with a normal account.
+No route fits. Apple has no Linux client and no headless receiver that a device can start playback on.
+
+- **AirPlay receiver (shairport-sync):** plays, but only what a phone starts, so a kid can't pick.
+- **MusicKit JS in Chromium:** the same memory problem as Spotify's web player.
+- **[vibez](https://github.com/simonepelosi/vibez):** plays without a browser by loading Google's Widevine library itself (about 15 MB by its author's numbers). It is a terminal app without an API, publishes no arm64 build, needs an Apple Developer token, and uses the Widevine library outside a browser.

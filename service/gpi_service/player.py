@@ -123,6 +123,26 @@ class Player:
         else:
             await self.mpd.play(0)
 
+    async def release(self):
+        """Another player takes over (spotify.py): keep the resume point,
+        stop, and let go of the item."""
+        if self.item_id is None:
+            return
+        loaded = self._cued is None and self.ready.is_set()
+        if loaded:
+            await self.save_resume()
+        self.item_id, self._cued = None, None
+        if loaded:
+            await self.mpd.stop()
+            await self.mpd.clear()
+            await self._refresh()
+
+    async def pause(self):
+        """Stop the sound if it plays; nothing else changes."""
+        await self.ready.wait()
+        if self.item_id is not None and self._cued is None and self._status.get("state") == "play":
+            await self.mpd.pause(1)
+
     async def forget_missing(self):
         """After a rescan: the loaded item was deleted (upload page)."""
         if self.item_id is None or self.store.item(self.item_id) is not None:

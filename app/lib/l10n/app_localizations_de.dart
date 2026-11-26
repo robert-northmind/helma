@@ -459,4 +459,40 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get hotspotTimeNote => 'Das WLAN des GPi schließt nach 10 Minuten.';
+
+  @override
+  String get save => 'Speichern';
+
+  @override
+  String get saveWhere => 'Wohin damit?';
+
+  @override
+  String get saveWhichSeries => 'In eine Serie?';
+
+  @override
+  String get noSeries => 'Keine Serie';
+
+  @override
+  String newSeries(String name) {
+    return 'Neue Serie: $name';
+  }
+
+  @override
+  String get saving => 'Wird gespeichert…';
+
+  @override
+  String get savingNote =>
+      'Das dauert ein paar Sekunden. Die Musik ist kurz still.';
+
+  @override
+  String get saveFailed => 'Das hat nicht geklappt. Versuch es noch einmal.';
+
+  @override
+  String get spotifyUnavailable => 'Spotify ist gerade nicht verfügbar.';
+
+  @override
+  String get spotifyStopped => 'Spotify spielt nicht mehr.';
+
+  @override
+  String get tryAgain => 'Nochmal';
 }

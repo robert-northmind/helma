@@ -1,0 +1,17 @@
+# PulseAudio for Spotify (Soloist), run by gpi-pulse.service as the gpi user.
+# Soloist can only play to PulseAudio or PipeWire; MPD keeps opening the
+# sound card itself (system/mpd.conf). Nothing else uses this server.
+#
+# Anyone on the socket may play: it is in /run/gpi-pulse, which only the
+# gpi user can enter.
+load-module module-native-protocol-unix auth-anonymous=1 socket=/run/gpi-pulse/native
+
+# The case's speaker and headphone jack. By name: the card number changes
+# (see system/mpd.conf). The card has several streams, so MPD and this can
+# both have it open. tsched=0: the card's driver has no usable timing for
+# PulseAudio's timer scheduling; 4 fragments of 50 ms.
+load-module module-alsa-sink device=plughw:CARD=Headphones,DEV=0 sink_name=speaker tsched=0 fragments=4 fragment_size=8820
+set-default-sink speaker
+
+# Close the sound card 2 s after Spotify stops playing.
+load-module module-suspend-on-idle timeout=2

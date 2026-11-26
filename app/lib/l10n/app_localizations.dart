@@ -831,6 +831,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The GPi\'s Wi-Fi closes after 10 minutes.'**
   String get hotspotTimeNote;
+
+  /// Button hint and screen title: put what Spotify plays on a shelf
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// Save: pick Stories or Music
+  ///
+  /// In en, this message translates to:
+  /// **'Where does it go?'**
+  String get saveWhere;
+
+  /// Save: pick no series, an existing one or a new one
+  ///
+  /// In en, this message translates to:
+  /// **'In a series?'**
+  String get saveWhichSeries;
+
+  /// Save: the item stands alone on its shelf
+  ///
+  /// In en, this message translates to:
+  /// **'No series'**
+  String get noSeries;
+
+  /// Save: make a new series, named after the artist
+  ///
+  /// In en, this message translates to:
+  /// **'New series: {name}'**
+  String newSeries(String name);
+
+  /// Save: waiting for the service
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get saving;
+
+  /// Save: under Saving…
+  ///
+  /// In en, this message translates to:
+  /// **'This takes a few seconds. The music stops for a moment.'**
+  String get savingNote;
+
+  /// Save: it failed
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Try again.'**
+  String get saveFailed;
+
+  /// Save: Spotify can't play now
+  ///
+  /// In en, this message translates to:
+  /// **'Spotify isn\'t available right now.'**
+  String get spotifyUnavailable;
+
+  /// Save: nothing to save any more
+  ///
+  /// In en, this message translates to:
+  /// **'Spotify isn\'t playing any more.'**
+  String get spotifyStopped;
+
+  /// Button hint: A tries once more
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
 }
 
 class _AppLocalizationsDelegate

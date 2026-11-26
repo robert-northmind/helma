@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpi_player/core/backend/backend_providers.dart';
 import 'package:gpi_player/core/backend/fake_backend.dart';
+import 'package:gpi_player/core/backend/models.dart';
 import 'package:gpi_player/features/now_playing/domain/skip_controller.dart';
 import 'package:gpi_player/features/now_playing/presentation/now_playing_view_model.dart';
 
@@ -51,6 +52,65 @@ void main() {
     vm.skipReleased(-1);
     await settle();
     expect(sub.read().player.position, const Duration(seconds: 50));
+  });
+
+  testWidgets('what a phone started from Spotify shows like an item', (
+    tester,
+  ) async {
+    final backend = FakeBackend(latency: Duration.zero);
+    final container = ProviderContainer(
+      overrides: [playerBackendProvider.overrideWithValue(backend)],
+    );
+    addTearDown(container.dispose);
+    Future<void> settle() => tester.pump(const Duration(milliseconds: 1));
+    container.listen(libraryProvider, (_, _) {});
+    final sub = container.listen(nowPlayingViewModelProvider(null), (_, _) {});
+    final vm = container.read(nowPlayingViewModelProvider(null).notifier);
+    await settle();
+    expect(sub.read().item, isNull, reason: 'nothing played yet');
+    expect(sub.read().canSave, isFalse);
+
+    backend.castFromPhone(
+      const SpotifyPlaying(
+        uri: 'spotify:album:x',
+        title: 'Forest Friends',
+        saveable: true,
+        artist: 'The Acorns',
+        coverUrl: 'https://covers.invalid/x.jpg',
+      ),
+    );
+    await settle();
+    await settle();
+    final ui = sub.read();
+    expect(ui.player.itemId, isNull);
+    expect(ui.isPreview, isFalse);
+    expect(ui.item?.title, 'Forest Friends');
+    expect(ui.item?.source, ItemSource.spotify);
+    expect(ui.item?.coverUrl, 'https://covers.invalid/x.jpg');
+    expect(ui.cast?.artist, 'The Acorns');
+    expect(ui.canSave, isTrue);
+    expect(ui.player.trackTitle, 'Song 1');
+
+    // The normal controls.
+    vm.playOrToggle();
+    await settle();
+    expect(sub.read().player.playing, isFalse);
+    vm.skipPressed(1);
+    await tester.pump(const Duration(milliseconds: 100));
+    vm.skipReleased(1);
+    await settle();
+    await settle();
+    expect(sub.read().player.trackTitle, 'Song 2');
+    expect(sub.read().cast?.trackTitle, 'Song 2');
+
+    // A saved item takes over: the cast is gone.
+    backend.play('fox');
+    await settle();
+    await settle();
+    expect(sub.read().item?.id, 'fox');
+    expect(sub.read().cast, isNull);
+    backend.togglePause();
+    await settle();
   });
 
   testWidgets('a cover opened from the library is a preview until A', (

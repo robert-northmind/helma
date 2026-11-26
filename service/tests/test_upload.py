@@ -327,7 +327,7 @@ def test_old_database_is_migrated(tmp_path):
     from gpi_service.store import Item, Track
 
     tracks = [Track(f"Fox/{n}.mp3", str(n), 60.0) for n in range(3)]
-    store.replace_local_items([(Item("Fox", "Fox", "audiobook", "local", 3, False, "Animals"), tracks)])
+    store.replace_items([(Item("Fox", "Fox", "audiobook", "local", 3, False, "Animals"), tracks)])
     assert store.items()[0].series == "Animals"
     assert store.resume("Fox") == (2, 30.0)
     store.db.execute("DELETE FROM items WHERE id = 'Fox'")
@@ -567,3 +567,49 @@ async def test_page_loads_faro_only_when_configured(env, monkeypatch):
     page = await (await client.get("/")).text()
     assert 'integrity="sha384-' in page and page.index("faro-web-sdk") < page.index("</head>")
     assert '"url": "https://faro.example.test/collect/abc", "release": "20261125-120000-abc1234"' in page
+
+
+def _page_words() -> dict[str, str]:
+    """The page's words (WORDS in index.html) as text, by language."""
+    from gpi_service.store import LANGUAGES
+    from gpi_service.upload import WEB
+
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+    words = page[page.index("const WORDS = {") : page.index("/** The words of a server error")]
+    starts = sorted((words.index(f"\n  {language}: {{"), language) for language in LANGUAGES)
+    ends = [at for at, _ in starts[1:]] + [len(words)]
+    return {language: words[at:end] for (at, language), end in zip(starts, ends)}
+
+
+def test_page_has_words_for_spotify_in_every_language():
+    import re
+
+    from gpi_service.spotify_shelf import _STATUS
+
+    def errors(block: str) -> set[str]:
+        body = block[block.index("    errors: {") :]
+        return set(re.findall(r"^      (\w+):", body[: body.index("\n    },")], re.M))
+
+    def spotify_words(block: str) -> set[str]:
+        return set(re.findall(r"(?:^    |, )(sp[A-Z]\w*|\w*Spotify\w*|newFromFiles): ", block, re.M))
+
+    blocks = _page_words()
+    assert set(blocks) == {"en", "sv", "de"}
+    codes = set(_STATUS) | {"already_saved", "busy", "unavailable", "nothing_playing", "spotify_item"}
+    for language, block in blocks.items():
+        assert errors(block) == errors(blocks["en"]), f"{language}: the same error codes as English"
+        assert codes <= errors(block), f"{language}: every Spotify error code has words"
+        assert spotify_words(block) == spotify_words(blocks["en"]), language
+    assert len(spotify_words(blocks["en"])) > 30
+    assert "Soloist API key" in blocks["en"] and "Soloist API key" in blocks["sv"] and "Soloist API key" in blocks["de"]
+
+
+def test_page_keeps_the_spotify_key_to_one_request():
+    from gpi_service.upload import WEB
+
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+    assert "type: 'password', id: 'sp-key'" in page
+    sheet = page[page.index("function openSpotify(") : page.index("/** One of the places to choose from in a sheet")]
+    assert sheet.count("{ key: value }") == 1 and "api('POST', '/api/spotify/key', { key: value })" in sheet
+    assert "kept.set('last', { kind, series })" in sheet and sheet.count("kept.set(") == 1, "only the shelf and series are kept"
+    assert "localStorage" not in sheet and "sessionStorage" not in sheet and "location.search" not in sheet
