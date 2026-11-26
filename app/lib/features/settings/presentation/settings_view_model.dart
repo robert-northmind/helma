@@ -16,6 +16,7 @@ enum SettingsTopic {
   learning,
   wifi,
   bluetooth,
+  maxVolume,
   softwareUpdate,
   changePin,
 }
@@ -28,12 +29,13 @@ class SettingsRow extends Equatable {
   /// The screen A opens; null for rows that come later or switch in place.
   final String? route;
 
-  /// The look, the language or the screen timeout: left/right (or A)
-  /// switch it in place.
+  /// The look, the language, the screen timeout or the max volume:
+  /// left/right (or A) switch it in place.
   bool get isChoice => switch (topic) {
     SettingsTopic.theme ||
     SettingsTopic.language ||
-    SettingsTopic.screenSleep => true,
+    SettingsTopic.screenSleep ||
+    SettingsTopic.maxVolume => true,
     _ => false,
   };
 
@@ -116,6 +118,7 @@ class ParentModeViewModel extends Notifier<SettingsUiState>
       ),
       SettingsRow(Icons.wifi_rounded, SettingsTopic.wifi, route: Routes.wifi),
       SettingsRow(Icons.bluetooth_rounded, SettingsTopic.bluetooth),
+      SettingsRow(Icons.volume_up_rounded, SettingsTopic.maxVolume),
       SettingsRow(Icons.system_update_rounded, SettingsTopic.softwareUpdate),
       SettingsRow(
         Icons.password_rounded,

@@ -89,6 +89,7 @@ void main() {
       'theme': 'cassette',
       'language': 'de',
       'screenSleep': null,
+      'maxVolume': null,
     });
 
     final next = FakeBackend(latency: Duration.zero, settingsFile: file);

@@ -25,6 +25,8 @@
   "startFromBeginning": "Börja från början",
   "nowPlaying": "Spelas nu",
   "paused": "Pausad",
+  "startingToPlay": "Laddar",
+  "maxVolume": "Maxvolym",
   "songsUnreadable": "Låtarna kunde inte läsas",
   "somethingWentWrong": "Något gick fel. Försök igen om en stund.",
   "connectWifi": "Anslut GPi till Wi-Fi för att hantera biblioteket",

@@ -245,6 +245,15 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       }
       expect(find.text(l10n.manageLibrary), findsOneWidget);
       await shot('9e-parent-mode');
+      for (var i = 0; i < 4; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown); // Max volume
+      }
+      expect(find.text(l10n.maxVolume), findsOneWidget);
+      await _press(tester, LogicalKeyboardKey.arrowLeft); // 60 %
+      await shot('9e2-parent-max-volume');
+      for (var i = 0; i < 4; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowUp);
+      }
       await _press(tester, LogicalKeyboardKey.arrowDown);
       await _press(tester, LogicalKeyboardKey.enter); // Wi-Fi
       await tester.pump(const Duration(seconds: 1)); // the first search
@@ -339,7 +348,7 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
     testWidgets('$tag: Spotify covers, a cast album and saving lay out', (
       tester,
     ) async {
-      final backend = FakeBackend();
+      final backend = FakeBackend(spotifyStart: const Duration(seconds: 1));
       final key = await _start(tester, backend, look, language);
       Future<void> shot(String name) =>
           _shot(tester, key, look, language, name);
@@ -355,7 +364,12 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await _press(tester, LogicalKeyboardKey.enter); // its page
       await shot('14b-spotify-page');
       await _press(tester, LogicalKeyboardKey.enter); // play
+      // Spotify loads it first: dots where play/pause is.
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(l10n.startingToPlay), findsOneWidget);
+      await shot('14b2-spotify-loading');
       await tester.pump(const Duration(seconds: 3));
+      expect(find.text(l10n.startingToPlay), findsNothing);
       await shot('14c-spotify-now-playing');
       await _press(tester, LogicalKeyboardKey.space); // home
       await _press(tester, LogicalKeyboardKey.arrowRight); // Music

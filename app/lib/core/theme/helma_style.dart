@@ -246,6 +246,7 @@ class NowPlayingView {
     required this.detail,
     required this.playing,
     required this.progress,
+    this.loading = false,
     this.hint,
   });
 
@@ -262,6 +263,10 @@ class NowPlayingView {
 
   /// Plays now (false on a cover's page).
   final bool playing;
+
+  /// Asked to play and not heard yet (Spotify is loading it): the look
+  /// shows [LoadingDots] where its play/pause is. Never with [playing].
+  final bool loading;
 
   /// Something only this page offers, e.g. Ⓨ Save; null: nothing.
   final PadHint? hint;

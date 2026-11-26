@@ -39,62 +39,76 @@ void main() {
     expect(await backend.theme(), isNull);
   });
 
-  test('the service backend reads /api/device and /api/screen-sleep', () async {
-    int? stored;
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(() => server.close(force: true));
-    server.listen((req) async {
-      final res = req.response;
-      res.headers.contentType = ContentType.json;
-      switch ((req.method, req.uri.path)) {
-        case ('GET', '/api/screen-sleep'):
-          res.write(jsonEncode({'seconds': stored ?? 120}));
-        case ('POST', '/api/screen-sleep'):
-          final body = await utf8.decoder.bind(req).join();
-          stored = (jsonDecode(body) as Map)['seconds'] as int;
-          res.write(body);
-        case ('GET', '/api/device'):
-          res.write(
-            jsonEncode({
-              'storageFree': 50097090560,
-              'storageTotal': 53547008000,
-              'memoryFree': null,
-              'memoryTotal': null,
-              'temperature': 43,
-              'power': 'wasLow',
-              'wifiConnected': true,
-              'wifi': 'Home',
-              'address': '192.168.1.5',
-              'uptime': 3600.5,
-              'version': null,
-            }),
-          );
-        default:
-          res.statusCode = HttpStatus.notFound;
-      }
-      await res.close();
-    });
-    final backend = ServiceBackend(
-      base: Uri.parse('http://127.0.0.1:${server.port}'),
-    );
-    addTearDown(backend.dispose);
+  test(
+    'the service backend reads the device, screen sleep and max volume',
+    () async {
+      int? stored;
+      int? volume;
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((req) async {
+        final res = req.response;
+        res.headers.contentType = ContentType.json;
+        switch ((req.method, req.uri.path)) {
+          case ('GET', '/api/screen-sleep'):
+            res.write(jsonEncode({'seconds': stored ?? 120}));
+          case ('POST', '/api/screen-sleep'):
+            final body = await utf8.decoder.bind(req).join();
+            stored = (jsonDecode(body) as Map)['seconds'] as int;
+            res.write(body);
+          case ('GET', '/api/max-volume'):
+            res.write(jsonEncode({'percent': volume ?? 70}));
+          case ('POST', '/api/max-volume'):
+            final body = await utf8.decoder.bind(req).join();
+            volume = (jsonDecode(body) as Map)['percent'] as int;
+            res.write(body);
+          case ('GET', '/api/device'):
+            res.write(
+              jsonEncode({
+                'storageFree': 50097090560,
+                'storageTotal': 53547008000,
+                'memoryFree': null,
+                'memoryTotal': null,
+                'temperature': 43,
+                'power': 'wasLow',
+                'wifiConnected': true,
+                'wifi': 'Home',
+                'address': '192.168.1.5',
+                'uptime': 3600.5,
+                'version': null,
+              }),
+            );
+          default:
+            res.statusCode = HttpStatus.notFound;
+        }
+        await res.close();
+      });
+      final backend = ServiceBackend(
+        base: Uri.parse('http://127.0.0.1:${server.port}'),
+      );
+      addTearDown(backend.dispose);
 
-    expect(await backend.screenSleep(), 120);
-    await backend.setScreenSleep(0);
-    expect(stored, 0);
-    expect(await backend.screenSleep(), 0);
-    expect(
-      await backend.deviceInfo(),
-      const DeviceInfo(
-        storageFree: 50097090560,
-        storageTotal: 53547008000,
-        temperature: 43,
-        power: PowerState.wasLow,
-        wifiConnected: true,
-        wifi: 'Home',
-        address: '192.168.1.5',
-        uptime: Duration(hours: 1),
-      ),
-    );
-  });
+      expect(await backend.screenSleep(), 120);
+      await backend.setScreenSleep(0);
+      expect(stored, 0);
+      expect(await backend.screenSleep(), 0);
+      expect(await backend.maxVolume(), 70);
+      await backend.setMaxVolume(50);
+      expect(volume, 50);
+      expect(await backend.maxVolume(), 50);
+      expect(
+        await backend.deviceInfo(),
+        const DeviceInfo(
+          storageFree: 50097090560,
+          storageTotal: 53547008000,
+          temperature: 43,
+          power: PowerState.wasLow,
+          wifiConnected: true,
+          wifi: 'Home',
+          address: '192.168.1.5',
+          uptime: Duration(hours: 1),
+        ),
+      );
+    },
+  );
 }

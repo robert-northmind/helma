@@ -70,6 +70,9 @@ class ServiceBackend implements PlayerBackend {
     final msg = jsonDecode(data! as String) as Map<String, Object?>;
     switch (msg['type']) {
       case 'state':
+        // The service counts a starting item as playing; here it plays
+        // once it is heard.
+        final starting = msg['starting'] as bool? ?? false;
         _state.value = PlayerState(
           itemId: msg['itemId'] as String?,
           trackIndex: msg['trackIndex']! as int,
@@ -77,7 +80,8 @@ class ServiceBackend implements PlayerBackend {
           trackTitle: msg['trackTitle']! as String,
           position: _seconds(msg['position']),
           duration: _seconds(msg['duration']),
-          playing: msg['playing']! as bool,
+          playing: msg['playing']! as bool && !starting,
+          starting: starting,
           receivedAt: DateTime.now(),
         );
       case 'library':
@@ -304,6 +308,14 @@ class ServiceBackend implements PlayerBackend {
   @override
   Future<void> setScreenSleep(int seconds) =>
       _post('/api/screen-sleep', {'seconds': seconds});
+
+  @override
+  Future<int?> maxVolume() async =>
+      (await _getJson('/api/max-volume'))?['percent'] as int?;
+
+  @override
+  Future<void> setMaxVolume(int percent) =>
+      _post('/api/max-volume', {'percent': percent});
 
   @override
   Future<ParentPinState> parentPin() async {

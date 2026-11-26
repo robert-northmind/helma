@@ -136,10 +136,15 @@ class NowPlayingScreen extends ConsumerWidget {
     AppLocalizations l10n,
   ) => NowPlayingView(
     item: item,
-    header: player.playing ? l10n.nowPlaying : l10n.paused,
+    header: player.starting
+        ? l10n.startingToPlay
+        : player.playing
+        ? l10n.nowPlaying
+        : l10n.paused,
     line: player.trackTitle,
     detail: l10n.trackOf(player.trackIndex + 1, player.trackCount),
     playing: player.playing,
+    loading: player.starting,
     progress: progress,
   );
 }

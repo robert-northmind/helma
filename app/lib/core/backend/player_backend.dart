@@ -99,6 +99,13 @@ abstract class PlayerBackend {
   /// Takes effect at once, counting from now.
   Future<void> setScreenSleep(int seconds);
 
+  /// The loudest the device plays, in percent (the case's wheel turns down
+  /// from there), or null when the service doesn't say.
+  Future<int?> maxVolume();
+
+  /// Takes effect at once, also on what plays.
+  Future<void> setMaxVolume(int percent);
+
   /// Whether a parent PIN is set, and how long tries must wait.
   Future<ParentPinState> parentPin();
 

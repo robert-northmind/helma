@@ -252,6 +252,27 @@ async def test_volume_stays_at_the_cap(env):
     assert soloist.vol == 70, "the wheel is the volume control, not the phone's slider"
 
 
+async def test_a_new_cap_applies_to_both_players(env):
+    players, soloist, mpd, store, sent, lib = env
+    await players.play("fox")
+    store.set_setting("volume_cap", "50")
+    await players.apply_volume_cap()
+    assert (soloist.vol, mpd.volume) == (50, 50)
+    soloist.phone_volume(70)
+    await _settle()
+    assert soloist.vol == 50
+
+
+async def test_starting_shows_until_it_plays(env):
+    players, soloist, mpd, store, sent, lib = env
+    store.save_resume("fox", 2, 95.0)
+    await players.play("fox")
+    fox = [s for s in sent if s["itemId"] == "fox"]
+    assert fox[0]["starting"] and fox[0]["playing"], "the UI knows at once, before any sound"
+    assert not fox[-1]["starting"] and fox[-1]["playing"]
+    assert not players.state()["starting"]
+
+
 async def test_shuffle_from_the_phone_is_turned_off(env):
     players, soloist, mpd, store, sent, lib = env
     soloist.shuffled = True

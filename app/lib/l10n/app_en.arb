@@ -100,6 +100,14 @@
   "@paused": {
     "description": "Header while paused"
   },
+  "startingToPlay": "Loading",
+  "@startingToPlay": {
+    "description": "Header between pressing play and hearing a Spotify item; moving dots follow it"
+  },
+  "maxVolume": "Max volume",
+  "@maxVolume": {
+    "description": "Parent mode row: the loudest the device plays, in percent"
+  },
   "songsUnreadable": "The songs could not be read",
   "@songsUnreadable": {
     "description": "An album's song list failed"

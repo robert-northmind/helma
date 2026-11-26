@@ -6,6 +6,7 @@ import '../../../core/backend/models.dart';
 import '../../../core/input/pad_listener.dart';
 import '../../../core/l10n/language.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/settings/max_volume.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/themed_page.dart';
 import '../../settings/presentation/settings_screen.dart';
@@ -16,8 +17,9 @@ import 'pin_pad.dart';
 import 'pin_view_model.dart';
 
 /// Settings for parents only: asks for the parent PIN (the first time,
-/// has one chosen), then lists Manage library, Wi-Fi, Bluetooth, Software
-/// update and Change PIN. Locks again on leaving it or when the screen
+/// has one chosen), then lists Manage library, Learning, Wi-Fi, Bluetooth,
+/// Max volume (left/right switch it in place), Software update and Change
+/// PIN. Locks again on leaving it or when the screen
 /// sleeps.
 class ParentModeScreen extends ConsumerWidget {
   const ParentModeScreen({super.key});
@@ -49,6 +51,8 @@ class _Menu extends ConsumerWidget {
       parentModeViewModelProvider.notifier,
     );
     final wifi = ref.watch(wifiInfoProvider).value;
+    final maxVolume = ref.watch(maxVolumeProvider).value;
+    final MaxVolumeNotifier maxVolumes = ref.read(maxVolumeProvider.notifier);
     final l10n = context.l10n;
 
     bool onAction(PadAction a) {
@@ -57,6 +61,10 @@ class _Menu extends ConsumerWidget {
           actions.moveSelection(-1);
         case PadAction.down:
           actions.moveSelection(1);
+        case PadAction.left || PadAction.right || PadAction.a
+            when state.selectedRow.topic == SettingsTopic.maxVolume:
+          // A steps up like right, and stops at the top.
+          maxVolumes.cycle(a == PadAction.left ? -1 : 1);
         case PadAction.a when state.selectedRow.route != null:
           context.go(state.selectedRow.route!);
         case PadAction.b:
@@ -82,6 +90,9 @@ class _Menu extends ConsumerWidget {
             WifiInfo(link: WifiLink.hotspot) => l10n.hotspot,
             _ => l10n.notConnected,
           }),
+          SettingsTopic.maxVolume when maxVolume != null => RowChoice(
+            maxVolume.label,
+          ),
           _ => null,
         },
       ),

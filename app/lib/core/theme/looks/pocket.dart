@@ -11,6 +11,7 @@ import '../../widgets/flag.dart';
 import '../../widgets/scrolling_text.dart';
 import '../../widgets/spotify_mark.dart';
 import '../art/common.dart';
+import '../art/loading_dots.dart';
 import '../art/pixel.dart';
 import '../art/pulse.dart';
 import '../helma_style.dart';
@@ -338,11 +339,21 @@ class PocketStyle extends HelmaStyle {
                   ),
                 ),
               const SizedBox(height: 22),
-              PixelArt(
-                v.playing ? Bitmaps.pause : Bitmaps.play,
-                color: butter,
-                cell: 9,
-              ),
+              if (v.loading)
+                // As tall as the play/pause it stands in for.
+                const SizedBox(
+                  height: 72,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: LoadingDots(color: butter, size: 18, square: true),
+                  ),
+                )
+              else
+                PixelArt(
+                  v.playing ? Bitmaps.pause : Bitmaps.play,
+                  color: butter,
+                  cell: 9,
+                ),
             ],
           ),
         ),

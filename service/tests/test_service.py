@@ -126,6 +126,21 @@ async def test_starts_idle_with_volume_cap(env):
     assert mpd.volume == 70
 
 
+async def test_max_volume_is_stored_and_applied(env):
+    mpd, store, player, client, _, _ = env
+    assert await (await client.get("/api/max-volume")).json() == {"percent": 70}
+    assert (await client.post("/api/max-volume", json={"percent": 50})).status == 200
+    assert store.setting("volume_cap") == "50" and mpd.volume == 50
+    assert (await client.post("/api/max-volume", json={"percent": 90})).status == 200
+    assert mpd.volume == 90, "also up: the wheel is the only volume control"
+    assert await (await client.get("/api/max-volume")).json() == {"percent": 90}
+    for bad in (0, 9, 101, 55.5, "60", True, None):
+        assert (await client.post("/api/max-volume", json={"percent": bad})).status == 400
+    assert store.setting("volume_cap") == "90"
+    store.set_setting("volume_cap", "loud")
+    assert await (await client.get("/api/max-volume")).json() == {"percent": 70}
+
+
 async def test_play_skip_resume(env):
     mpd, store, player, client, _, _ = env
     ws = await client.ws_connect("/api/ws")

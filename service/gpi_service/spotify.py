@@ -26,7 +26,7 @@ import time
 from collections.abc import Callable
 
 from .soloist import Soloist, duration_of, name_of
-from .store import Store, Track
+from .store import Store, Track, volume_cap
 from .telemetry import TELEMETRY
 
 log = logging.getLogger(__name__)
@@ -116,6 +116,8 @@ class SpotifyPlayer:
             "position": min(position, duration) if duration else position,
             "duration": duration,
             "playing": playing,
+            # Asked to play and not heard yet: Spotify is loading it.
+            "starting": self._target is not None,
         }
 
     # Commands
@@ -189,7 +191,6 @@ class SpotifyPlayer:
         (plays, but not the wanted track)."""
         outcome = "started"
         s = self.soloist
-        cap = self.volume_cap()
         self._quiet_until = 0.0
         loaded = s.context_uri == uri and s.item_uri in [t.file for t in tracks]
         steps = track - self._index() if loaded else track
@@ -230,7 +231,7 @@ class SpotifyPlayer:
             return outcome
         finally:
             if quiet:
-                await s.command("set_volume", volume=cap)
+                await s.command("set_volume", volume=self.volume_cap())
 
     async def _until(self, condition: Callable[[], bool], timeout: float) -> bool:
         deadline = time.monotonic() + timeout
@@ -352,7 +353,14 @@ class SpotifyPlayer:
     # Following Soloist
 
     def volume_cap(self) -> int:
-        return int(self.store.setting("volume_cap"))
+        return volume_cap(self.store)
+
+    async def apply_volume_cap(self):
+        """The cap changed. While play() or read_tracks() has the sound
+        muted they set it themselves when done."""
+        s = self.soloist
+        if s.available and s.playback and self._target is None and not self._reading:
+            await s.command("set_volume", volume=self.volume_cap())
 
     def _changed(self):
         s = self.soloist

@@ -85,6 +85,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get paused => 'Pausad';
 
   @override
+  String get startingToPlay => 'Laddar';
+
+  @override
+  String get maxVolume => 'Maxvolym';
+
+  @override
   String get songsUnreadable => 'Låtarna kunde inte läsas';
 
   @override

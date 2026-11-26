@@ -29,6 +29,10 @@ HTTP
                             a press, 0 = never; POST /api/screen-sleep
                             {"seconds": n} sets it (0..MAX_SCREEN_SLEEP_S)
                             and restarts the countdown
+    GET /api/max-volume     {percent}: the loudest both players go (the
+                            volume_cap setting); POST /api/max-volume
+                            {"percent": n} sets it (MIN_MAX_VOLUME..100),
+                            also for what plays now
     GET /api/parent-pin     {set, wait}: whether a parent PIN is set, and
                             seconds until the next try is allowed (0: now)
     POST /api/parent-pin/check {"pin": "1234"} -> {ok, wait}; 400: not
@@ -87,7 +91,9 @@ HTTP
                             without a file is skipped (see speech.py)
 WebSocket /api/ws (JSON messages)
     service -> UI  {"type": "state", itemId, trackIndex, trackCount,
-                    trackTitle, position, duration, playing}   on change
+                    trackTitle, position, duration, playing}   on change;
+                    a Spotify item adds "starting": asked to play and
+                    not heard yet (playing is then already true)
                    {"type": "button", "action": "left"|"right"|"up"|"down"|
                     "a"|"b"|"x"|"y"|"select"|"start"|"home", "pressed": bool}
                    {"type": "library"}   the library changed: GET it again
@@ -129,7 +135,7 @@ from .screen import Screen
 from .speech import Speech, valid_clip, valid_language
 from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from .library import item_cover_url, series_list
-from .store import DEFAULTS, LANGUAGES, Store, current_language
+from .store import DEFAULTS, LANGUAGES, Store, current_language, volume_cap
 from .telemetry import TELEMETRY, trace_requests
 from .upload import Uploads, info
 from .wifi import HOTSPOT_IP, Wifi
@@ -203,6 +209,8 @@ def make_app(
     app.router.add_post("/api/language", _set_language)
     app.router.add_get("/api/screen-sleep", _screen_sleep)
     app.router.add_post("/api/screen-sleep", _set_screen_sleep)
+    app.router.add_get("/api/max-volume", _max_volume)
+    app.router.add_post("/api/max-volume", _set_max_volume)
     app.router.add_get("/api/parent-pin", _parent_pin)
     app.router.add_post("/api/parent-pin", _set_parent_pin)
     app.router.add_post("/api/parent-pin/check", _check_parent_pin)
@@ -408,6 +416,23 @@ async def _set_screen_sleep(request: web.Request) -> web.Response:
     if SCREEN in request.app:
         request.app[SCREEN].set_sleep_after(seconds)
     return web.json_response({"seconds": seconds})
+
+
+MIN_MAX_VOLUME = 10  # lower can't be heard
+
+
+async def _max_volume(request: web.Request) -> web.Response:
+    return web.json_response({"percent": volume_cap(request.app[STORE])})
+
+
+async def _set_max_volume(request: web.Request) -> web.Response:
+    body = await request.json()
+    percent = body.get("percent") if isinstance(body, dict) else None
+    if isinstance(percent, bool) or not isinstance(percent, int) or not MIN_MAX_VOLUME <= percent <= 100:
+        raise web.HTTPBadRequest(text=f"percent must be a whole number from {MIN_MAX_VOLUME} to 100")
+    request.app[STORE].set_setting("volume_cap", str(percent))
+    await request.app[PLAYER].apply_volume_cap()
+    return web.json_response({"percent": percent})
 
 
 async def _parent_pin(request: web.Request) -> web.Response:

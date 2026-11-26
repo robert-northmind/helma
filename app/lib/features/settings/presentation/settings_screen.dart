@@ -186,6 +186,7 @@ extension on SettingsTopic {
     SettingsTopic.learning => l10n.learn,
     SettingsTopic.wifi => l10n.wifi,
     SettingsTopic.bluetooth => l10n.bluetooth,
+    SettingsTopic.maxVolume => l10n.maxVolume,
     SettingsTopic.softwareUpdate => l10n.softwareUpdate,
     SettingsTopic.changePin => l10n.changePin,
   };

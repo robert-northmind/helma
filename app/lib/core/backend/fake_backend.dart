@@ -30,13 +30,19 @@ class FakeBackend implements PlayerBackend {
   FakeBackend({
     this.latency = const Duration(milliseconds: 30),
     this.settingsFile,
+    this.spotifyStart = Duration.zero,
   }) {
     _readSettings();
   }
 
   final Duration latency;
 
-  /// JSON `{"theme": id, "language": code, "screenSleep": seconds}`; null:
+  /// How long a Spotify item takes to start ([PlayerState.starting]
+  /// meanwhile); zero: it plays at once.
+  final Duration spotifyStart;
+
+  /// JSON `{"theme": id, "language": code, "screenSleep": seconds,
+  /// "maxVolume": percent}`; null:
   /// in memory only.
   final File? settingsFile;
 
@@ -48,6 +54,7 @@ class FakeBackend implements PlayerBackend {
       themeName = j['theme'] as String?;
       languageCode = j['language'] as String?;
       screenSleepSeconds = j['screenSleep'] as int?;
+      maxVolumePercent = j['maxVolume'] as int?;
       learnJson = j['learn'] as String?;
     } on Object catch (e) {
       debugPrint('fake settings: $e');
@@ -64,6 +71,7 @@ class FakeBackend implements PlayerBackend {
           'theme': themeName,
           'language': languageCode,
           'screenSleep': screenSleepSeconds,
+          'maxVolume': maxVolumePercent,
           if (learnJson != null) 'learn': learnJson,
         }),
       );
@@ -491,6 +499,23 @@ class FakeBackend implements PlayerBackend {
   Future<void> setScreenSleep(int seconds) async {
     await Future<void>.delayed(latency);
     screenSleepSeconds = seconds;
+    await _writeSettings();
+  }
+
+  /// The stored max volume in percent; null: none stored yet. Only stored:
+  /// the fake plays no sound.
+  int? maxVolumePercent;
+
+  @override
+  Future<int?> maxVolume() async {
+    await Future<void>.delayed(latency);
+    return maxVolumePercent;
+  }
+
+  @override
+  Future<void> setMaxVolume(int percent) async {
+    await Future<void>.delayed(latency);
+    maxVolumePercent = percent;
     await _writeSettings();
   }
 
@@ -983,22 +1008,40 @@ class FakeBackend implements PlayerBackend {
     }
     if (track != null) {
       if (s.itemId != itemId) _saveResume();
-      _load(itemId, track, Duration.zero, playing: true);
+      _start(itemId, track, Duration.zero);
       return;
     }
     if (s.itemId == itemId) {
-      if (!s.playing) _emit(playing: true);
+      if (!s.playing && !s.starting) _emit(playing: true);
       return;
     }
     _saveResume();
     final r = _resume[itemId] ?? _Resume();
-    _load(itemId, r.track, r.position, playing: true);
+    _start(itemId, r.track, r.position);
+  }
+
+  /// Plays [itemId]; a Spotify item first loads for [spotifyStart].
+  void _start(String itemId, int track, Duration pos) {
+    final spotify =
+        _all.firstWhere((i) => i.item.id == itemId).item.source ==
+        ItemSource.spotify;
+    if (!spotify || spotifyStart == Duration.zero) {
+      _load(itemId, track, pos, playing: true);
+      return;
+    }
+    _load(itemId, track, pos, playing: false, starting: true);
+    final loading = _state.value;
+    Timer(spotifyStart, () {
+      if (!_disposed && identical(_state.value, loading)) {
+        _emit(playing: true);
+      }
+    });
   }
 
   @override
   Future<void> togglePause() async {
     await Future<void>.delayed(latency);
-    if (!_loaded) return;
+    if (!_loaded || _state.value.starting) return;
     _emit(playing: !_state.value.playing);
   }
 
@@ -1060,7 +1103,13 @@ class FakeBackend implements PlayerBackend {
   String trackTitle(String itemId, int track, String title) => title;
 
   /// [itemId] null: the phone's cast.
-  void _load(String? itemId, int track, Duration pos, {required bool playing}) {
+  void _load(
+    String? itemId,
+    int track,
+    Duration pos, {
+    required bool playing,
+    bool starting = false,
+  }) {
     final hadCast = _cast != null;
     if (itemId != null) _cast = null; // an item takes over from the phone
     final item = itemId == null
@@ -1078,6 +1127,7 @@ class FakeBackend implements PlayerBackend {
       position: pos,
       duration: duration,
       playing: playing,
+      starting: starting,
       receivedAt: DateTime.now(),
     );
     _saveResume();

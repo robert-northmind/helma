@@ -250,6 +250,18 @@ abstract class AppLocalizations {
   /// **'Paused'**
   String get paused;
 
+  /// Header between pressing play and hearing a Spotify item; moving dots follow it
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get startingToPlay;
+
+  /// Parent mode row: the loudest the device plays, in percent
+  ///
+  /// In en, this message translates to:
+  /// **'Max volume'**
+  String get maxVolume;
+
   /// An album's song list failed
   ///
   /// In en, this message translates to:

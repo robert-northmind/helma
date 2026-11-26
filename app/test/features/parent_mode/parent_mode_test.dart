@@ -125,13 +125,40 @@ void main() {
     expect(find.text('Enter the parent PIN'), findsOneWidget);
   });
 
+  testWidgets('max volume: left/right step it, and it is saved', (
+    tester,
+  ) async {
+    final backend = FakeBackend()
+      ..parentPinValue = '1234'
+      ..maxVolumePercent = 90;
+    final container = await _start(tester, backend);
+    container.read(appRouterProvider).go(Routes.parentMode);
+    await tester.pumpAndSettle();
+    await _enter(tester, '1234');
+    for (var i = 0; i < 4; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+    }
+    expect(find.text('Max volume'), findsOneWidget);
+    expect(find.textContaining('90 %'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.arrowRight); // stops at 100 %
+    expect(find.textContaining('100 %'), findsOneWidget);
+    expect(backend.maxVolumePercent, 100);
+    for (var i = 0; i < 4; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowLeft);
+    }
+    expect(find.textContaining('60 %'), findsOneWidget);
+    expect(backend.maxVolumePercent, 60);
+    expect(_path(container), Routes.parentMode);
+  });
+
   testWidgets('change PIN', (tester) async {
     final backend = FakeBackend()..parentPinValue = '1234';
     final container = await _start(tester, backend);
     container.read(appRouterProvider).go(Routes.parentMode);
     await tester.pumpAndSettle();
     await _enter(tester, '1234');
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 6; i++) {
       await _press(tester, LogicalKeyboardKey.arrowDown);
     }
     await _press(tester, LogicalKeyboardKey.enter); // Change PIN

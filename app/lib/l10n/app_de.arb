@@ -25,6 +25,8 @@
   "startFromBeginning": "Von vorne anfangen",
   "nowPlaying": "Läuft gerade",
   "paused": "Pausiert",
+  "startingToPlay": "Lädt",
+  "maxVolume": "Max. Lautstärke",
   "songsUnreadable": "Die Lieder konnten nicht geladen werden",
   "somethingWentWrong": "Etwas ist schiefgelaufen. Versuch es gleich noch mal.",
   "connectWifi": "Verbinde den GPi mit dem WLAN, um die Mediathek zu verwalten",

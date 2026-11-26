@@ -243,6 +243,7 @@ class PlayerState extends Equatable {
     this.position = Duration.zero,
     this.duration = Duration.zero,
     this.playing = false,
+    this.starting = false,
     required this.receivedAt,
   });
 
@@ -256,6 +257,10 @@ class PlayerState extends Equatable {
   final Duration position;
   final Duration duration;
   final bool playing;
+
+  /// Asked to play and not heard yet: Spotify is loading the item. Never
+  /// together with [playing].
+  final bool starting;
   final DateTime receivedAt;
 
   @override
@@ -267,6 +272,7 @@ class PlayerState extends Equatable {
     position,
     duration,
     playing,
+    starting,
     receivedAt,
   ];
 

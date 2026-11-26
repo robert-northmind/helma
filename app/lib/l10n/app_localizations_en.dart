@@ -85,6 +85,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paused => 'Paused';
 
   @override
+  String get startingToPlay => 'Loading';
+
+  @override
+  String get maxVolume => 'Max volume';
+
+  @override
   String get songsUnreadable => 'The songs could not be read';
 
   @override

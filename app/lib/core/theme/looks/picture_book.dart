@@ -11,6 +11,7 @@ import '../../widgets/fit_text.dart';
 import '../../widgets/scrolling_text.dart';
 import '../../widgets/spotify_mark.dart';
 import '../art/common.dart';
+import '../art/loading_dots.dart';
 import '../art/shapes.dart';
 import '../helma_style.dart';
 import '../look.dart';
@@ -330,7 +331,7 @@ class PictureBookStyle extends HelmaStyle {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  _Blob(playing: v.playing),
+                  _Blob(playing: v.playing, loading: v.loading),
                   if (v.hint case final hint?) ...[
                     const Spacer(),
                     ButtonHint(button: hint.button, label: hint.label),
@@ -599,8 +600,8 @@ class _HomeTile extends StatelessWidget {
 
 /// The play/pause button: a hand-cut red blob.
 class _Blob extends StatelessWidget {
-  const _Blob({required this.playing});
-  final bool playing;
+  const _Blob({required this.playing, this.loading = false});
+  final bool playing, loading;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -616,11 +617,14 @@ class _Blob extends StatelessWidget {
       ),
       boxShadow: [BoxShadow(color: PictureBookStyle.ink, offset: Offset(5, 6))],
     ),
-    child: Icon(
-      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-      size: 52,
-      color: PictureBookStyle.paper,
-    ),
+    alignment: Alignment.center,
+    child: loading
+        ? const LoadingDots(color: PictureBookStyle.paper, size: 13)
+        : Icon(
+            playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            size: 52,
+            color: PictureBookStyle.paper,
+          ),
   );
 }
 

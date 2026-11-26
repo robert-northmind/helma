@@ -18,7 +18,7 @@ import logging
 import time
 from collections.abc import Callable
 
-from .store import Store
+from .store import Store, volume_cap
 from .telemetry import TELEMETRY
 
 log = logging.getLogger(__name__)
@@ -54,10 +54,11 @@ class Player:
         self.ready.set()
 
     async def apply_volume_cap(self):
-        cap = int(self.store.setting("volume_cap"))
+        """MPD's volume stays at the cap: the case's wheel turns down from
+        there, and nothing else changes it."""
+        cap = volume_cap(self.store)
         status = await self.mpd.status()
-        volume = int(status.get("volume", -1))
-        if volume < 0 or volume > cap:
+        if int(status.get("volume", -1)) != cap:
             await self.mpd.setvol(cap)
 
     async def watch(self):

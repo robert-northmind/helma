@@ -13,6 +13,7 @@ import '../../widgets/fit_text.dart';
 import '../../widgets/scrolling_text.dart';
 import '../../widgets/spotify_mark.dart';
 import '../art/common.dart';
+import '../art/loading_dots.dart';
 import '../art/pulse.dart';
 import '../art/shapes.dart';
 import '../helma_style.dart';
@@ -372,7 +373,9 @@ class CassetteStyle extends HelmaStyle {
             _Key(
               icon: v.playing ? _KeyIcon.pause : _KeyIcon.play,
               wide: true,
-              down: v.playing,
+              // Loading: already pressed in, dots until it plays.
+              down: v.playing || v.loading,
+              loading: v.loading,
               // A cover's page: A plays it.
               lit: v.preview,
             ),
@@ -1076,8 +1079,12 @@ class _Key extends StatelessWidget {
     this.wide = false,
     this.down = false,
     this.lit = false,
+    this.loading = false,
   });
   final _KeyIcon icon;
+
+  /// [LoadingDots] instead of the icon.
+  final bool loading;
 
   /// [down]: pressed in; [lit]: orange but up, the key A presses.
   final bool wide, down, lit;
@@ -1100,16 +1107,19 @@ class _Key extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(
-          switch (icon) {
-            _KeyIcon.back => Icons.fast_rewind_rounded,
-            _KeyIcon.play => Icons.play_arrow_rounded,
-            _KeyIcon.pause => Icons.pause_rounded,
-            _KeyIcon.forward => Icons.fast_forward_rounded,
-          },
-          size: 38,
-          color: fg,
-        ),
+        alignment: Alignment.center,
+        child: loading
+            ? LoadingDots(color: fg, size: 11)
+            : Icon(
+                switch (icon) {
+                  _KeyIcon.back => Icons.fast_rewind_rounded,
+                  _KeyIcon.play => Icons.play_arrow_rounded,
+                  _KeyIcon.pause => Icons.pause_rounded,
+                  _KeyIcon.forward => Icons.fast_forward_rounded,
+                },
+                size: 38,
+                color: fg,
+              ),
       ),
     );
   }

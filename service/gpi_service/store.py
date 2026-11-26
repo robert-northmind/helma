@@ -59,6 +59,14 @@ LANGUAGES = ("en", "sv", "de")  # English, Swedish, German
 SOURCES = ("local", "spotify")  # local: files played by MPD; spotify: see spotify.py
 
 
+def volume_cap(store: "Store") -> int:
+    """The loudest the players go, 0 to 100; the default when unreadable."""
+    try:
+        return min(100, max(0, int(float(store.setting("volume_cap")))))
+    except (ValueError, OverflowError):
+        return int(DEFAULTS["volume_cap"])
+
+
 def current_language(store: "Store") -> str:
     """The language setting, English when unknown."""
     language = store.setting("language")

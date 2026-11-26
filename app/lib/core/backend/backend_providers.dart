@@ -29,7 +29,10 @@ final playerBackendProvider = Provider<PlayerBackend>((ref) {
       ? ServiceBackend(
           base: _serviceUrl.isEmpty ? null : Uri.parse(_serviceUrl),
         )
-      : FakeBackend(settingsFile: _fakeSettingsFile());
+      : FakeBackend(
+          settingsFile: _fakeSettingsFile(),
+          spotifyStart: const Duration(milliseconds: 1500),
+        );
   if (backend is FakeBackend && _fakeCast) backend.castFromPhone();
   ref.onDispose(backend.dispose);
   return backend;
