@@ -35,16 +35,16 @@ class Cover extends ConsumerWidget {
   final double size;
 
   /// A Spotify item carries Spotify's mark in its bottom right corner
-  /// ([HelmaStyle.sourceMark]) and is dimmed while the device has no
-  /// Wi-Fi, when it can't start.
+  /// ([HelmaStyle.sourceMark]). While the device has no Wi-Fi it can't
+  /// start: its cover is grey and dimmed under a "no Wi-Fi" badge.
   final ItemSource source;
 
   /// 0–1: blends the cover towards the background without an offscreen
   /// layer (unlike [Opacity]).
   final double dim;
 
-  /// How much a Spotify cover is dimmed without Wi-Fi.
-  static const offlineDim = 0.6;
+  /// How much a Spotify cover is dimmed without Wi-Fi, on top of grey.
+  static const offlineDim = 0.35;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -59,7 +59,7 @@ class Cover extends ConsumerWidget {
     final url = coverUrl;
     final placeholder = style.coverPlaceholder(Color(color), kind, size);
     final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
-    final picture = url == null
+    final picture0 = url == null
         ? placeholder
         : Image.network(
             url,
@@ -69,6 +69,17 @@ class Cover extends ConsumerWidget {
             gaplessPlayback: true,
             errorBuilder: (_, _, _) => placeholder,
           );
+    final picture = offline
+        ? ColorFiltered(
+            colorFilter: const ColorFilter.matrix(<double>[
+              0.2126, 0.7152, 0.0722, 0, 0, //
+              0.2126, 0.7152, 0.0722, 0, 0,
+              0.2126, 0.7152, 0.0722, 0, 0,
+              0, 0, 0, 1, 0,
+            ]),
+            child: picture0,
+          )
+        : picture0;
     // A fifth of the cover; more of a small one, so the arcs still read.
     final mark = math.max(size * 0.19, math.min(22.0, size * 0.34));
     final box = Container(
@@ -94,9 +105,29 @@ class Cover extends ConsumerWidget {
             )
           : picture,
     );
-    // Square looks need no clip.
-    return style.coverRadius == 0
+    final clipped = style.coverRadius == 0
         ? box
         : ClipRRect(borderRadius: radius, child: box);
+    if (!offline) return clipped;
+    // Over the dimming; square in the looks with square covers.
+    final badge = size * 0.44;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        clipped,
+        Container(
+          width: badge,
+          height: badge,
+          decoration: BoxDecoration(
+            color: style.statusBackground,
+            shape: style.coverRadius == 0
+                ? BoxShape.rectangle
+                : BoxShape.circle,
+            border: Border.all(color: style.accent, width: badge * 0.06),
+          ),
+          child: Icon(Icons.wifi_off, size: badge * 0.6, color: style.text),
+        ),
+      ],
+    );
   }
 }
