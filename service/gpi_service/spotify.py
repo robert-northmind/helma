@@ -27,6 +27,7 @@ from collections.abc import Callable
 
 from .soloist import Soloist, duration_of, name_of
 from .store import Store, Track
+from .telemetry import TELEMETRY
 
 log = logging.getLogger(__name__)
 
@@ -124,9 +125,11 @@ class SpotifyPlayer:
         self.item_id = item_id
         self._cued = self.store.resume(item_id)
 
-    async def play(self, item_id: str, track: int | None = None):
+    async def play(self, item_id: str, track: int | None = None) -> str | None:
         """Plays [item_id] from its resume point, or from the start of
-        [track]. Already playing it: only resumes, or jumps to [track]."""
+        [track]. Already playing it: only resumes, or jumps to [track].
+        Returns why it didn't start ("unavailable": no Soloist or no Spotify
+        session; "not_loaded": Spotify didn't load it in time), else None."""
         item = self.store.item(item_id)
         tracks = self.store.tracks(item_id)
         if item is None or not item.uri or not tracks:
@@ -139,7 +142,7 @@ class SpotifyPlayer:
         if not s.available:
             log.warning("play: Spotify isn't available (connected %s, logged in %s)", s.connected, s.logged_in)
             self.on_change()
-            return
+            return "unavailable"
         async with self._lock:
             same = item_id == self.item_id and self._cued is None and self._loaded()
             if same and track is None:
@@ -160,14 +163,31 @@ class SpotifyPlayer:
             self._target = (track, position)
             self._run_saver(False)
             self.on_change()
+            started = time.monotonic()
+            outcome = "error"
             try:
-                await self._start(item.uri, tracks, track, position)
+                with TELEMETRY.span("spotify.start", {"gpi.item": item_id, "gpi.track": track}) as span:
+                    outcome = await self._start(item.uri, tracks, track, position)
+                    if span is not None:
+                        span.set_attribute("gpi.spotify.outcome", outcome)
+                    if outcome != "started":
+                        TELEMETRY.fail(span, outcome)
             finally:
                 self._target = None
                 self._was = None
+                TELEMETRY.record(
+                    "gpi.spotify.start.duration",
+                    time.monotonic() - started,
+                    {"outcome": outcome},
+                    description="Starting a Spotify item, from the command until it plays",
+                )
         self._changed()
+        return "not_loaded" if outcome == "not_loaded" else None
 
-    async def _start(self, uri: str, tracks: list[Track], track: int, position: float):
+    async def _start(self, uri: str, tracks: list[Track], track: int, position: float) -> str:
+        """Returns "started", "not_loaded" (nothing plays) or "track_missing"
+        (plays, but not the wanted track)."""
+        outcome = "started"
         s = self.soloist
         cap = self.volume_cap()
         self._quiet_until = 0.0
@@ -186,7 +206,7 @@ class SpotifyPlayer:
                 await s.command("play", uri=uri)
                 if not await self._until(lambda: s.context_uri == uri and s.item_uri is not None, LOAD_TIMEOUT):
                     log.warning("play: Spotify didn't load %s", uri)
-                    return
+                    return "not_loaded"
                 steps = track - self._index()
             at = track - steps
             while at != track:
@@ -198,6 +218,7 @@ class SpotifyPlayer:
                 expected = tracks[at + step].file
                 if not await self._until(lambda: s.item_uri == expected, SKIP_TIMEOUT):
                     log.warning("play: track %d of %s didn't come up", at + step, uri)
+                    outcome = "track_missing"
                     break
                 at += step
             if position > 1 or loaded:
@@ -206,6 +227,7 @@ class SpotifyPlayer:
                 await s.command("play")
             # Until Soloist shows it: the UI shouldn't see the moment before.
             await self._until(lambda: s.status in PLAYING and abs(s.position() - position) < SEEK_SLACK, SHOW_TIMEOUT)
+            return outcome
         finally:
             if quiet:
                 await s.command("set_volume", volume=cap)
@@ -249,10 +271,16 @@ class SpotifyPlayer:
                 await s.command("set_volume", volume=self.volume_cap())
                 self._reading = False
 
-    async def toggle(self):
+    @property
+    def needs_start(self) -> bool:
+        """Play/pause would have to load the item from Spotify first."""
+        return self.item_id is not None and (self._cued is not None or not self._loaded())
+
+    async def toggle(self) -> str | None:
+        """Returns why a cued item didn't start, like play()."""
         s = self.soloist
-        if self.item_id is not None and (self._cued is not None or not self._loaded()):
-            await self.play(self.item_id)
+        if self.needs_start:
+            return await self.play(self.item_id)
         elif s.status in PLAYING:
             await s.command("pause")
         else:

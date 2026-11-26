@@ -522,4 +522,10 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get learnTipTogether =>
       'Att sitta bredvid när barnet spelar hjälper mer än något i spelen.';
+
+  @override
+  String get spotifyNeedsWifi => 'Spotify behöver Wi-Fi.';
+
+  @override
+  String get spotifyCantPlay => 'Spotify kan inte spela just nu.';
 }

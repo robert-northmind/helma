@@ -36,6 +36,7 @@ Measured on 2026-11-25 with Soloist 1.4.0.15, run by hand from the data partitio
 | Memory | Soloist about 54 MB (three processes), PulseAudio about 9 MB; about 185 MB still available while it played |
 | Sharing the sound card with MPD | PulseAudio opens the card only while Spotify plays and closes it 2 s after; MPD keeps opening it itself |
 | Continue at a saved track and time | No command for it. Start muted, skip track by track, seek, unmute: about 1 s for track 4 of an album. When Soloist still has the album loaded, a plain resume |
+| Without Wi-Fi (off for 70 s) | The track that plays goes on to its end. Soloist reports nothing and accepts `play`, which then does nothing |
 | Reading an album's tracks | Only by playing it: the queue lists the tracks (at most about 80, by Spotify's description) |
 
 Soloist's volume follows PulseAudio's scale, which is steep: 40 is −24 dB and 6 is about −73 dB, which can't be heard.
@@ -46,6 +47,7 @@ Soloist's volume follows PulseAudio's scale, which is steep: 40 is −24 dB and 
 - **Soloist:** `gpi-soloist.service`. The device downloads the build itself to the data partition ([system/soloist/fetch](../../system/soloist/fetch)), replaces it every 30 days (a build stops working after 90), and starts it only once an API key is stored. Its WebSocket API listens on loopback.
 - **Service:** [soloist.py](../../service/gpi_service/soloist.py) talks to it, [spotify.py](../../service/gpi_service/spotify.py) plays Spotify items with the same rules as local ones (never autoplay, resume points, volume cap), and [players.py](../../service/gpi_service/players.py) makes sure only one of MPD and Soloist plays.
 - **Items:** a saved album, playlist or audiobook is a library folder whose `item.json` names the Spotify URI and lists the tracks ([library.py](../../service/gpi_service/library.py)). It sits on the shelves and in series like a local item, with a Spotify mark on its cover.
+- **Without Wi-Fi:** Spotify covers are dimmed, and starting one shows "Spotify needs Wi-Fi" without trying. If Spotify doesn't load an item within 10 s the GPi says "Spotify can't play right now".
 - **Adding** ([spotify_shelf.py](../../service/gpi_service/spotify_shelf.py)): cast from the Spotify app to the GPi and save what plays (from the GPi's now-playing screen or the Manage library page), or paste a Spotify link on the Manage library page.
 - **Setup by a parent**, on the Manage library page: paste the API key, then pick GPi in the Spotify app once ([soloist_setup.py](../../service/gpi_service/soloist_setup.py)).
 
@@ -54,7 +56,7 @@ Soloist's volume follows PulseAudio's scale, which is steep: 40 is −24 dB and 
 - **Audiobooks:** whether `play` takes an audiobook's link (a "show" URI) is untested.
 - **Bluetooth headphones:** Spotify plays to the speaker only. It has to follow the speaker/headphones switch and the headphone volume cap of the Bluetooth work.
 - **More than about 80 tracks:** later tracks play, but the GPi doesn't know their names or number.
-- **Offline:** a Spotify item doesn't start and the GPi doesn't say why yet.
+- **Seeking:** Spotify refused the seek when continuing 10 s into a one-minute intro track ("seek_to_restricted"); it started from the track's beginning instead.
 - **Pairing:** how long a stored session lasts is not documented.
 
 ### Limits that don't depend on the device

@@ -43,6 +43,8 @@ async def serve(args):
     soloist = Soloist(args.soloist) if args.soloist else None
     player = Players(None, store, send, soloist)
     status = Status(send)
+    player.online = lambda: status.wifi == "connected"
+    player.on_play_failed = lambda item_id, reason: send({"type": "playFailed", "itemId": item_id, "reason": reason})
 
     def screen_send(message: dict):
         send(message)

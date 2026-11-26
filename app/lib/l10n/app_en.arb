@@ -707,5 +707,13 @@
   "learnTipTogether": "Sitting with your child while they play helps more than anything in the games.",
   "@learnTipTogether": {
     "description": "Parent mode, Learn: a tip for parents"
+  },
+  "spotifyNeedsWifi": "Spotify needs Wi-Fi.",
+  "@spotifyNeedsWifi": {
+    "description": "Notice over any screen: a Spotify item was started without Wi-Fi"
+  },
+  "spotifyCantPlay": "Spotify can't play right now.",
+  "@spotifyCantPlay": {
+    "description": "Notice over any screen: Spotify did not start an item"
   }
 }

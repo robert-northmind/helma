@@ -1,14 +1,16 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../backend/backend_providers.dart';
 import '../backend/models.dart';
 import '../theme/app_theme.dart';
 
 /// Square cover. Real covers are decoded at display size ([cacheWidth]) so a
 /// large source file can't blow up memory; the service should still send
 /// pre-sized images.
-class Cover extends StatelessWidget {
+class Cover extends ConsumerWidget {
   const Cover({
     super.key,
     required this.coverUrl,
@@ -33,16 +35,26 @@ class Cover extends StatelessWidget {
   final double size;
 
   /// A Spotify item carries Spotify's mark in its bottom right corner
-  /// ([HelmaStyle.sourceMark]).
+  /// ([HelmaStyle.sourceMark]) and is dimmed while the device has no
+  /// Wi-Fi, when it can't start.
   final ItemSource source;
 
   /// 0–1: blends the cover towards the background without an offscreen
   /// layer (unlike [Opacity]).
   final double dim;
 
+  /// How much a Spotify cover is dimmed without Wi-Fi.
+  static const offlineDim = 0.6;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final style = HelmaStyle.of(context);
+    final offline =
+        source == ItemSource.spotify &&
+        ref.watch(
+          deviceStatusProvider.select((s) => s.wifi != WifiState.connected),
+        );
+    final dim = offline ? math.max(this.dim, offlineDim) : this.dim;
     final radius = BorderRadius.circular(size * style.coverRadius);
     final url = coverUrl;
     final placeholder = style.coverPlaceholder(Color(color), kind, size);

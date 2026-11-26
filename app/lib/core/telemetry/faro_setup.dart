@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:faro/faro.dart';
 import 'package:flutter/widgets.dart';
 
+import '../backend/models.dart';
+
 /// Faro collector URL for the UI, from the environment (the UI's unit reads
 /// `/var/lib/gpi/otel.env`). Unset or empty: no telemetry.
 String? get faroCollectorUrl {
@@ -30,6 +32,15 @@ String? commandTraceparent(String type) {
   // The command is fire-and-forget: the service's span holds the work.
   span.end();
   return span.traceparent;
+}
+
+/// A Spotify item didn't start and the UI said so.
+void pushPlayFailure(PlayFailure failure) {
+  if (!_on) return;
+  Faro().pushEvent(
+    'spotify_play_failed',
+    attributes: {'reason': failure.reason.name, 'item': failure.itemId},
+  );
 }
 
 /// Offline telemetry is cached on disk (`~/rum_log.json`, on the data

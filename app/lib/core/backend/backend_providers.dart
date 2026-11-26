@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../telemetry/faro_setup.dart';
 import 'fake_backend.dart';
 import 'models.dart';
 import 'player_backend.dart';
@@ -104,6 +106,33 @@ final libraryProvider = FutureProvider<Library>((ref) {
   ref.onDispose(changes.cancel);
   return backend.library();
 });
+
+/// The last Spotify item that didn't start, for [PlayNotice]; null: none
+/// to show.
+final playFailureProvider = NotifierProvider<PlayFailureNotifier, PlayFailure?>(
+  PlayFailureNotifier.new,
+);
+
+class PlayFailureNotifier extends Notifier<PlayFailure?> {
+  /// How long the notice stays.
+  static const shownFor = Duration(seconds: 4);
+  Timer? _timer;
+
+  @override
+  PlayFailure? build() {
+    final failures = ref.watch(playerBackendProvider).playFailures.listen((f) {
+      state = f;
+      pushPlayFailure(f);
+      _timer?.cancel();
+      _timer = Timer(shownFor, () => state = null);
+    });
+    ref.onDispose(() {
+      failures.cancel();
+      _timer?.cancel();
+    });
+    return null;
+  }
+}
 
 /// Spotify on the device: whether it can play and what it has loaded.
 /// Read again whenever the service says it changed. A backend that can't

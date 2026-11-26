@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from gpi_service import library
+from gpi_service import library, spotify
 from gpi_service.players import Players
 from gpi_service.store import Store
 
@@ -266,6 +266,48 @@ async def test_spotify_unavailable(env):
     soloist.drop()
     await players.play("fox")
     assert players.state()["itemId"] == "Songs" and mpd.state == "play", "the local item keeps playing"
+
+
+async def test_spotify_unavailable_is_reported(env):
+    players, soloist, mpd, store, sent, lib = env
+    failed = []
+    players.on_play_failed = lambda item_id, reason: failed.append((item_id, reason))
+    soloist.drop()
+    await players.play("fox")
+    assert failed == [("fox", "unavailable")]
+
+
+async def test_offline_spotify_item_is_not_tried(env):
+    players, soloist, mpd, store, sent, lib = env
+    failed = []
+    players.on_play_failed = lambda item_id, reason: failed.append((item_id, reason))
+    players.online = lambda: False
+    await players.play("Songs")
+    await players.play("fox")
+    assert failed == [("fox", "offline")]
+    assert soloist.sent == [], "Soloist wouldn't notice for a while"
+    assert players.state()["itemId"] == "Songs" and mpd.state == "play", "the local item keeps playing"
+
+    # A Spotify item already playing plays on from what Soloist has; one
+    # that is only cued isn't started.
+    players.online = lambda: True
+    await players.play("fox")
+    await players.toggle()  # pause
+    players.online = lambda: False
+    await players.toggle()
+    assert soloist.status == "playing", "loaded: a plain resume works offline"
+    assert failed == [("fox", "offline")]
+
+
+async def test_spotify_not_loading_is_reported(env, monkeypatch):
+    players, soloist, mpd, store, sent, lib = env
+    monkeypatch.setattr(spotify, "LOAD_TIMEOUT", 0.2)
+    failed = []
+    players.on_play_failed = lambda item_id, reason: failed.append((item_id, reason))
+    monkeypatch.delitem(soloist.contexts, MIX)  # Spotify accepts the command and nothing happens
+    await players.play("mix")
+    assert failed == [("mix", "not_loaded")]
+    assert not players.state()["playing"]
 
 
 async def test_connection_lost_while_playing(env):

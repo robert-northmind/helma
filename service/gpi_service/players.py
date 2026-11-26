@@ -16,6 +16,7 @@ from .player import Player
 from .soloist import Soloist
 from .spotify import SpotifyPlayer
 from .store import Store
+from .telemetry import TELEMETRY
 
 log = logging.getLogger(__name__)
 
@@ -28,6 +29,10 @@ class Players:
         self.local = Player(mpd, store, self._local_state)
         self.spotify = SpotifyPlayer(soloist, store, self._spotify_changed) if soloist else None
         self.on_spotify_change: Callable[[], None] = lambda: None  # for spotify_shelf.py
+        # Set by __main__: whether Wi-Fi is connected, and telling the UI
+        # that an item didn't start (item id, reason).
+        self.online: Callable[[], bool] = lambda: True
+        self.on_play_failed: Callable[[str, str], None] = lambda item_id, reason: None
         self._on_spotify = False
         self._sent: tuple[dict, float] | None = None  # last Spotify state sent, monotonic time
         self._switch = asyncio.Lock()
@@ -71,14 +76,21 @@ class Players:
             if self.spotify is None:
                 log.warning("play: %r is a Spotify item and Spotify is off", item_id)
                 return
+            if not self.online():
+                # Soloist doesn't notice being offline: it would try for
+                # LOAD_TIMEOUT. What plays keeps playing.
+                self._failed(item_id, "offline")
+                return
             if not self.spotify.soloist.available:
-                await self.spotify.play(item_id, track)  # says why not
+                self._failed(item_id, await self.spotify.play(item_id, track) or "unavailable")
                 return
             async with self._switch:
                 await self.local.ready.wait()
                 self._on_spotify = True  # first: the local player's goodbye isn't sent on
                 await self.local.release()
-            await self.spotify.play(item_id, track)
+            reason = await self.spotify.play(item_id, track)
+            if reason:
+                self._failed(item_id, reason)
         else:
             async with self._switch:
                 if self.spotify:
@@ -86,12 +98,30 @@ class Players:
                 self._on_spotify = False
             await self.local.play(item_id, track)
 
+    def _failed(self, item_id: str, reason: str):
+        """A Spotify item didn't start: "offline" (no Wi-Fi, not tried),
+        "unavailable" (no Soloist or no Spotify session) or "not_loaded"."""
+        log.warning("play: %r didn't start: %s", item_id, reason)
+        TELEMETRY.count(
+            "gpi.spotify.play.failures",
+            attributes={"reason": reason},
+            unit="{failure}",
+            description="Spotify items that didn't start",
+        )
+        self.on_play_failed(item_id, reason)
+
     @property
     def _current(self):
         return self.spotify if self._on_spotify else self.local
 
     async def toggle(self):
-        await self._current.toggle()
+        sp = self.spotify
+        if self._on_spotify and sp.needs_start and not self.online():
+            self._failed(sp.item_id, "offline")
+            return
+        reason = await self._current.toggle()
+        if reason:
+            self._failed(sp.item_id, reason)
 
     async def pause(self):
         """Stop the sound, whichever player has it (for whoever needs the

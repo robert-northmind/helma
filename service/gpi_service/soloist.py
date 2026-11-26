@@ -40,6 +40,8 @@ from collections.abc import Callable
 
 import aiohttp
 
+from .telemetry import TELEMETRY
+
 log = logging.getLogger(__name__)
 
 RETRY = 5.0  # s between connection attempts while Soloist isn't there
@@ -197,6 +199,7 @@ class Soloist:
                     self._ws, self.connected, self.logged_in, self.playback = None, False, False, {}
                     if was:
                         log.info("soloist: connection lost")
+                        TELEMETRY.count("gpi.spotify.soloist.disconnects", description="Connections to Soloist lost")
                         self.on_change()
                 await asyncio.sleep(RETRY)
 
@@ -225,4 +228,11 @@ class Soloist:
                     self._queues.append(message)
                     self._queue_seen.set()
             case "error":
-                log.warning("soloist: error: %s", message.get("message"))
+                text = str(message.get("message") or "")
+                log.warning("soloist: error: %s", text)
+                TELEMETRY.count(
+                    "gpi.spotify.soloist.errors",
+                    attributes={"error": text[:60]},
+                    unit="{error}",
+                    description="Errors Soloist answered to commands",
+                )

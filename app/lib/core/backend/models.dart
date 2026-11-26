@@ -135,6 +135,18 @@ class Library extends Equatable {
   List<Object?> get props => [items, series];
 }
 
+/// Why a Spotify item didn't start.
+enum PlayFailReason {
+  /// The device has no Wi-Fi; Spotify wasn't asked.
+  offline,
+
+  /// Spotify can't play now (no session, or it didn't load the item).
+  unavailable,
+}
+
+/// A Spotify item that was asked to play and didn't start.
+typedef PlayFailure = ({String itemId, PlayFailReason reason});
+
 /// Spotify on the device (`GET /api/spotify`).
 class SpotifyInfo extends Equatable {
   const SpotifyInfo({

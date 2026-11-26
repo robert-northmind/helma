@@ -223,6 +223,26 @@ class FakeBackend implements PlayerBackend {
   @override
   Stream<void> get spotifyChanges => _spotifyChanges.stream;
 
+  final _playFailures = StreamController<PlayFailure>.broadcast();
+
+  @override
+  Stream<PlayFailure> get playFailures => _playFailures.stream;
+
+  /// Like the service: a Spotify item doesn't start without Wi-Fi or
+  /// without Spotify; what plays keeps playing.
+  bool _spotifyRefuses(String itemId) {
+    final item = _all.where((i) => i.item.id == itemId).firstOrNull?.item;
+    if (item?.source != ItemSource.spotify) return false;
+    final reason = status.value.wifi != WifiState.connected
+        ? PlayFailReason.offline
+        : !spotifyAvailable
+        ? PlayFailReason.unavailable
+        : null;
+    if (reason == null) return false;
+    if (!_disposed) _playFailures.add((itemId: itemId, reason: reason));
+    return true;
+  }
+
   void _spotifyChanged() {
     if (!_disposed && !_spotifyChanges.isClosed) _spotifyChanges.add(null);
   }
@@ -953,6 +973,9 @@ class FakeBackend implements PlayerBackend {
   Future<void> play(String itemId, {int? track}) async {
     await Future<void>.delayed(latency);
     final s = _state.value;
+    if (!(s.itemId == itemId && track == null) && _spotifyRefuses(itemId)) {
+      return;
+    }
     if (track != null) {
       if (s.itemId != itemId) _saveResume();
       _load(itemId, track, Duration.zero, playing: true);
@@ -1098,6 +1121,7 @@ class FakeBackend implements PlayerBackend {
     _wifiChanges.close();
     _libraryChanges.close();
     _spotifyChanges.close();
+    _playFailures.close();
     _trackEnd?.cancel();
     _state.dispose();
     screenOn.dispose();

@@ -951,6 +951,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sitting with your child while they play helps more than anything in the games.'**
   String get learnTipTogether;
+
+  /// Notice over any screen: a Spotify item was started without Wi-Fi
+  ///
+  /// In en, this message translates to:
+  /// **'Spotify needs Wi-Fi.'**
+  String get spotifyNeedsWifi;
+
+  /// Notice over any screen: Spotify did not start an item
+  ///
+  /// In en, this message translates to:
+  /// **'Spotify can\'t play right now.'**
+  String get spotifyCantPlay;
 }
 
 class _AppLocalizationsDelegate

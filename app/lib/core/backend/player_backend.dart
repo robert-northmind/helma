@@ -47,6 +47,9 @@ abstract class PlayerBackend {
   /// Fires when [spotify] changed: ask it again.
   Stream<void> get spotifyChanges;
 
+  /// A Spotify item that was asked to play didn't start.
+  Stream<PlayFailure> get playFailures;
+
   /// Puts what Spotify plays ([SpotifyInfo.playing]) on the [kind]'s shelf,
   /// in [series] if given (an existing one or a new name); returns the new
   /// item's id. Takes a few seconds; playback then continues as that item.

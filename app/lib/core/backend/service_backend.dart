@@ -23,6 +23,7 @@ class ServiceBackend implements PlayerBackend {
   final _libraryChanges = StreamController<void>.broadcast();
   final _wifiChanges = StreamController<void>.broadcast();
   final _spotifyChanges = StreamController<void>.broadcast();
+  final _playFailures = StreamController<PlayFailure>.broadcast();
   final _screenOn = ValueNotifier(true);
   final _status = ValueNotifier(const DeviceStatus.unknown());
   final _http = HttpClient()..connectionTimeout = const Duration(seconds: 2);
@@ -85,6 +86,13 @@ class ServiceBackend implements PlayerBackend {
         _wifiChanges.add(null);
       case 'spotify':
         _spotifyChanges.add(null);
+      case 'playFailed':
+        _playFailures.add((
+          itemId: msg['itemId']! as String,
+          reason: msg['reason'] == 'offline'
+              ? PlayFailReason.offline
+              : PlayFailReason.unavailable,
+        ));
       case 'screen':
         _screenOn.value = msg['on']! as bool;
       case 'status':
@@ -183,6 +191,9 @@ class ServiceBackend implements PlayerBackend {
 
   @override
   Stream<void> get spotifyChanges => _spotifyChanges.stream;
+
+  @override
+  Stream<PlayFailure> get playFailures => _playFailures.stream;
 
   @override
   Future<SpotifyInfo> spotify() async {
@@ -582,6 +593,7 @@ class ServiceBackend implements PlayerBackend {
     _libraryChanges.close();
     _wifiChanges.close();
     _spotifyChanges.close();
+    _playFailures.close();
     _state.dispose();
     _screenOn.dispose();
     _status.dispose();

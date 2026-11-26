@@ -76,7 +76,7 @@ Off unless configured. Settings live in `/var/lib/gpi/otel.env` on the data part
 
 | Part | Sends | How |
 |---|---|---|
-| Device service | a span per HTTP request (route template, no query or body) and per UI command, library scans; metrics `gpi.library.*`, `gpi.upload.bytes`, `gpi.playback.errors`; its log records (INFO and up) | OpenTelemetry SDK, OTLP/HTTP ([`telemetry.py`](gpi_service/telemetry.py)) |
+| Device service | a span per HTTP request (route template, no query or body) and per UI command, library scans, starting a Spotify item (`spotify.start`, with `gpi.spotify.outcome`); metrics `gpi.library.*`, `gpi.upload.bytes`, `gpi.playback.errors`, `gpi.spotify.start.duration` (by outcome), `gpi.spotify.play.failures` (by reason), `gpi.spotify.soloist.errors` (by Soloist's error text), `gpi.spotify.soloist.disconnects`; its log records (INFO and up) | OpenTelemetry SDK, OTLP/HTTP ([`telemetry.py`](gpi_service/telemetry.py)) |
 | Power log | each sample and change as gauges: `gpi.power.*` (under-voltage, throttling flags), `gpi.soc.*`, `gpi.cpu.*`, `gpi.memory.available`, `gpi.wifi.*`, `gpi.player.*` | OTLP/JSON, standard library only ([`otlp.py`](gpi_service/otlp.py)) |
 | UI | sessions, screens (route patterns, no item ids), HTTP calls to the service, errors | Faro Flutter SDK (`GPI_FARO_UI_URL`) |
 | Upload page | page loads, errors, fetches (method, address and status, no bodies: the Spotify API key is not sent); cover-search text is removed before sending | Faro Web SDK from unpkg.com (`GPI_FARO_WEB_URL`) |

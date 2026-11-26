@@ -5,6 +5,7 @@ import 'core/backend/backend_providers.dart';
 import 'core/l10n/language.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/play_notice.dart';
 import 'core/widgets/status_bar.dart';
 import 'features/splash/domain/app_ready_provider.dart';
 import 'l10n/app_localizations.dart';
@@ -57,6 +58,8 @@ class _WithStatusBar extends ConsumerWidget {
     return Stack(
       children: [
         child,
+        if (ready)
+          const Positioned.fill(child: IgnorePointer(child: PlayNotice())),
         if (ready)
           Positioned(
             top: 0,

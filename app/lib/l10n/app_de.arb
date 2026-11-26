@@ -141,5 +141,7 @@
   "learnTipClock": "Auf einer echten Uhr fragen, wie spät es ist, wenn etwas passiert: Abendessen, Schlafenszeit.",
   "learnTipCount": "Zusammen zählen: Treppenstufen, Teller, Spielzeugautos. Fragen, wo mehr sind.",
   "learnTipLetters": "Fragen, mit welchem Laut ein Wort anfängt: Mama, Sonne, Ball.",
-  "learnTipTogether": "Daneben sitzen, während das Kind spielt, hilft mehr als alles in den Spielen."
+  "learnTipTogether": "Daneben sitzen, während das Kind spielt, hilft mehr als alles in den Spielen.",
+  "spotifyNeedsWifi": "Spotify braucht WLAN.",
+  "spotifyCantPlay": "Spotify kann gerade nicht spielen."
 }

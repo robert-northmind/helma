@@ -522,4 +522,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get learnTipTogether =>
       'Sitting with your child while they play helps more than anything in the games.';
+
+  @override
+  String get spotifyNeedsWifi => 'Spotify needs Wi-Fi.';
+
+  @override
+  String get spotifyCantPlay => 'Spotify can\'t play right now.';
 }

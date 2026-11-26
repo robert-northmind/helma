@@ -366,6 +366,28 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       expect(find.text('Summer Hits'), findsOneWidget);
       await shot('14d-spotify-on-shelf');
 
+      // No Wi-Fi: Spotify covers are dimmed, and starting one says why not.
+      backend.status.value = const DeviceStatus(
+        wifi: WifiState.disconnected,
+        clockSet: true,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await shot('14e-spotify-offline');
+      await _press(tester, LogicalKeyboardKey.enter); // its songs
+      await _press(tester, LogicalKeyboardKey.enter); // A: play
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text(l10n.spotifyNeedsWifi), findsOneWidget);
+      await shot('14f-spotify-needs-wifi');
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text(l10n.spotifyNeedsWifi), findsNothing);
+      await _press(tester, LogicalKeyboardKey.escape);
+      backend.status.value = const DeviceStatus(
+        wifi: WifiState.connected,
+        bars: 3,
+        clockSet: true,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
       backend.castFromPhone(); // a phone starts an album on the GPi
       await tester.pump(const Duration(milliseconds: 100));
       await _press(tester, LogicalKeyboardKey.keyX);

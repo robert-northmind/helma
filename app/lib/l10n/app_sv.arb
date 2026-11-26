@@ -141,5 +141,7 @@
   "learnTipClock": "Fråga vad klockan är på en riktig klocka när något händer: middag, läggdags.",
   "learnTipCount": "Räkna saker tillsammans: trappsteg, tallrikar, leksaksbilar. Fråga var det finns fler.",
   "learnTipLetters": "Fråga vilket ljud ett ord börjar med: Mama, Sonne, Ball.",
-  "learnTipTogether": "Att sitta bredvid när barnet spelar hjälper mer än något i spelen."
+  "learnTipTogether": "Att sitta bredvid när barnet spelar hjälper mer än något i spelen.",
+  "spotifyNeedsWifi": "Spotify behöver Wi-Fi.",
+  "spotifyCantPlay": "Spotify kan inte spela just nu."
 }

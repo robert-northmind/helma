@@ -91,6 +91,10 @@ WebSocket /api/ws (JSON messages)
                     off: draw black (the first press after it only wakes and
                     isn't sent as a button)
                    {"type": "spotify"}   GET /api/spotify again
+                   {"type": "playFailed", "itemId", "reason": "offline"|
+                    "unavailable"|"not_loaded"}   a Spotify item didn't
+                    start: no Wi-Fi (not tried), no Spotify session, or
+                    Spotify didn't load it
                    {"type": "wifi"}   Wi-Fi changed (a connect started or
                     ended, on/off, a scan finished): GET /api/wifi again
                    {"type": "status", "wifi": "connected"|"searching"|
