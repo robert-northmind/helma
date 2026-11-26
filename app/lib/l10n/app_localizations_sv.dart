@@ -91,6 +91,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get maxVolume => 'Maxvolym';
 
   @override
+  String get volumeInUse => 'Används';
+
+  @override
+  String get speaker => 'Högtalare';
+
+  @override
+  String get headphones => 'Hörlurar';
+
+  @override
   String get songsUnreadable => 'Låtarna kunde inte läsas';
 
   @override

@@ -256,11 +256,29 @@ abstract class AppLocalizations {
   /// **'Loading'**
   String get startingToPlay;
 
-  /// Parent mode row: the loudest the device plays, in percent
+  /// Parent mode row and screen title: the loudest the device plays
   ///
   /// In en, this message translates to:
   /// **'Max volume'**
   String get maxVolume;
+
+  /// Max volume row: which of speaker and headphones the sound comes out of now
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get volumeInUse;
+
+  /// Max volume: the device's own speaker
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get speaker;
+
+  /// Max volume: headphones plugged into the device
+  ///
+  /// In en, this message translates to:
+  /// **'Headphones'**
+  String get headphones;
 
   /// An album's song list failed
   ///

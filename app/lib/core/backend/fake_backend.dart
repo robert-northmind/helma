@@ -42,7 +42,7 @@ class FakeBackend implements PlayerBackend {
   final Duration spotifyStart;
 
   /// JSON `{"theme": id, "language": code, "screenSleep": seconds,
-  /// "maxVolume": percent}`; null:
+  /// "maxVolume": {active, speaker, headphones}}`; null:
   /// in memory only.
   final File? settingsFile;
 
@@ -54,7 +54,18 @@ class FakeBackend implements PlayerBackend {
       themeName = j['theme'] as String?;
       languageCode = j['language'] as String?;
       screenSleepSeconds = j['screenSleep'] as int?;
-      maxVolumePercent = j['maxVolume'] as int?;
+      if (j['maxVolume'] case {
+        'active': final String active,
+        'speaker': final int speaker,
+        'headphones': final int headphones,
+      }) {
+        volume = VolumeLimits(
+          active:
+              VolumeOutput.values.asNameMap()[active] ?? VolumeOutput.speaker,
+          speaker: speaker,
+          headphones: headphones,
+        );
+      }
       learnJson = j['learn'] as String?;
     } on Object catch (e) {
       debugPrint('fake settings: $e');
@@ -71,7 +82,12 @@ class FakeBackend implements PlayerBackend {
           'theme': themeName,
           'language': languageCode,
           'screenSleep': screenSleepSeconds,
-          'maxVolume': maxVolumePercent,
+          if (volume case final v?)
+            'maxVolume': {
+              'active': v.active.name,
+              'speaker': v.speaker,
+              'headphones': v.headphones,
+            },
           if (learnJson != null) 'learn': learnJson,
         }),
       );
@@ -502,20 +518,20 @@ class FakeBackend implements PlayerBackend {
     await _writeSettings();
   }
 
-  /// The stored max volume in percent; null: none stored yet. Only stored:
-  /// the fake plays no sound.
-  int? maxVolumePercent;
+  /// The stored max volumes; null: none stored yet. Only stored: the fake
+  /// plays no sound.
+  VolumeLimits? volume;
 
   @override
-  Future<int?> maxVolume() async {
+  Future<VolumeLimits?> volumeLimits() async {
     await Future<void>.delayed(latency);
-    return maxVolumePercent;
+    return volume;
   }
 
   @override
-  Future<void> setMaxVolume(int percent) async {
+  Future<void> setVolumeLimits(VolumeLimits limits) async {
     await Future<void>.delayed(latency);
-    maxVolumePercent = percent;
+    volume = limits;
     await _writeSettings();
   }
 

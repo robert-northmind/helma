@@ -124,7 +124,8 @@ class Players:
             self._failed(sp.item_id, reason)
 
     async def apply_volume_cap(self):
-        """The `volume_cap` setting changed: both players go to it now."""
+        """The max volume changed (a cap, or which one is in use): both
+        players go to it now."""
         if self.local.ready.is_set():
             await self.local.apply_volume_cap()
         if self.spotify:

@@ -135,6 +135,41 @@ class Library extends Equatable {
   List<Object?> get props => [items, series];
 }
 
+/// Where the sound comes out. The case switches between its speaker and the
+/// headphone jack by itself and tells nobody, so a parent says which.
+enum VolumeOutput { speaker, headphones }
+
+/// The loudest the device plays through each [VolumeOutput], in percent,
+/// and which one is in use (`GET /api/max-volume`).
+class VolumeLimits extends Equatable {
+  const VolumeLimits({
+    this.active = VolumeOutput.speaker,
+    this.speaker = 70,
+    this.headphones = 50,
+  });
+
+  final VolumeOutput active;
+  final int speaker, headphones;
+
+  int percent(VolumeOutput output) => switch (output) {
+    VolumeOutput.speaker => speaker,
+    VolumeOutput.headphones => headphones,
+  };
+
+  VolumeLimits copyWith({
+    VolumeOutput? active,
+    int? speaker,
+    int? headphones,
+  }) => VolumeLimits(
+    active: active ?? this.active,
+    speaker: speaker ?? this.speaker,
+    headphones: headphones ?? this.headphones,
+  );
+
+  @override
+  List<Object?> get props => [active, speaker, headphones];
+}
+
 /// Why a Spotify item didn't start.
 enum PlayFailReason {
   /// The device has no Wi-Fi; Spotify wasn't asked.

@@ -1,65 +1,80 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../backend/player_backend.dart';
-import 'stored_choice.dart';
+import '../backend/backend_providers.dart';
+import '../backend/models.dart';
 
-/// The loudest the device plays, picked under Parent mode → Max volume.
-/// [percent] is what the device service stores (its `volume_cap` setting)
-/// and holds both players at, local files and Spotify; the case's wheel
-/// turns down from there.
-enum MaxVolume {
-  percent40(40),
-  percent50(50),
-  percent60(60),
-  percent70(70),
-  percent80(80),
-  percent90(90),
-  percent100(100);
-
-  const MaxVolume(this.percent);
-  final int percent;
-
-  /// The service's own default, for a fresh device.
-  static const fallback = percent70;
-
-  /// The choice for [percent]; a value set some other way shows as the
-  /// closest choice.
-  static MaxVolume byPercent(int? percent) {
-    if (percent == null) return fallback;
-    return values.reduce(
-      (a, b) =>
-          (a.percent - percent).abs() <= (b.percent - percent).abs() ? a : b,
+/// The loudest the device plays through the speaker and through headphones
+/// on the jack, and which of the two is in use: Parent mode → Max volume.
+/// The device service keeps them and holds both players, local files and
+/// Spotify, at the one in use; the case's wheel turns down from there.
+/// Loaded when Parent mode first shows it; a missing or unreadable one
+/// gives the service's own defaults.
+final maxVolumeProvider =
+    AsyncNotifierProvider<MaxVolumeNotifier, VolumeLimits>(
+      MaxVolumeNotifier.new,
     );
+
+class MaxVolumeNotifier extends AsyncNotifier<VolumeLimits> {
+  /// What left/right step by and stop at.
+  static const step = 10, lowest = 10, highest = 100;
+
+  @override
+  Future<VolumeLimits> build() async {
+    try {
+      return await ref.watch(playerBackendProvider).volumeLimits() ??
+          const VolumeLimits();
+    } on Object catch (e) {
+      debugPrint('max volume: $e');
+      return const VolumeLimits();
+    }
   }
 
-  String get label => '$percent %';
-}
+  VolumeLimits get current => state.value ?? const VolumeLimits();
 
-/// The current max volume: loaded when Parent mode first shows it, changed
-/// there and saved back.
-final maxVolumeProvider = AsyncNotifierProvider<MaxVolumeNotifier, MaxVolume>(
-  MaxVolumeNotifier.new,
-);
+  /// Speaker ↔ headphones.
+  void switchOutput() => _set(
+    current.copyWith(
+      active: current.active == VolumeOutput.speaker
+          ? VolumeOutput.headphones
+          : VolumeOutput.speaker,
+    ),
+  );
 
-class MaxVolumeNotifier extends StoredChoiceNotifier<MaxVolume> {
-  @override
-  List<MaxVolume> get all => MaxVolume.values;
+  /// [output]'s max a [step] up or, with a negative [delta], down; stops at
+  /// [lowest] and [highest].
+  void change(VolumeOutput output, int delta) {
+    final percent = (current.percent(output) ~/ step * step + delta.sign * step)
+        .clamp(lowest, highest);
+    _set(switch (output) {
+      VolumeOutput.speaker => current.copyWith(speaker: percent),
+      VolumeOutput.headphones => current.copyWith(headphones: percent),
+    });
+  }
 
-  @override
-  MaxVolume get fallback => MaxVolume.fallback;
+  void _set(VolumeLimits limits) {
+    if (limits == current) return;
+    state = AsyncData(limits);
+    _save();
+  }
 
-  @override
-  String get name => 'max volume';
+  var _saving = false;
 
-  /// From 40 % up to 100 % and no further.
-  @override
-  bool get wraps => false;
-
-  @override
-  Future<MaxVolume> load(PlayerBackend backend) async =>
-      MaxVolume.byPercent(await backend.maxVolume());
-
-  @override
-  Future<void> store(PlayerBackend backend, MaxVolume value) =>
-      backend.setMaxVolume(value.percent);
+  /// One write at a time, then the latest if it changed meanwhile, so
+  /// quick presses can't store an older value than the one shown.
+  Future<void> _save() async {
+    if (_saving) return;
+    _saving = true;
+    final backend = ref.read(playerBackendProvider);
+    VolumeLimits? tried;
+    while (ref.mounted && current != tried) {
+      tried = current;
+      try {
+        await backend.setVolumeLimits(tried);
+      } on Object catch (e) {
+        debugPrint('max volume: not saved: $e');
+      }
+    }
+    _saving = false;
+  }
 }

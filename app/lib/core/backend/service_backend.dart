@@ -310,12 +310,26 @@ class ServiceBackend implements PlayerBackend {
       _post('/api/screen-sleep', {'seconds': seconds});
 
   @override
-  Future<int?> maxVolume() async =>
-      (await _getJson('/api/max-volume'))?['percent'] as int?;
+  Future<VolumeLimits?> volumeLimits() async {
+    final j = await _getJson('/api/max-volume');
+    if (j == null) return null;
+    const fallback = VolumeLimits();
+    return VolumeLimits(
+      active: j['active'] == 'headphones'
+          ? VolumeOutput.headphones
+          : VolumeOutput.speaker,
+      speaker: j['speaker'] as int? ?? fallback.speaker,
+      headphones: j['headphones'] as int? ?? fallback.headphones,
+    );
+  }
 
   @override
-  Future<void> setMaxVolume(int percent) =>
-      _post('/api/max-volume', {'percent': percent});
+  Future<void> setVolumeLimits(VolumeLimits limits) =>
+      _post('/api/max-volume', {
+        'active': limits.active.name,
+        'speaker': limits.speaker,
+        'headphones': limits.headphones,
+      });
 
   @override
   Future<ParentPinState> parentPin() async {

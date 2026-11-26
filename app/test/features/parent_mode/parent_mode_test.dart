@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gpi_player/app.dart';
 import 'package:gpi_player/core/backend/backend_providers.dart';
 import 'package:gpi_player/core/backend/fake_backend.dart';
+import 'package:gpi_player/core/backend/models.dart';
 import 'package:gpi_player/core/router/app_router.dart';
 import 'package:gpi_player/features/parent_mode/domain/parent_lock.dart';
 import 'package:gpi_player/features/splash/domain/app_ready_provider.dart';
@@ -125,31 +126,44 @@ void main() {
     expect(find.text('Enter the parent PIN'), findsOneWidget);
   });
 
-  testWidgets('max volume: left/right step it, and it is saved', (
+  testWidgets('max volume: speaker and headphones, and which is in use', (
     tester,
   ) async {
     final backend = FakeBackend()
       ..parentPinValue = '1234'
-      ..maxVolumePercent = 90;
+      ..volume = const VolumeLimits(speaker: 90);
     final container = await _start(tester, backend);
-    container.read(appRouterProvider).go(Routes.parentMode);
+    container.read(appRouterProvider).go(Routes.maxVolume);
     await tester.pumpAndSettle();
+    expect(_path(container), Routes.parentMode, reason: 'behind the PIN');
     await _enter(tester, '1234');
     for (var i = 0; i < 4; i++) {
       await _press(tester, LogicalKeyboardKey.arrowDown);
     }
-    expect(find.text('Max volume'), findsOneWidget);
-    expect(find.textContaining('90 %'), findsOneWidget);
+    expect(find.textContaining('Speaker · 90 %'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(_path(container), Routes.maxVolume);
+    expect(find.text('In use'), findsOneWidget);
+
+    await _press(tester, LogicalKeyboardKey.arrowRight); // headphones
+    expect(backend.volume?.active, VolumeOutput.headphones);
+    await _press(tester, LogicalKeyboardKey.arrowDown); // Speaker
     await _press(tester, LogicalKeyboardKey.arrowRight);
     await _press(tester, LogicalKeyboardKey.arrowRight); // stops at 100 %
     expect(find.textContaining('100 %'), findsOneWidget);
-    expect(backend.maxVolumePercent, 100);
-    for (var i = 0; i < 4; i++) {
-      await _press(tester, LogicalKeyboardKey.arrowLeft);
-    }
-    expect(find.textContaining('60 %'), findsOneWidget);
-    expect(backend.maxVolumePercent, 60);
-    expect(_path(container), Routes.parentMode);
+    await _press(tester, LogicalKeyboardKey.arrowDown); // Headphones
+    await _press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(find.textContaining('40 %'), findsOneWidget);
+    expect(
+      backend.volume,
+      const VolumeLimits(
+        active: VolumeOutput.headphones,
+        speaker: 100,
+        headphones: 40,
+      ),
+    );
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(find.textContaining('Headphones · 40 %'), findsOneWidget);
   });
 
   testWidgets('change PIN', (tester) async {

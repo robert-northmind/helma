@@ -106,7 +106,19 @@
   },
   "maxVolume": "Max volume",
   "@maxVolume": {
-    "description": "Parent mode row: the loudest the device plays, in percent"
+    "description": "Parent mode row and screen title: the loudest the device plays"
+  },
+  "volumeInUse": "In use",
+  "@volumeInUse": {
+    "description": "Max volume row: which of speaker and headphones the sound comes out of now"
+  },
+  "speaker": "Speaker",
+  "@speaker": {
+    "description": "Max volume: the device's own speaker"
+  },
+  "headphones": "Headphones",
+  "@headphones": {
+    "description": "Max volume: headphones plugged into the device"
   },
   "songsUnreadable": "The songs could not be read",
   "@songsUnreadable": {

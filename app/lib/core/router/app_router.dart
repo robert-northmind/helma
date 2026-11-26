@@ -16,6 +16,7 @@ import '../../features/library/presentation/library_screen.dart';
 import '../../features/now_playing/presentation/now_playing_screen.dart';
 import '../../features/save_spotify/presentation/save_spotify_screen.dart';
 import '../../features/parent_mode/domain/parent_lock.dart';
+import '../../features/parent_mode/presentation/max_volume_screen.dart';
 import '../../features/parent_mode/presentation/parent_mode_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/songs/presentation/songs_screen.dart';
@@ -47,6 +48,7 @@ abstract final class Routes {
   static const changePin = '/home/settings/parent/change-pin';
   static const wifi = '/home/settings/parent/wifi';
   static const learning = '/home/settings/parent/learning';
+  static const maxVolume = '/home/settings/parent/max-volume';
 
   /// Add network nearby [ssid] from a phone, over the Wi-Fi list.
   static String addNetwork(String ssid) =>
@@ -243,6 +245,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                         ),
                       ),
                     ],
+                  ),
+                  GoRoute(
+                    path: 'max-volume',
+                    redirect: needsParent,
+                    pageBuilder: slide((_) => const MaxVolumeScreen()),
                   ),
                   GoRoute(
                     path: 'change-pin',

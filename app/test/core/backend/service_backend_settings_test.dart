@@ -43,7 +43,7 @@ void main() {
     'the service backend reads the device, screen sleep and max volume',
     () async {
       int? stored;
-      int? volume;
+      Map<Object?, Object?>? volume;
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));
       server.listen((req) async {
@@ -57,10 +57,15 @@ void main() {
             stored = (jsonDecode(body) as Map)['seconds'] as int;
             res.write(body);
           case ('GET', '/api/max-volume'):
-            res.write(jsonEncode({'percent': volume ?? 70}));
+            res.write(
+              jsonEncode(
+                volume ??
+                    {'active': 'speaker', 'speaker': 70, 'headphones': 50},
+              ),
+            );
           case ('POST', '/api/max-volume'):
             final body = await utf8.decoder.bind(req).join();
-            volume = (jsonDecode(body) as Map)['percent'] as int;
+            volume = jsonDecode(body) as Map;
             res.write(body);
           case ('GET', '/api/device'):
             res.write(
@@ -92,10 +97,15 @@ void main() {
       await backend.setScreenSleep(0);
       expect(stored, 0);
       expect(await backend.screenSleep(), 0);
-      expect(await backend.maxVolume(), 70);
-      await backend.setMaxVolume(50);
-      expect(volume, 50);
-      expect(await backend.maxVolume(), 50);
+      expect(await backend.volumeLimits(), const VolumeLimits());
+      const quiet = VolumeLimits(
+        active: VolumeOutput.headphones,
+        speaker: 80,
+        headphones: 30,
+      );
+      await backend.setVolumeLimits(quiet);
+      expect(volume, {'active': 'headphones', 'speaker': 80, 'headphones': 30});
+      expect(await backend.volumeLimits(), quiet);
       expect(
         await backend.deviceInfo(),
         const DeviceInfo(

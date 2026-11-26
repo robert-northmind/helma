@@ -91,6 +91,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get maxVolume => 'Max. Lautstärke';
 
   @override
+  String get volumeInUse => 'In Gebrauch';
+
+  @override
+  String get speaker => 'Lautsprecher';
+
+  @override
+  String get headphones => 'Kopfhörer';
+
+  @override
   String get songsUnreadable => 'Die Lieder konnten nicht geladen werden';
 
   @override

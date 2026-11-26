@@ -29,10 +29,13 @@ HTTP
                             a press, 0 = never; POST /api/screen-sleep
                             {"seconds": n} sets it (0..MAX_SCREEN_SLEEP_S)
                             and restarts the countdown
-    GET /api/max-volume     {percent}: the loudest both players go (the
-                            volume_cap setting); POST /api/max-volume
-                            {"percent": n} sets it (MIN_MAX_VOLUME..100),
-                            also for what plays now
+    GET /api/max-volume     {active, speaker, headphones}: the loudest both
+                            players go through the speaker and through
+                            headphones on the jack, in percent, and which
+                            of the two is in use (the case doesn't tell);
+                            POST /api/max-volume with any of them sets
+                            those (MIN_MAX_VOLUME..100; "speaker" or
+                            "headphones"), also for what plays now
     GET /api/parent-pin     {set, wait}: whether a parent PIN is set, and
                             seconds until the next try is allowed (0: now)
     POST /api/parent-pin/check {"pin": "1234"} -> {ok, wait}; 400: not
@@ -135,7 +138,7 @@ from .screen import Screen
 from .speech import Speech, valid_clip, valid_language
 from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from .library import item_cover_url, series_list
-from .store import DEFAULTS, LANGUAGES, Store, current_language, volume_cap
+from .store import DEFAULTS, LANGUAGES, VOLUME_OUTPUTS, Store, current_language, volume_cap, volume_output
 from .telemetry import TELEMETRY, trace_requests
 from .upload import Uploads, info
 from .wifi import HOTSPOT_IP, Wifi
@@ -421,18 +424,32 @@ async def _set_screen_sleep(request: web.Request) -> web.Response:
 MIN_MAX_VOLUME = 10  # lower can't be heard
 
 
+def _volume_limits(store: Store) -> dict:
+    return {"active": volume_output(store), **{o: volume_cap(store, o) for o in VOLUME_OUTPUTS}}
+
+
 async def _max_volume(request: web.Request) -> web.Response:
-    return web.json_response({"percent": volume_cap(request.app[STORE])})
+    return web.json_response(_volume_limits(request.app[STORE]))
 
 
 async def _set_max_volume(request: web.Request) -> web.Response:
     body = await request.json()
-    percent = body.get("percent") if isinstance(body, dict) else None
-    if isinstance(percent, bool) or not isinstance(percent, int) or not MIN_MAX_VOLUME <= percent <= 100:
-        raise web.HTTPBadRequest(text=f"percent must be a whole number from {MIN_MAX_VOLUME} to 100")
-    request.app[STORE].set_setting("volume_cap", str(percent))
+    if not isinstance(body, dict) or not body or not set(body) <= {"active", *VOLUME_OUTPUTS}:
+        raise web.HTTPBadRequest(text="give active, speaker or headphones")
+    if body.get("active", "speaker") not in VOLUME_OUTPUTS:
+        raise web.HTTPBadRequest(text=f"active must be one of {', '.join(VOLUME_OUTPUTS)}")
+    for output in VOLUME_OUTPUTS:
+        percent = body.get(output, 100)
+        if isinstance(percent, bool) or not isinstance(percent, int) or not MIN_MAX_VOLUME <= percent <= 100:
+            raise web.HTTPBadRequest(text=f"{output} must be a whole number from {MIN_MAX_VOLUME} to 100")
+    store = request.app[STORE]
+    if "active" in body:
+        store.set_setting("volume_output", body["active"])
+    for output, key in VOLUME_OUTPUTS.items():
+        if output in body:
+            store.set_setting(key, str(body[output]))
     await request.app[PLAYER].apply_volume_cap()
-    return web.json_response({"percent": percent})
+    return web.json_response(_volume_limits(store))
 
 
 async def _parent_pin(request: web.Request) -> web.Response:

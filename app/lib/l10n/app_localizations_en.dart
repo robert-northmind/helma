@@ -91,6 +91,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get maxVolume => 'Max volume';
 
   @override
+  String get volumeInUse => 'In use';
+
+  @override
+  String get speaker => 'Speaker';
+
+  @override
+  String get headphones => 'Headphones';
+
+  @override
   String get songsUnreadable => 'The songs could not be read';
 
   @override

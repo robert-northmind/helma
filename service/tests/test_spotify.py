@@ -261,6 +261,10 @@ async def test_a_new_cap_applies_to_both_players(env):
     soloist.phone_volume(70)
     await _settle()
     assert soloist.vol == 50
+    store.set_setting("volume_output", "headphones")
+    store.set_setting("volume_cap_headphones", "30")
+    await players.apply_volume_cap()
+    assert (soloist.vol, mpd.volume) == (30, 30)
 
 
 async def test_starting_shows_until_it_plays(env):

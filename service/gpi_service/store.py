@@ -43,7 +43,9 @@ CREATE TABLE IF NOT EXISTS settings (
 """
 
 DEFAULTS = {
-    "volume_cap": "70",
+    "volume_cap": "70",  # the loudest through the speaker
+    "volume_cap_headphones": "50",  # and through headphones on the jack
+    "volume_output": "speaker",  # which of the two applies; VOLUME_OUTPUTS
     "screen_sleep_s": "120",  # 0: never
     "upload_token": "",  # set on first use (upload.py)
     "upload_code": "",
@@ -59,12 +61,25 @@ LANGUAGES = ("en", "sv", "de")  # English, Swedish, German
 SOURCES = ("local", "spotify")  # local: files played by MPD; spotify: see spotify.py
 
 
-def volume_cap(store: "Store") -> int:
-    """The loudest the players go, 0 to 100; the default when unreadable."""
+# The case switches between its speaker and the headphone jack by itself and
+# tells nobody, so a parent says which one is in use (Parent mode → Max
+# volume). Setting key of each one's cap:
+VOLUME_OUTPUTS = {"speaker": "volume_cap", "headphones": "volume_cap_headphones"}
+
+
+def volume_output(store: "Store") -> str:
+    output = store.setting("volume_output")
+    return output if output in VOLUME_OUTPUTS else "speaker"
+
+
+def volume_cap(store: "Store", output: str | None = None) -> int:
+    """The loudest the players go, 0 to 100, through [output] (default: the
+    one in use); its default when unreadable."""
+    key = VOLUME_OUTPUTS[output or volume_output(store)]
     try:
-        return min(100, max(0, int(float(store.setting("volume_cap")))))
+        return min(100, max(0, int(float(store.setting(key)))))
     except (ValueError, OverflowError):
-        return int(DEFAULTS["volume_cap"])
+        return int(DEFAULTS[key])
 
 
 def current_language(store: "Store") -> str:

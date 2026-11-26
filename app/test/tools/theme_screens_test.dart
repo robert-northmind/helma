@@ -249,8 +249,14 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
         await _press(tester, LogicalKeyboardKey.arrowDown); // Max volume
       }
       expect(find.text(l10n.maxVolume), findsOneWidget);
-      await _press(tester, LogicalKeyboardKey.arrowLeft); // 60 %
       await shot('9e2-parent-max-volume');
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(find.text(l10n.volumeInUse), findsOneWidget);
+      await _press(tester, LogicalKeyboardKey.arrowRight); // headphones
+      expect(find.text(l10n.headphones), findsNWidgets(2));
+      await shot('9e3-max-volume');
+      await _press(tester, LogicalKeyboardKey.arrowLeft); // speaker again
+      await _press(tester, LogicalKeyboardKey.escape);
       for (var i = 0; i < 4; i++) {
         await _press(tester, LogicalKeyboardKey.arrowUp);
       }
