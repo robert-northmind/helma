@@ -9,6 +9,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/settings/max_volume.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/themed_page.dart';
+import '../../listen_timer/domain/timer_left.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../settings/presentation/settings_view_model.dart';
 import '../../wifi/presentation/wifi_view_model.dart';
@@ -18,7 +19,7 @@ import 'pin_pad.dart';
 import 'pin_view_model.dart';
 
 /// Settings for parents only: asks for the parent PIN (the first time,
-/// has one chosen), then lists Manage library, Learning, Wi-Fi, Bluetooth,
+/// has one chosen), then lists Timer, Manage library, Learning, Wi-Fi, Bluetooth,
 /// Max volume, Software update and Change PIN. Locks again on leaving it or when the screen
 /// sleeps.
 class ParentModeScreen extends ConsumerWidget {
@@ -52,6 +53,7 @@ class _Menu extends ConsumerWidget {
     );
     final wifi = ref.watch(wifiInfoProvider).value;
     final maxVolume = ref.watch(maxVolumeProvider).value;
+    final timerLeft = ref.watch(timerLeftProvider);
     final l10n = context.l10n;
 
     bool onAction(PadAction a) {
@@ -85,6 +87,11 @@ class _Menu extends ConsumerWidget {
             WifiInfo(link: WifiLink.hotspot) => l10n.hotspot,
             _ => l10n.notConnected,
           }),
+          SettingsTopic.timer => RowDetail(
+            timerLeft == null
+                ? l10n.off
+                : l10n.timerLeft(shortLength(timerLeft, l10n)),
+          ),
           // What applies now, e.g. "Headphones · 50 %".
           SettingsTopic.maxVolume when maxVolume != null => RowDetail(
             '${maxVolume.active.label(l10n)} · '

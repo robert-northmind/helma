@@ -11,13 +11,16 @@ import 'pin_view_model.dart';
 /// Four digits under a [title]: up/down change the selected one, left/right
 /// and A move along, A on the last one tries the PIN, B goes back. Only the
 /// selected digit shows; the others are dots, for eyes over the shoulder.
-/// [onDone] once the PIN opened Parent mode, or was changed.
+/// [onDone] once the PIN opened Parent mode, or was changed. [onBack]: B
+/// does that instead of going back, and Home, Start and X do nothing (the
+/// lock screen).
 class PinPad extends ConsumerWidget {
   const PinPad({
     super.key,
     required this.purpose,
     required this.title,
     required this.onDone,
+    this.onBack,
   });
 
   final PinPurpose purpose;
@@ -25,6 +28,7 @@ class PinPad extends ConsumerWidget {
   /// The screen's title, e.g. "Parent mode".
   final String title;
   final VoidCallback onDone;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,8 +53,12 @@ class PinPad extends ConsumerWidget {
           actions.moveCursor(1);
         case PadAction.a:
           actions.confirm();
+        case PadAction.b when onBack != null:
+          onBack!();
         case PadAction.b:
           goBack(context);
+        case _ when onBack != null:
+          break; // nowhere else to go
         case PadAction.home:
           goToLibrary(context);
         default:
@@ -82,6 +90,7 @@ class PinPad extends ConsumerWidget {
         state.step != PinStep.loading && state.step != PinStep.done;
 
     return PadListener(
+      takesEveryButton: onBack != null,
       onAction: onAction,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(32, 28, 32, 16),

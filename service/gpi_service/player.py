@@ -40,6 +40,8 @@ class Player:
         self._cued: tuple[int, float] | None = None  # (track, position) while cued
         # Set once MPD is connected and start() ran; commands wait for it.
         self.ready = asyncio.Event()
+        # Part of the cap to play at, 0 to 1: the listening timer fades out.
+        self.fade = 1.0
 
     async def start(self):
         """Start idle: nothing loaded, nothing playing (never autoplay)."""
@@ -56,7 +58,7 @@ class Player:
     async def apply_volume_cap(self):
         """MPD's volume stays at the cap: the case's wheel turns down from
         there, and nothing else changes it."""
-        cap = volume_cap(self.store)
+        cap = round(volume_cap(self.store) * self.fade)
         status = await self.mpd.status()
         if int(status.get("volume", -1)) != cap:
             await self.mpd.setvol(cap)

@@ -55,6 +55,11 @@ DEFAULTS = {
     "parent_pin_fails": "0",  # wrong PINs in a row
     "wifi_enabled": "1",  # "0": Wi-Fi off (wifi.py)
     "learn_progress": "",  # the learning games' progress, JSON kept as is; "": none yet
+    # The listening timer (listen_timer.py).
+    "timer": "",  # "<boot id> <monotonic deadline> <mode>" while one runs
+    "timer_locked": "",  # "1": locked until the parent PIN
+    "timer_minutes": "20",  # the length picked last
+    "timer_mode": "alarm",  # and its mode; MODES in listen_timer.py
 }
 
 LANGUAGES = ("en", "sv", "de")  # English, Swedish, German

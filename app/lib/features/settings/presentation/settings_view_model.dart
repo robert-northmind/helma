@@ -17,6 +17,13 @@ enum SettingsTopic {
   wifi,
   bluetooth,
   maxVolume,
+  timer,
+  // Timer's.
+  timerLength,
+  timerMode,
+  timerStart,
+  timerStartAgain,
+  timerCancel,
   // Max volume's.
   volumeOutput,
   volumeSpeaker,
@@ -41,7 +48,9 @@ class SettingsRow extends Equatable {
     SettingsTopic.screenSleep ||
     SettingsTopic.volumeOutput ||
     SettingsTopic.volumeSpeaker ||
-    SettingsTopic.volumeHeadphones => true,
+    SettingsTopic.volumeHeadphones ||
+    SettingsTopic.timerLength ||
+    SettingsTopic.timerMode => true,
     _ => false,
   };
 
@@ -100,7 +109,8 @@ class SettingsViewModel extends Notifier<SettingsUiState>
   }
 }
 
-/// Parent mode, once its PIN is entered. Bluetooth and Software update are
+/// Parent mode, once its PIN is entered. Timer first: used most, in the
+/// evening. Bluetooth and Software update are
 /// placeholders until they are built.
 final parentModeViewModelProvider =
     NotifierProvider<ParentModeViewModel, SettingsUiState>(
@@ -112,6 +122,11 @@ class ParentModeViewModel extends Notifier<SettingsUiState>
   @override
   SettingsUiState build() => const SettingsUiState(
     rows: [
+      SettingsRow(
+        Icons.timer_rounded,
+        SettingsTopic.timer,
+        route: Routes.timer,
+      ),
       SettingsRow(
         Icons.library_add_rounded,
         SettingsTopic.manageLibrary,

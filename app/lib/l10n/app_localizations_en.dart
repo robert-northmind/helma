@@ -543,4 +543,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spotifyCantPlay => 'Spotify can\'t play right now.';
+
+  @override
+  String get timer => 'Timer';
+
+  @override
+  String get timerLength => 'Length';
+
+  @override
+  String get timerWhenUp => 'When time is up';
+
+  @override
+  String get timerAlarm => 'Play a sound';
+
+  @override
+  String get timerLock => 'Lock the GPi';
+
+  @override
+  String get timerStart => 'Start';
+
+  @override
+  String get timerStartAgain => 'Start again';
+
+  @override
+  String get timerCancel => 'Cancel timer';
+
+  @override
+  String get timeUp => 'Time\'s up!';
+
+  @override
+  String get timeUpPress => 'Press any button';
+
+  @override
+  String get timeUpLocked => 'A grown-up can unlock it';
+
+  @override
+  String get unlock => 'Unlock';
+
+  @override
+  String timerLeft(String left) {
+    return '$left left';
+  }
+
+  @override
+  String moreMinutes(int minutes) {
+    return '$minutes more minutes';
+  }
 }

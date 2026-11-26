@@ -623,3 +623,57 @@ class WifiInfo extends Equatable {
 
 /// How forgetting a network went.
 enum ForgetResult { done, failed }
+
+/// What happens when the listening timer runs out.
+enum TimerMode {
+  /// The sound stops and a jingle plays; "Time's up" until a button.
+  alarm,
+
+  /// The same, then the GPi stays locked until the parent PIN.
+  lock,
+}
+
+enum TimerPhase {
+  off,
+  running,
+
+  /// The alarm went off: "Time's up" shows until a button is pressed.
+  done,
+
+  /// Nothing plays until the parent PIN is entered on the lock screen.
+  locked,
+}
+
+/// The listening timer (Parent mode → Timer), kept by the device service.
+class ListenTimer extends Equatable {
+  const ListenTimer({
+    this.phase = TimerPhase.off,
+    this.mode = TimerMode.alarm,
+    this.endsAt,
+  });
+
+  final TimerPhase phase;
+
+  /// The running one's, or the last one's.
+  final TimerMode mode;
+
+  /// When it runs out, while [phase] is running.
+  final DateTime? endsAt;
+
+  /// The time's-up or lock screen covers everything.
+  bool get blocks => phase == TimerPhase.done || phase == TimerPhase.locked;
+
+  /// Time left at [now], while running.
+  Duration? leftAt(DateTime now) {
+    final end = endsAt;
+    if (phase != TimerPhase.running || end == null) return null;
+    final left = end.difference(now);
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  @override
+  List<Object?> get props => [phase, mode, endsAt];
+}
+
+/// What Parent mode → Timer starts from: the length and mode picked last.
+typedef TimerChoice = ({int minutes, TimerMode mode});

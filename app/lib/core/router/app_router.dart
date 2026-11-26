@@ -7,6 +7,8 @@ import '../../features/device_info/presentation/device_info_screen.dart';
 import '../../features/manage_library/presentation/manage_library_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/learn/domain/games.dart';
+import '../../features/listen_timer/presentation/time_up_screen.dart';
+import '../../features/listen_timer/presentation/timer_screen.dart';
 import '../../features/learn/presentation/clock_set_screen.dart';
 import '../../features/learn/presentation/learn_menu_screen.dart';
 import '../../features/learn/presentation/learn_progress_screen.dart';
@@ -49,6 +51,11 @@ abstract final class Routes {
   static const wifi = '/home/settings/parent/wifi';
   static const learning = '/home/settings/parent/learning';
   static const maxVolume = '/home/settings/parent/max-volume';
+  static const timer = '/home/settings/parent/timer';
+
+  /// The listening timer ran out: over everything until dismissed, or
+  /// while the GPi is locked.
+  static const timeUp = '/time-up';
 
   /// Add network nearby [ssid] from a phone, over the Wi-Fi list.
   static String addNetwork(String ssid) =>
@@ -171,11 +178,40 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   String? needsParent(BuildContext _, GoRouterState _) =>
       ref.read(parentLockProvider) == null ? Routes.parentMode : null;
 
+  // The listening timer ran out: its screen covers every other one (not
+  // the splash, which goes on to it) and gives way to the screen it
+  // covered.
+  final timerChanges = ValueNotifier(0);
+  ref.listen(
+    listenTimerProvider.select((t) => t.blocks),
+    (_, _) => timerChanges.value++,
+  );
+  ref.onDispose(timerChanges.dispose);
+  String? coveredByTimeUp;
+  String? timeUp(BuildContext _, GoRouterState state) {
+    final path = state.matchedLocation;
+    if (path == Routes.splash) return null;
+    final shown = path == Routes.timeUp;
+    if (ref.read(listenTimerProvider).blocks) {
+      if (shown) return null;
+      // Not Parent mode's screens, which lock on the way.
+      coveredByTimeUp = path.startsWith(Routes.parentMode)
+          ? Routes.home
+          : state.uri.toString();
+      return Routes.timeUp;
+    }
+    if (!shown) return null;
+    final back = coveredByTimeUp ?? Routes.home;
+    coveredByTimeUp = null;
+    return back;
+  }
+
   // Pages are named by their path template (`/home/stories/item/:id`), so
   // telemetry sees screens without item ids.
   final router = GoRouter(
     initialLocation: Routes.splash,
-    refreshListenable: lockChanges,
+    refreshListenable: Listenable.merge([lockChanges, timerChanges]),
+    redirect: timeUp,
     observers: [if (faroCollectorUrl != null) FaroNavigationObserver()],
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
@@ -247,6 +283,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     ],
                   ),
                   GoRoute(
+                    path: 'timer',
+                    redirect: needsParent,
+                    pageBuilder: slide((_) => const TimerScreen()),
+                  ),
+                  GoRoute(
                     path: 'max-volume',
                     redirect: needsParent,
                     pageBuilder: slide((_) => const MaxVolumeScreen()),
@@ -272,6 +313,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: slide(
           (_) => const NowPlayingScreen(),
           from: const Offset(0, 1),
+        ),
+      ),
+      GoRoute(
+        path: Routes.timeUp,
+        pageBuilder: slide(
+          (_) => const TimeUpScreen(),
+          from: const Offset(0, 1),
+          full: true,
         ),
       ),
       GoRoute(

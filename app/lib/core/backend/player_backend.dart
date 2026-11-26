@@ -151,6 +151,22 @@ abstract class PlayerBackend {
   /// False when it couldn't.
   Future<bool> setWifiHotspot(bool on);
 
+  /// The listening timer; updates on changes (started, ran out, locked,
+  /// cancelled). Count down from [ListenTimer.endsAt].
+  ValueListenable<ListenTimer> get timer;
+
+  /// The length and mode picked last, for Parent mode → Timer.
+  Future<TimerChoice> lastTimerChoice();
+
+  /// Starts the listening timer, replacing one that runs; ends a lock.
+  Future<void> startTimer({required int minutes, required TimerMode mode});
+
+  /// No timer and no lock.
+  Future<void> cancelTimer();
+
+  /// The alarm's "Time's up" was seen ([TimerPhase.done] → off).
+  Future<void> dismissTimer();
+
   /// Storage, memory, temperature and the like, for Device info.
   Future<DeviceInfo> deviceInfo();
 

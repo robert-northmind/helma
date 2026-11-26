@@ -3,23 +3,31 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/listen_timer/domain/timer_left.dart';
 import '../backend/backend_providers.dart';
 import '../backend/models.dart';
+import '../l10n/language.dart';
 import '../theme/app_theme.dart';
 
 /// Screens below the status bar start this far down.
 const statusBarHeight = 28.0;
 
-/// Time at the top left, Wi-Fi at the top right. Opaque, so screens slide
-/// under it. Redraws once a minute and on status changes; not while the
-/// screen sleeps.
+/// Time at the top left, then the listening timer's time left while one
+/// runs; Wi-Fi at the top right. Opaque, so screens slide under it.
+/// Redraws once a minute (the timer: each second) and on status changes;
+/// not while the screen sleeps.
 class StatusBar extends ConsumerWidget {
   const StatusBar({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(deviceStatusProvider);
+    final timerLeft = ref.watch(timerLeftProvider);
     final style = HelmaStyle.of(context);
+    final text = style.statusText.copyWith(
+      decoration: TextDecoration.none,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     return Container(
       height: statusBarHeight,
       color: style.statusBackground,
@@ -28,6 +36,16 @@ class StatusBar extends ConsumerWidget {
         children: [
           // The Pi has no clock battery: hidden until the clock is synced.
           if (status.clockSet) const _Clock(),
+          if (timerLeft != null) ...[
+            if (status.clockSet) const SizedBox(width: 14),
+            Icon(Icons.timer_rounded, size: 18, color: text.color),
+            const SizedBox(width: 4),
+            Text(
+              shortLength(timerLeft, context.l10n),
+              key: const ValueKey('timer-left'),
+              style: text,
+            ),
+          ],
           const Spacer(),
           Icon(
             _wifiIcon(status),

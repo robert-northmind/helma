@@ -245,7 +245,11 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       }
       expect(find.text(l10n.manageLibrary), findsOneWidget);
       await shot('9e-parent-mode');
-      for (var i = 0; i < 4; i++) {
+      await _press(tester, LogicalKeyboardKey.enter); // Timer
+      expect(find.text(l10n.timerWhenUp), findsOneWidget);
+      await shot('9e1-timer');
+      await _press(tester, LogicalKeyboardKey.escape);
+      for (var i = 0; i < 5; i++) {
         await _press(tester, LogicalKeyboardKey.arrowDown); // Max volume
       }
       expect(find.text(l10n.maxVolume), findsOneWidget);
@@ -257,7 +261,7 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await shot('9e3-max-volume');
       await _press(tester, LogicalKeyboardKey.arrowLeft); // speaker again
       await _press(tester, LogicalKeyboardKey.escape);
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 5; i++) {
         await _press(tester, LogicalKeyboardKey.arrowUp);
       }
       await _press(tester, LogicalKeyboardKey.arrowDown);
@@ -339,6 +343,7 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       for (var i = 0; i < 4; i++) {
         await _press(tester, LogicalKeyboardKey.enter); // 1000
       }
+      await _press(tester, LogicalKeyboardKey.arrowDown); // past Timer
       await _press(tester, LogicalKeyboardKey.enter); // Manage library
       expect(find.text(l10n.connectWifi), findsOneWidget);
       await shot('12-manage-library-offline');

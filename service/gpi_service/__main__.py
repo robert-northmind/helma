@@ -13,6 +13,7 @@ from aiohttp import web
 from . import library, pad, switch, telemetry
 from .telemetry import TELEMETRY
 from .api import broadcast, make_app, screen_sleep_s
+from .listen_timer import ListenTimer
 from .players import Players
 from .screen import Screen
 from .soloist import Soloist
@@ -83,7 +84,9 @@ async def serve(args):
     if soloist is not None:
         soloist_setup = SoloistSetup(soloist, data)
         shelf = SpotifyShelf(player, uploads, rescan, lambda: send({"type": "spotify"}), setup=soloist_setup)
-    app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env", wifi, shelf, Speech(Path(args.learn_clips)))
+    speech = Speech(Path(args.learn_clips))
+    timer = ListenTimer(store, player, speech, send)
+    app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env", wifi, shelf, speech, timer)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", args.port).start()
@@ -97,6 +100,8 @@ async def serve(args):
         await upload_runner.setup()
         await web.TCPSite(upload_runner, None, args.upload_port).start()
         log.info("upload page on port %d", args.upload_port)
+
+    timer.resume()
 
     async def start_playback():
         player.mpd = await _connect_mpd(args.mpd_host, args.mpd_port)
@@ -141,6 +146,7 @@ async def serve(args):
     for task in (*tasks, telemetry_start, wifi_start):
         task.cancel()
     screen.close()
+    await timer.close()
     await player.stop()
     await runner.cleanup()
     if upload_runner is not None:

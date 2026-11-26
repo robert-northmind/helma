@@ -993,6 +993,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Spotify can\'t play right now.'**
   String get spotifyCantPlay;
+
+  /// Parent mode row and screen title: the listening timer
+  ///
+  /// In en, this message translates to:
+  /// **'Timer'**
+  String get timer;
+
+  /// Timer row: how long the child may listen
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get timerLength;
+
+  /// Timer row: what happens at the end
+  ///
+  /// In en, this message translates to:
+  /// **'When time is up'**
+  String get timerWhenUp;
+
+  /// Timer mode: stop and play a jingle
+  ///
+  /// In en, this message translates to:
+  /// **'Play a sound'**
+  String get timerAlarm;
+
+  /// Timer mode: stop and lock until the parent PIN
+  ///
+  /// In en, this message translates to:
+  /// **'Lock the GPi'**
+  String get timerLock;
+
+  /// Timer row: start the timer
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get timerStart;
+
+  /// Timer row while one runs: start a new one
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get timerStartAgain;
+
+  /// Timer row while one runs
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel timer'**
+  String get timerCancel;
+
+  /// Big text when the listening timer ran out
+  ///
+  /// In en, this message translates to:
+  /// **'Time\'s up!'**
+  String get timeUp;
+
+  /// Under Time's up (alarm): any button closes it
+  ///
+  /// In en, this message translates to:
+  /// **'Press any button'**
+  String get timeUpPress;
+
+  /// Under Time's up when the GPi is locked
+  ///
+  /// In en, this message translates to:
+  /// **'A grown-up can unlock it'**
+  String get timeUpLocked;
+
+  /// Button hint and row on the lock screen
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get unlock;
+
+  /// Parent mode's Timer row: time left, e.g. 18 min
+  ///
+  /// In en, this message translates to:
+  /// **'{left} left'**
+  String timerLeft(String left);
+
+  /// Lock screen row after the PIN: start another timer
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} more minutes'**
+  String moreMinutes(int minutes);
 }
 
 class _AppLocalizationsDelegate

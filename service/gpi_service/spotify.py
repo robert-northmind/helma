@@ -58,6 +58,8 @@ class SpotifyPlayer:
         self._saver: asyncio.Task | None = None
         self._quiet_until = 0.0  # monotonic; see SETTLE
         self._tasks: set[asyncio.Task] = set()
+        # Part of the cap to play at, 0 to 1: the listening timer fades out.
+        self.fade = 1.0
 
     # What plays
 
@@ -353,7 +355,8 @@ class SpotifyPlayer:
     # Following Soloist
 
     def volume_cap(self) -> int:
-        return volume_cap(self.store)
+        """The cap, turned down while the listening timer fades out."""
+        return round(volume_cap(self.store) * self.fade)
 
     async def apply_volume_cap(self):
         """The cap changed. While play() or read_tracks() has the sound

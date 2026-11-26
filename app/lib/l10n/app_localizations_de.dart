@@ -549,4 +549,50 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get spotifyCantPlay => 'Spotify kann gerade nicht spielen.';
+
+  @override
+  String get timer => 'Timer';
+
+  @override
+  String get timerLength => 'Dauer';
+
+  @override
+  String get timerWhenUp => 'Wenn die Zeit um ist';
+
+  @override
+  String get timerAlarm => 'Ton abspielen';
+
+  @override
+  String get timerLock => 'GPi sperren';
+
+  @override
+  String get timerStart => 'Starten';
+
+  @override
+  String get timerStartAgain => 'Neu starten';
+
+  @override
+  String get timerCancel => 'Timer abbrechen';
+
+  @override
+  String get timeUp => 'Die Zeit ist um!';
+
+  @override
+  String get timeUpPress => 'Drück eine Taste';
+
+  @override
+  String get timeUpLocked => 'Ein Erwachsener kann entsperren';
+
+  @override
+  String get unlock => 'Entsperren';
+
+  @override
+  String timerLeft(String left) {
+    return 'noch $left';
+  }
+
+  @override
+  String moreMinutes(int minutes) {
+    return 'Noch $minutes Minuten';
+  }
 }

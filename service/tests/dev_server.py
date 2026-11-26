@@ -28,6 +28,7 @@ from PIL import Image
 
 from gpi_service import library
 from gpi_service.api import broadcast, make_app
+from gpi_service.listen_timer import ListenTimer
 from gpi_service.players import Players
 from gpi_service.speech import Speech
 from gpi_service.spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
@@ -141,7 +142,9 @@ async def main(port: int):
     # The learning games' clips from the checkout, out of the Mac's speakers.
     clips = Path(__file__).parents[2] / "app" / "assets" / "learn"
     speech = Speech(clips, ["afplay"] if sys.platform == "darwin" else None)
-    app = make_app(player, store, covers, uploads=uploads, library_dir=library_dir, spotify=shelf, speech=speech)
+    timer = ListenTimer(store, player, speech, lambda m: app and broadcast(app, m))
+    app = make_app(player, store, covers, uploads=uploads, library_dir=library_dir, spotify=shelf, speech=speech, timer=timer)
+    timer.resume()
 
     async def spotify_cover(request: web.Request) -> web.Response:
         """What Spotify's CDN would serve for a cover."""

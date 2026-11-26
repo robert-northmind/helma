@@ -148,5 +148,19 @@
   "learnTipLetters": "Fragen, mit welchem Laut ein Wort anfängt: Mama, Sonne, Ball.",
   "learnTipTogether": "Daneben sitzen, während das Kind spielt, hilft mehr als alles in den Spielen.",
   "spotifyNeedsWifi": "Spotify braucht WLAN.",
-  "spotifyCantPlay": "Spotify kann gerade nicht spielen."
+  "spotifyCantPlay": "Spotify kann gerade nicht spielen.",
+  "timer": "Timer",
+  "timerLength": "Dauer",
+  "timerWhenUp": "Wenn die Zeit um ist",
+  "timerAlarm": "Ton abspielen",
+  "timerLock": "GPi sperren",
+  "timerStart": "Starten",
+  "timerStartAgain": "Neu starten",
+  "timerCancel": "Timer abbrechen",
+  "timeUp": "Die Zeit ist um!",
+  "timeUpPress": "Drück eine Taste",
+  "timeUpLocked": "Ein Erwachsener kann entsperren",
+  "unlock": "Entsperren",
+  "timerLeft": "noch {left}",
+  "moreMinutes": "Noch {minutes} Minuten"
 }

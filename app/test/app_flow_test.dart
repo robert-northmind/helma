@@ -309,6 +309,7 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 50)); // the fake's answer
     expect(find.text('Manage library'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowDown); // past Timer
     await _press(tester, LogicalKeyboardKey.enter);
     await tester.pump(const Duration(milliseconds: 50)); // the fake's answer
     expect(find.textContaining('Code: '), findsOneWidget);

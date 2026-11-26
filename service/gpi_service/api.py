@@ -91,7 +91,20 @@ HTTP
                             on the Learn screen; without it the stored
                             language. 400 for a name that isn't a-z, 0-9,
                             _ or a language that isn't two letters; a clip
-                            without a file is skipped (see speech.py)
+                            without a file is skipped (see speech.py);
+                            while the GPi is locked nothing is said
+    GET /api/timer          {state, mode, left, minutes, lastMode}: the
+                            listening timer (see listen_timer.py). state:
+                            off | running | done (the alarm went off, the
+                            UI shows "Time's up") | locked; mode: alarm |
+                            lock, the running one's or the last; left:
+                            seconds while running, else null; minutes,
+                            lastMode: what was picked last
+    POST /api/timer         {"minutes": 1..MAX_MINUTES, "mode"} starts one
+                            (replacing one that runs, ending a lock) ->
+                            GET's answer
+    DELETE /api/timer       no timer and no lock -> GET's answer
+    POST /api/timer/dismiss "Time's up" was seen: done -> off
 WebSocket /api/ws (JSON messages)
     service -> UI  {"type": "state", itemId, trackIndex, trackCount,
                     trackTitle, position, duration, playing}   on change;
@@ -114,6 +127,8 @@ WebSocket /api/ws (JSON messages)
                     "disconnected"|"off", "bars": 0-4, "clock": bool}
                     on connect and on change; clock: the time is right
                     (synced this boot)
+                   {"type": "timer", state, mode, left}   on connect and
+                    on change, as GET /api/timer (the UI counts down)
     UI -> service  {"type": "play", "itemId": "..."} (at its resume point;
                     with "track": index, from that track's start) |
                    {"type": "toggle"} |
@@ -138,6 +153,7 @@ from .screen import Screen
 from .speech import Speech, valid_clip, valid_language
 from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from .library import item_cover_url, series_list
+from .listen_timer import MAX_MINUTES, MODES, ListenTimer
 from .store import DEFAULTS, LANGUAGES, VOLUME_OUTPUTS, Store, current_language, volume_cap, volume_output
 from .telemetry import TELEMETRY, trace_requests
 from .upload import Uploads, info
@@ -157,6 +173,7 @@ UPLOADS = web.AppKey("uploads", Uploads)
 WIFI = web.AppKey("wifi", Wifi)
 LIBRARY = web.AppKey("library", Path)
 SPEECH = web.AppKey("speech", Speech)
+TIMER = web.AppKey("timer", ListenTimer)
 
 _SAFE_ID = re.compile(r"^[^/\\\x00]+$")
 
@@ -173,6 +190,7 @@ def make_app(
     wifi: Wifi | None = None,
     spotify: SpotifyShelf | None = None,
     speech: Speech | None = None,
+    timer: ListenTimer | None = None,
 ) -> web.Application:
     """library_dir: for series' own covers (none without it). look_file:
     kept in step with the theme setting (see write_look_file)."""
@@ -224,6 +242,12 @@ def make_app(
         app[SPEECH] = speech
         app.router.add_post("/api/learn/say", _learn_say)
         app.on_shutdown.append(lambda app: speech.stop())
+    if timer is not None:
+        app[TIMER] = timer
+        app.router.add_get("/api/timer", _timer)
+        app.router.add_post("/api/timer", _start_timer)
+        app.router.add_delete("/api/timer", _cancel_timer)
+        app.router.add_post("/api/timer/dismiss", _dismiss_timer)
     add_spotify_routes(app, spotify)
     app.router.add_get("/api/items/{id}/tracks", _tracks)
     app.router.add_get("/api/series", _series)
@@ -260,8 +284,41 @@ async def _learn_say(request: web.Request) -> web.Response:
     language = body.get("language", request.app[STORE].setting("language"))
     if not valid_language(language):
         raise web.HTTPBadRequest(text="language must be two letters")
+    timer = request.app.get(TIMER)
+    if timer is not None and timer.state == "locked":
+        return web.json_response({})
     await request.app[SPEECH].say(clips, language, before=request.app[PLAYER].pause)
     return web.json_response({})
+
+
+async def _timer(request: web.Request) -> web.Response:
+    return web.json_response(request.app[TIMER].info())
+
+
+async def _start_timer(request: web.Request) -> web.Response:
+    body = await request.json()
+    minutes = body.get("minutes") if isinstance(body, dict) else None
+    mode = body.get("mode") if isinstance(body, dict) else None
+    if isinstance(minutes, bool) or not isinstance(minutes, int) or not 1 <= minutes <= MAX_MINUTES:
+        raise web.HTTPBadRequest(text=f"minutes must be a whole number from 1 to {MAX_MINUTES}")
+    if mode not in MODES:
+        raise web.HTTPBadRequest(text=f"mode must be one of {', '.join(MODES)}")
+    timer = request.app[TIMER]
+    timer.remember(minutes, mode)
+    timer.start(minutes * 60, mode)
+    return web.json_response(timer.info())
+
+
+async def _cancel_timer(request: web.Request) -> web.Response:
+    timer = request.app[TIMER]
+    timer.cancel()
+    return web.json_response(timer.info())
+
+
+async def _dismiss_timer(request: web.Request) -> web.Response:
+    timer = request.app[TIMER]
+    timer.dismiss()
+    return web.json_response(timer.info())
 
 
 async def _close_sockets(app: web.Application):
@@ -613,6 +670,8 @@ async def _ws(request: web.Request) -> web.WebSocketResponse:
             await ws.send_json(app[SCREEN].message())
         if STATUS in app:
             await ws.send_json(app[STATUS].message())
+        if TIMER in app:
+            await ws.send_json(app[TIMER].message())
         async for msg in ws:
             if msg.type != WSMsgType.TEXT:
                 continue

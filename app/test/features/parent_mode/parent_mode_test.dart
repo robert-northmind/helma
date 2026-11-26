@@ -104,6 +104,7 @@ void main() {
     expect(find.text('Enter the parent PIN'), findsOneWidget);
 
     await _enter(tester, '1234');
+    await _press(tester, LogicalKeyboardKey.arrowDown); // past Timer
     await _press(tester, LogicalKeyboardKey.enter); // Manage library
     expect(_path(container), Routes.manageLibrary);
     await _press(tester, LogicalKeyboardKey.escape);
@@ -115,6 +116,7 @@ void main() {
     expect(find.text('Enter the parent PIN'), findsOneWidget);
 
     await _enter(tester, '1234');
+    await _press(tester, LogicalKeyboardKey.arrowDown); // past Timer
     await _press(tester, LogicalKeyboardKey.enter); // Manage library
     backend.sleep();
     await tester.pumpAndSettle();
@@ -137,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_path(container), Routes.parentMode, reason: 'behind the PIN');
     await _enter(tester, '1234');
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 5; i++) {
       await _press(tester, LogicalKeyboardKey.arrowDown);
     }
     expect(find.textContaining('Speaker · 90 %'), findsOneWidget);
@@ -172,7 +174,7 @@ void main() {
     container.read(appRouterProvider).go(Routes.parentMode);
     await tester.pumpAndSettle();
     await _enter(tester, '1234');
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 7; i++) {
       await _press(tester, LogicalKeyboardKey.arrowDown);
     }
     await _press(tester, LogicalKeyboardKey.enter); // Change PIN

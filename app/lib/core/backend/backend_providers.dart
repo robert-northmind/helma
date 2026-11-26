@@ -21,6 +21,10 @@ const _serviceUrl = String.fromEnvironment('GPI_SERVICE_URL');
 /// started an album from Spotify on the device, to try saving it.
 const _fakeCast = bool.fromEnvironment('GPI_FAKE_CAST');
 
+/// `--dart-define=GPI_FAKE_FAST_TIMER=true`: the fake's listening timer
+/// counts seconds instead of minutes, to try it.
+const _fakeFastTimer = bool.fromEnvironment('GPI_FAKE_FAST_TIMER');
+
 final playerBackendProvider = Provider<PlayerBackend>((ref) {
   final useService = _backendChoice.isEmpty
       ? Platform.isLinux
@@ -34,6 +38,9 @@ final playerBackendProvider = Provider<PlayerBackend>((ref) {
           spotifyStart: const Duration(milliseconds: 1500),
         );
   if (backend is FakeBackend && _fakeCast) backend.castFromPhone();
+  if (backend is FakeBackend && _fakeFastTimer) {
+    backend.timerMinute = const Duration(seconds: 1);
+  }
   ref.onDispose(backend.dispose);
   return backend;
 });
@@ -88,6 +95,22 @@ class DeviceStatusNotifier extends Notifier<DeviceStatus> {
   @override
   DeviceStatus build() {
     final source = ref.watch(playerBackendProvider).status;
+    void update() => state = source.value;
+    source.addListener(update);
+    ref.onDispose(() => source.removeListener(update));
+    return source.value;
+  }
+}
+
+/// The listening timer, as the device service last said.
+final listenTimerProvider = NotifierProvider<ListenTimerNotifier, ListenTimer>(
+  ListenTimerNotifier.new,
+);
+
+class ListenTimerNotifier extends Notifier<ListenTimer> {
+  @override
+  ListenTimer build() {
+    final source = ref.watch(playerBackendProvider).timer;
     void update() => state = source.value;
     source.addListener(update);
     ref.onDispose(() => source.removeListener(update));

@@ -1018,6 +1018,7 @@ class FakeBackend implements PlayerBackend {
   @override
   Future<void> play(String itemId, {int? track}) async {
     await Future<void>.delayed(latency);
+    if (_locked) return;
     final s = _state.value;
     if (!(s.itemId == itemId && track == null) && _spotifyRefuses(itemId)) {
       return;
@@ -1057,14 +1058,14 @@ class FakeBackend implements PlayerBackend {
   @override
   Future<void> togglePause() async {
     await Future<void>.delayed(latency);
-    if (!_loaded || _state.value.starting) return;
+    if (_locked || !_loaded || _state.value.starting) return;
     _emit(playing: !_state.value.playing);
   }
 
   @override
   Future<void> nextTrack() async {
     await Future<void>.delayed(latency);
-    _skip(1);
+    if (!_locked) _skip(1);
   }
 
   @override
@@ -1194,8 +1195,69 @@ class FakeBackend implements PlayerBackend {
     _spotifyChanges.close();
     _playFailures.close();
     _trackEnd?.cancel();
+    _timerEnd?.cancel();
     _state.dispose();
     screenOn.dispose();
     status.dispose();
+    timer.dispose();
+  }
+
+  // The listening timer. No sounds: the fake plays none.
+
+  /// How long a timer minute lasts; tests and `GPI_FAKE_FAST_TIMER` shorten
+  /// it.
+  Duration timerMinute = const Duration(minutes: 1);
+
+  @override
+  final ValueNotifier<ListenTimer> timer = ValueNotifier(const ListenTimer());
+
+  TimerChoice timerChoice = (minutes: 20, mode: TimerMode.alarm);
+  Timer? _timerEnd;
+
+  bool get _locked => timer.value.phase == TimerPhase.locked;
+
+  @override
+  Future<TimerChoice> lastTimerChoice() async {
+    await Future<void>.delayed(latency);
+    return timerChoice;
+  }
+
+  @override
+  Future<void> startTimer({
+    required int minutes,
+    required TimerMode mode,
+  }) async {
+    await Future<void>.delayed(latency);
+    timerChoice = (minutes: minutes, mode: mode);
+    _timerEnd?.cancel();
+    final length = timerMinute * minutes;
+    timer.value = ListenTimer(
+      phase: TimerPhase.running,
+      mode: mode,
+      endsAt: DateTime.now().add(length),
+    );
+    _timerEnd = Timer(length, () {
+      if (_disposed) return;
+      if (_state.value.playing) _emit(playing: false);
+      timer.value = ListenTimer(
+        phase: mode == TimerMode.lock ? TimerPhase.locked : TimerPhase.done,
+        mode: mode,
+      );
+    });
+  }
+
+  @override
+  Future<void> cancelTimer() async {
+    await Future<void>.delayed(latency);
+    _timerEnd?.cancel();
+    timer.value = ListenTimer(mode: timer.value.mode);
+  }
+
+  @override
+  Future<void> dismissTimer() async {
+    await Future<void>.delayed(latency);
+    if (timer.value.phase == TimerPhase.done) {
+      timer.value = ListenTimer(mode: timer.value.mode);
+    }
   }
 }

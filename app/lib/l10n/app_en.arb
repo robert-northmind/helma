@@ -735,5 +735,71 @@
   "spotifyCantPlay": "Spotify can't play right now.",
   "@spotifyCantPlay": {
     "description": "Notice over any screen: Spotify did not start an item"
+  },
+  "timer": "Timer",
+  "@timer": {
+    "description": "Parent mode row and screen title: the listening timer"
+  },
+  "timerLength": "Length",
+  "@timerLength": {
+    "description": "Timer row: how long the child may listen"
+  },
+  "timerWhenUp": "When time is up",
+  "@timerWhenUp": {
+    "description": "Timer row: what happens at the end"
+  },
+  "timerAlarm": "Play a sound",
+  "@timerAlarm": {
+    "description": "Timer mode: stop and play a jingle"
+  },
+  "timerLock": "Lock the GPi",
+  "@timerLock": {
+    "description": "Timer mode: stop and lock until the parent PIN"
+  },
+  "timerStart": "Start",
+  "@timerStart": {
+    "description": "Timer row: start the timer"
+  },
+  "timerStartAgain": "Start again",
+  "@timerStartAgain": {
+    "description": "Timer row while one runs: start a new one"
+  },
+  "timerCancel": "Cancel timer",
+  "@timerCancel": {
+    "description": "Timer row while one runs"
+  },
+  "timeUp": "Time's up!",
+  "@timeUp": {
+    "description": "Big text when the listening timer ran out"
+  },
+  "timeUpPress": "Press any button",
+  "@timeUpPress": {
+    "description": "Under Time's up (alarm): any button closes it"
+  },
+  "timeUpLocked": "A grown-up can unlock it",
+  "@timeUpLocked": {
+    "description": "Under Time's up when the GPi is locked"
+  },
+  "unlock": "Unlock",
+  "@unlock": {
+    "description": "Button hint and row on the lock screen"
+  },
+  "timerLeft": "{left} left",
+  "@timerLeft": {
+    "description": "Parent mode's Timer row: time left, e.g. 18 min",
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "moreMinutes": "{minutes} more minutes",
+  "@moreMinutes": {
+    "description": "Lock screen row after the PIN: start another timer",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   }
 }

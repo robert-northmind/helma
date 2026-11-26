@@ -543,4 +543,50 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get spotifyCantPlay => 'Spotify kan inte spela just nu.';
+
+  @override
+  String get timer => 'Timer';
+
+  @override
+  String get timerLength => 'Längd';
+
+  @override
+  String get timerWhenUp => 'När tiden är slut';
+
+  @override
+  String get timerAlarm => 'Spela ett ljud';
+
+  @override
+  String get timerLock => 'Lås GPi:n';
+
+  @override
+  String get timerStart => 'Starta';
+
+  @override
+  String get timerStartAgain => 'Starta om';
+
+  @override
+  String get timerCancel => 'Avbryt timern';
+
+  @override
+  String get timeUp => 'Tiden är slut!';
+
+  @override
+  String get timeUpPress => 'Tryck på en knapp';
+
+  @override
+  String get timeUpLocked => 'En vuxen kan låsa upp';
+
+  @override
+  String get unlock => 'Lås upp';
+
+  @override
+  String timerLeft(String left) {
+    return '$left kvar';
+  }
+
+  @override
+  String moreMinutes(int minutes) {
+    return '$minutes minuter till';
+  }
 }

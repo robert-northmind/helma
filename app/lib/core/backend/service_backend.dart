@@ -26,6 +26,7 @@ class ServiceBackend implements PlayerBackend {
   final _playFailures = StreamController<PlayFailure>.broadcast();
   final _screenOn = ValueNotifier(true);
   final _status = ValueNotifier(const DeviceStatus.unknown());
+  final _timer = ValueNotifier(const ListenTimer());
   final _http = HttpClient()..connectionTimeout = const Duration(seconds: 2);
   WebSocket? _ws;
   Timer? _retry;
@@ -45,6 +46,9 @@ class ServiceBackend implements PlayerBackend {
 
   @override
   ValueListenable<DeviceStatus> get status => _status;
+
+  @override
+  ValueListenable<ListenTimer> get timer => _timer;
 
   Future<void> _connect() async {
     if (_closed) return;
@@ -105,6 +109,8 @@ class ServiceBackend implements PlayerBackend {
           bars: msg['bars'] as int? ?? 0,
           clockSet: msg['clock'] as bool? ?? false,
         );
+      case 'timer':
+        _timer.value = _listenTimer(msg);
       case 'button':
         final action = PadAction.values.asNameMap()[msg['action']];
         if (action != null) {
@@ -548,6 +554,45 @@ class ServiceBackend implements PlayerBackend {
     }
   }
 
+  static ListenTimer _listenTimer(Map<String, Object?> j) {
+    final left = j['left'] as num?;
+    return ListenTimer(
+      phase: TimerPhase.values.asNameMap()[j['state']] ?? TimerPhase.off,
+      mode: _timerMode(j['mode']),
+      endsAt: left == null
+          ? null
+          : DateTime.now().add(Duration(milliseconds: (left * 1000).round())),
+    );
+  }
+
+  static TimerMode _timerMode(Object? mode) =>
+      mode == 'lock' ? TimerMode.lock : TimerMode.alarm;
+
+  @override
+  Future<TimerChoice> lastTimerChoice() async {
+    final j = await _getJson('/api/timer');
+    return (
+      minutes: j?['minutes'] as int? ?? 20,
+      mode: _timerMode(j?['lastMode']),
+    );
+  }
+
+  // The WebSocket brings the new state.
+  @override
+  Future<void> startTimer({required int minutes, required TimerMode mode}) =>
+      _post('/api/timer', {'minutes': minutes, 'mode': mode.name});
+
+  @override
+  Future<void> cancelTimer() async {
+    final req = await _http.deleteUrl(base.replace(path: '/api/timer'));
+    final resp = await req.close();
+    await resp.drain<void>();
+    if (resp.statusCode >= 300) throw HttpException('${resp.statusCode}');
+  }
+
+  @override
+  Future<void> dismissTimer() => _post('/api/timer/dismiss', const {});
+
   /// `POST <path>` with [body] as JSON.
   Future<void> _post(String path, Map<String, Object?> body) async {
     final req = await _http.postUrl(base.replace(path: path));
@@ -623,5 +668,6 @@ class ServiceBackend implements PlayerBackend {
     _state.dispose();
     _screenOn.dispose();
     _status.dispose();
+    _timer.dispose();
   }
 }

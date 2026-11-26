@@ -26,12 +26,14 @@ final _keys = {
 
 /// Delivers [PadAction]s from the keyboard and the device service to the
 /// screen on top. Start (and star) always goes to the home screen; X opens
-/// now playing unless the screen uses it.
+/// now playing unless the screen uses it. With [takesEveryButton], the
+/// screen gets Start and X too (the listening timer's screens).
 class PadListener extends ConsumerStatefulWidget {
   const PadListener({
     super.key,
     required this.onAction,
     this.onRelease,
+    this.takesEveryButton = false,
     required this.child,
   });
 
@@ -40,6 +42,7 @@ class PadListener extends ConsumerStatefulWidget {
 
   /// A button came up; for screens that tell taps from holds.
   final void Function(PadAction action)? onRelease;
+  final bool takesEveryButton;
   final Widget child;
 
   @override
@@ -50,6 +53,7 @@ class _PadListenerState extends ConsumerState<PadListener> {
   StreamSubscription<PadEvent>? _buttons;
 
   bool _press(PadAction action) {
+    if (widget.takesEveryButton) return widget.onAction(action);
     if (action == PadAction.start) {
       goHome(context);
       return true;

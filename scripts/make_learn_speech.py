@@ -3,7 +3,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy"]
 # ///
-"""Records what the learning games say, into
+"""Records what the learning games (and the listening timer) say, into
 app/assets/learn/<language>/<clip>.wav (24 kHz mono), with OpenAI's
 text-to-speech (model gpt-4o-mini-tts, voice "marin").
 
@@ -282,9 +282,19 @@ def hints(lang: str) -> dict[str, str]:
     }
 
 
+# What the listening timer says (service/gpi_service/listen_timer.py):
+# two minutes before the end, and at the end after the jingle.
+TIMER = {
+    "de": {"timer_soon": "Noch zwei Minuten!", "timer_up": "Die Zeit ist um!"},
+    "sv": {"timer_soon": "Två minuter kvar!", "timer_up": "Nu är tiden slut!"},
+    "en": {"timer_soon": "Two more minutes!", "timer_up": "Time's up!"},
+}
+
+
 def clips(lang: str) -> dict[str, str]:
     """Clip name → what is said, in [lang]."""
     c = {"de": _de, "sv": _sv, "en": _en}[lang]()
+    c.update(TIMER[lang])
     for game, name in zip(GAMES, NAMES[lang]):
         c[f"g_{game}"] = name if name.endswith("?") else f"{name}."
     return {clip_name(name): text for name, text in c.items()}
@@ -313,7 +323,45 @@ def rattle(knocks=7, seconds=0.7):
     return (np.clip(out, -1, 1) * 0.4 * 32767).astype(np.int16)
 
 
+def music_box(notes, bpm=132, volume=0.32, tail=0.5):
+    """A little tune on a music box: (Hz, beat, beats) per note, beats
+    from the start; each note rings on and fades, for [tail] seconds after
+    the last one ends."""
+    beat = 60 / bpm
+    end = max(at + length for _, at, length in notes) * beat + tail
+    out = np.zeros(int(RATE * end))
+    for hz, at, length in notes:
+        t = np.arange(int(RATE * (length * beat + 1.0))) / RATE
+        tone = (
+            np.sin(2 * np.pi * hz * t)
+            + 0.35 * np.sin(2 * np.pi * 2 * hz * t) * np.exp(-6 * t)
+            + 0.12 * np.sin(2 * np.pi * 3.01 * hz * t) * np.exp(-9 * t)
+        )
+        tone *= np.exp(-3.2 * t) * np.minimum(1, t * 400)
+        start = int(RATE * at * beat)
+        out[start : start + t.size] += tone[: out.size - start]
+    fade = min(out.size, int(RATE * 0.3))
+    out[-fade:] *= np.linspace(1, 0, fade)
+    out /= max(1.0, np.abs(out).max())
+    return (out * volume * 32767).astype(np.int16)
+
+
+# Note frequencies (Hz).
+C5, D5, E5, F5, G5, A5, C6, E6 = 523.3, 587.3, 659.3, 698.5, 784.0, 880.0, 1046.5, 1318.5
+C4, G4 = 261.6, 392.0
+
 EFFECTS = {
+    # Two soft notes: "two more minutes".
+    "timer_chime": lambda: music_box([(E6, 0, 1), (C6, 1, 2)], bpm=100, volume=0.28),
+    # Winding down to rest, with a low note under the last one.
+    "timer_jingle": lambda: music_box(
+        [
+            (G5, 0, 1), (E5, 1, 1), (C5, 2, 1),
+            (A5, 3, 1), (G5, 4, 1), (E5, 5, 1),
+            (F5, 6, 1), (D5, 7, 1), (G4, 7, 1),
+            (C5, 8, 3), (C4, 8, 3), (E5, 8.5, 2.5),
+        ]
+    ),
     "fx_start": lambda: tones([523, 659, 784], length=0.14),
     "fx_right": lambda: tones([784, 1047], length=0.18),
     "fx_wrong": lambda: tones([262], length=0.22, decay=14, volume=0.25),

@@ -33,6 +33,9 @@ class Players:
         # that an item didn't start (item id, reason).
         self.online: Callable[[], bool] = lambda: True
         self.on_play_failed: Callable[[str, str], None] = lambda item_id, reason: None
+        # Set by listen_timer.py: false while the GPi is locked, when
+        # nothing may play.
+        self.allowed: Callable[[], bool] = lambda: True
         self._on_spotify = False
         self._sent: tuple[dict, float] | None = None  # last Spotify state sent, monotonic time
         self._switch = asyncio.Lock()
@@ -67,7 +70,15 @@ class Players:
 
     # Commands
 
+    def _locked(self, what: str) -> bool:
+        if self.allowed():
+            return False
+        log.info("%s: locked", what)
+        return True
+
     async def play(self, item_id: str, track: int | None = None):
+        if self._locked("play"):
+            return
         item = self.store.item(item_id)
         if item is None:
             log.warning("play: unknown item %r", item_id)
@@ -115,6 +126,8 @@ class Players:
         return self.spotify if self._on_spotify else self.local
 
     async def toggle(self):
+        if self._locked("toggle"):
+            return
         sp = self.spotify
         if self._on_spotify and sp.needs_start and not self.online():
             self._failed(sp.item_id, "offline")
@@ -136,14 +149,45 @@ class Players:
         speaker to itself). Does nothing when nothing plays."""
         await self._current.pause()
 
+    @property
+    def playing(self) -> bool:
+        return bool(self.state()["playing"])
+
+    async def resume(self):
+        """Play on after pause(), if nothing else started meanwhile."""
+        if not self.playing:
+            await self.toggle()
+
+    async def fade_out(self, seconds: float, steps: int = 10):
+        """Turn the sound down to nothing over `seconds`, then pause and
+        put the volume back for next time. Does nothing when nothing plays."""
+        if not self.playing:
+            return
+        try:
+            for step in range(steps - 1, -1, -1):
+                await self._set_fade(step / steps)
+                await asyncio.sleep(seconds / steps)
+            await self.pause()
+        finally:
+            await self._set_fade(1.0)
+
+    async def _set_fade(self, fade: float):
+        self.local.fade = fade
+        if self.spotify:
+            self.spotify.fade = fade
+        await self.apply_volume_cap()
+
     async def next(self):
-        await self._current.next()
+        if not self._locked("next"):
+            await self._current.next()
 
     async def previous(self):
-        await self._current.previous()
+        if not self._locked("previous"):
+            await self._current.previous()
 
     async def seek_by(self, delta: float):
-        await self._current.seek_by(delta)
+        if not self._locked("seek"):
+            await self._current.seek_by(delta)
 
     async def forget_missing(self):
         await self.local.forget_missing()
@@ -168,6 +212,10 @@ class Players:
 
     def _spotify_changed(self):
         self.on_spotify_change()
+        if self.spotify.playing and not self.allowed():
+            # Started from a phone while the GPi is locked.
+            self._spawn(self.spotify.pause())
+            return
         if not self._on_spotify:
             if not self.spotify.playing:
                 return

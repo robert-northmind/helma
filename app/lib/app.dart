@@ -65,13 +65,16 @@ class _WithStatusBar extends ConsumerWidget {
             top: 0,
             left: 0,
             right: 0,
-            // Not over the learning games, which use the whole screen.
+            // Not over the learning games and Time's up, which use the
+            // whole screen.
             child: ListenableBuilder(
               listenable: route,
-              builder: (_, _) =>
-                  Routes.isLearn(route.currentConfiguration.uri.path)
-                  ? const SizedBox()
-                  : const StatusBar(),
+              builder: (_, _) {
+                final path = route.currentConfiguration.uri.path;
+                return Routes.isLearn(path) || path == Routes.timeUp
+                    ? const SizedBox()
+                    : const StatusBar();
+              },
             ),
           ),
       ],
