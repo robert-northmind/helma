@@ -29,6 +29,7 @@
 !system/*.conf
 !system/gpi-maint
 !system/initramfs/**
+!system/networkmanager/*.conf
 !system/pulse/*.pa
 !system/soloist/fetch
 !app/
