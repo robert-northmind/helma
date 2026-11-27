@@ -16,13 +16,17 @@ keeps to one language (de, sv, en). A language costs well under a dollar.
 
 The voice doesn't always say a letter's sound as written: now and then it
 says the letter's name, another sound, the sound twice, or nothing.
---listen has every clip with a letter's sound written down again (OpenAI's
-whisper-1), and records the ones again where that isn't the letter; the
-ones still wrong after several tries are listed, to be judged by ear.
+--listen checks every clip with a letter's sound twice: whisper-1 writes
+it down (it hears a sound said twice, or an m for an n), and gpt-audio-1.5
+is asked what was said (it hears the letter's name, or a vowel hung on,
+where whisper writes "L" either way). A clip either of them doesn't pass
+is recorded again, up to --tries times (default 8); the ones still wrong
+are listed, to be judged by ear.
 The clip names are what the app asks its Speaker for
 (app/lib/features/learn/domain/games.dart) and the same in every
 language; what is said is written for each language on its own.
 """
+import base64
 import concurrent.futures
 import json
 import io
@@ -42,6 +46,8 @@ from learn_words import GAMES, HINTS, LETTERS, NAMES  # noqa: E402
 
 MODEL = "gpt-4o-mini-tts"
 VOICE = "marin"
+JUDGE = "gpt-audio-1.5"
+LANGUAGE = {"de": "German", "sv": "Swedish", "en": "American English"}
 # How she speaks; the same for every clip of a language.
 INSTRUCTIONS = {
     "de": (
@@ -451,13 +457,74 @@ def written(key: str, samples: np.ndarray, lang: str) -> str:
     return ""
 
 
+def judged(key: str, samples: np.ndarray, lang: str, letter: str, text: str) -> bool:
+    """Whether gpt-audio-1.5 hears [letter]'s sound in [samples] (a clip
+    saying [text]) where [text] has it in quotation marks: once, not the
+    letter's name, not with a vowel after it, and the rest all said."""
+    question = (
+        f"This is a {LANGUAGE[lang]} clip for a phonics game for a five-year-old. "
+        f"The script is: {text}\n"
+        "Where the script has a sound in quotation marks, the speaker must say the "
+        f"phonics sound of the letter {letter} (the sound the word with it starts "
+        "with) exactly once: not the letter's name as in the alphabet, not repeated "
+        "(like 'l, l' or 'w-w-w'), with no vowel after it, and not another sound "
+        "(tell n and m apart carefully). Listen carefully. Answer with JSON only: "
+        '{"verdict": "sound" | "name" | "repeated" | "vowel_added" | '
+        '"wrong_sound" | "missing", "rest_ok": true | false}, where rest_ok says '
+        "whether the rest of the script was said correctly."
+    )
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(samples.tobytes())
+    request = urllib.request.Request(
+        "https://api.openai.com/v1/chat/completions",
+        data=json.dumps({
+            "model": JUDGE,
+            "modalities": ["text"],
+            "messages": [{"role": "user", "content": [
+                {"type": "text", "text": question},
+                {"type": "input_audio", "input_audio": {
+                    "data": base64.b64encode(audio.getvalue()).decode(),
+                    "format": "wav",
+                }},
+            ]}],
+        }).encode(),
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+        },
+    )
+    for attempt in range(6):
+        try:
+            reply = json.loads(urllib.request.urlopen(request, timeout=120).read())
+            answer = reply["choices"][0]["message"]["content"] or ""
+        except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as e:
+            status = getattr(e, "code", None)
+            if status in (400, 401, 403, 404) or attempt == 5:
+                raise
+            time.sleep(2 * (attempt + 1))
+            continue
+        # Now and then it answers in words instead: that clip doesn't pass.
+        try:
+            found = json.loads(answer[answer.index("{") : answer.rindex("}") + 1])
+        except ValueError:
+            return False
+        return found.get("verdict") == "sound" and found.get("rest_ok") is True
+    return False
+
+
 # How whisper writes a letter's sound where that isn't the letter alone
 # or drawn out ("m", "Mmm", "Ah"): language → letter → what may stand
 # there. English short vowels come out as "ah", "eh", "ih", "uh"; a short
 # O is "ah" too. Not listed on purpose: letter names ("tea", "kay") and
 # sounds with a vowel hung on ("nuh", "lul").
 HEARD = {
-    "de": {"Z": r"ts+|z+"},
+    # The German E of Ente is "Äh"; the S of Sonne a buzzing "Zzz"; the W
+    # (written "Vvvv") a "Vvv".
+    "de": {"Z": r"ts+|z+", "E": r"e+h*|ä+h*", "S": r"s+|z+", "W": r"w+|v+"},
     "sv": {},
     "en": {
         "M": r"h?m+", "O": r"a+h+|o+h*|aw", "C": r"k|c", "E": r"e+h*",
@@ -524,10 +591,13 @@ def main():
     if "--key-file" in sys.argv:
         path = sys.argv[sys.argv.index("--key-file") + 1]
         key = pathlib.Path(path).read_text().strip()
+    tries = 8
+    if "--tries" in sys.argv:
+        tries = int(sys.argv[sys.argv.index("--tries") + 1])
     for lang in langs:
         record_language(lang, key, every)
         if listen:
-            listen_to(lang, key)
+            listen_to(lang, key, tries)
 
 
 def record_language(lang: str, key: str, every: bool):
@@ -574,38 +644,46 @@ def record_language(lang: str, key: str, every: bool):
     print(f"{lang}: {len(todo)} recorded, {len(wanted)} clips in {out}")
 
 
-def listen_to(lang: str, key: str, tries: int = 6):
-    """Has every clip with a letter's sound written down again, and
-    records the ones again that don't have it (see sound_heard)."""
+def listen_to(lang: str, key: str, tries: int = 8):
+    """Has every clip with a letter's sound checked by whisper and by
+    gpt-audio-1.5, and records the ones again that either doesn't pass."""
     out = ROOT / lang
     texts, told = clips(lang), hints(lang)
+
+    def heard(samples, letter, text):
+        """None if both pass, else what whisper wrote (or why it failed)."""
+        written_down = written(key, samples, lang)
+        if not sound_heard(lang, letter, text, written_down):
+            return written_down
+        if not judged(key, samples, lang, letter, text):
+            return f"{written_down} (gpt-audio-1.5: not the sound)"
+        return None
 
     def check(item):
         name, letter = item
         text = texts[name]
         with wave.open(str(out / f"{name}.wav")) as w:
             samples = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
-        heard = written(key, samples, lang)
-        if sound_heard(lang, letter, text, heard):
+        wrong = heard(samples, letter, text)
+        if wrong is None:
             return None
         for again in range(1, tries + 1):
             samples = speak(key, text, lang, told.get(name, ""))
             if abs(np.log(max(len(samples), 1) / RATE / usual(text))) > np.log(1.9):
                 continue
-            heard = written(key, samples, lang)
-            if sound_heard(lang, letter, text, heard):
+            wrong = heard(samples, letter, text)
+            if wrong is None:
                 write(out / f"{name}.wav", samples)
                 return (name, again, None)
-        return (name, tries, heard)
+        return (name, tries, wrong)
 
-    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
         results = [r for r in pool.map(check, sounds(lang).items()) if r]
     fixed = [r for r in results if r[2] is None]
     print(f"{lang}: {len(sounds(lang))} clips with a sound, "
           f"{len(fixed)} recorded again, {len(results) - len(fixed)} still unsure:")
-    for name, _, heard in sorted(r for r in results if r[2] is not None):
-        print(f"  {name}: {texts[name]!r} was heard as {heard!r}")
-
+    for name, _, wrong in sorted(r for r in results if r[2] is not None):
+        print(f"  {name}: {texts[name]!r} was heard as {wrong!r}")
 
 if __name__ == "__main__":
     main()

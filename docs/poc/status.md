@@ -48,7 +48,7 @@ Next:
 
 - [ ] The games' voice through Bluetooth headphones: it always comes from the case's speaker (`output_device()` in `service/gpi_service/speech.py`); follows the Bluetooth work, which decides where sound goes
 - [x] Swedish and English: each with its own letter order, words, clock phrases and recorded clips, not a translation of the German
-- [ ] Swedish and English are on the GPi; play them through there with the child, and listen to the German letter prompts, which were silent on the device before (the German clips were never checked by listening back, see `--listen` in [the app's README](../../app/README.md#learn))
+- [ ] Swedish and English are on the GPi; play them through there with the child, and listen to the German letter prompts on the device (re-recorded and checked by ear on the Mac, see `--listen` in [the app's README](../../app/README.md#learn))
 
 Later:
 

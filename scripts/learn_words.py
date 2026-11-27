@@ -13,8 +13,9 @@ order they are taught, and for each letter
 - its sound as it is written for the voice to hold ("Mmmmm"; the voice is
   told to say a quoted sound, not the letter's name). A vowel is written
   as one drawn-out cry ("Iiih"), since "Iiiii" was sometimes said as two
-  sounds. A hiss is short ("Sss") in Swedish and English, where five were
-  held too long; in English so is every held sound.
+  sounds. A hiss is short ("Sss"), where five were held too long; in
+  English so is every held sound, in German the N ("Nnnnn" came out as
+  an m). The German W is written "Vvvv": "Wwwww" was said as "w, w, w".
 - its words, as "picture:Word, ...". Only words that start with the
   letter's plain sound: no "Giraffe" for an English G, no "kyckling" for a
   Swedish K, no "ship" for S. The first word is the letter's own ("M wie
@@ -108,18 +109,18 @@ DE = {
     "A": ("Aaah", "apple:Apfel, monkey:Affe, trafficlight:Ampel, pineapple:Ananas, ant:Ameise, anchor:Anker, avocado:Avocado, axe:Axt"),
     "L": ("Lllll", "lightbulb:Lampe, lion:Löwe, spoon:Löffel, ladder:Leiter, llama:Lama, magnifier:Lupe, lollipop:Lolli, leopard:Leopard"),
     "O": ("Oooh", "grandma:Oma, ear:Ohr, orange:Orange, grandpa:Opa, octopus:Oktopus, otter:Otter"),
-    "S": ("Sssss", "sun:Sonne, sofa:Sofa, sock:Socke, salad:Salat, saw:Säge, saxophone:Saxofon, soap:Seife"),
+    "S": ("Sss", "sun:Sonne, sofa:Sofa, sock:Socke, salad:Salat, saw:Säge, saxophone:Saxofon, soap:Seife"),
     "I": ("Iiih", "hedgehog:Igel, island:Insel"),
     "T": ("T", "tiger:Tiger, tomato:Tomate, cup:Tasse, door:Tür, handbag:Tasche, telephone:Telefon, teddy:Teddy, fir:Tanne, drum:Trommel, tractor:Traktor, taxi:Taxi, cake:Torte"),
     "E": ("Eeeh", "elephant:Elefant, duck:Ente, strawberry:Erdbeere, angel:Engel, earth:Erde"),
-    "N": ("Nnnnn", "nose:Nase, nut:Nuss, rhino:Nashorn, nest:Nest, needle:Nadel, pasta:Nudeln, hippo:Nilpferd"),
+    "N": ("Nnn", "nose:Nase, nut:Nuss, rhino:Nashorn, nest:Nest, needle:Nadel, pasta:Nudeln, hippo:Nilpferd"),
     "R": ("Rrrrr", "rocket:Rakete, rose:Rose, robot:Roboter, rainbow:Regenbogen, ring:Ring, backpack:Rucksack, caterpillar:Raupe, umbrella:Regenschirm, slide:Rutsche"),
     "U": ("Uuuh", "clock:Uhr, ufo:Ufo, briefs:Unterhose"),
     "F": ("Fffff", "fish:Fisch, fire:Feuer, foot:Fuß, bicycle:Fahrrad, frog:Frosch, fox:Fuchs, airplane:Flugzeug, flag:Fahne, feather:Feder, window:Fenster"),
     "B": ("B", "ball:Ball, banana:Banane, bus:Bus, tree:Baum, bear:Bär, book:Buch, bee:Biene, pear:Birne, bread:Brot, glasses:Brille, broom:Besen, bed:Bett, pretzel:Brezel, flower:Blume"),
     "H": ("Hhh", "house:Haus, dog:Hund, rabbit:Hase, hat:Hut, hand:Hand, heart:Herz, hammer:Hammer, jeans:Hose, hen:Huhn, shark:Hai, shirt:Hemd, honey:Honig, helicopter:Hubschrauber"),
     "K": ("K", "cat:Katze, cow:Kuh, cheese:Käse, cakeslice:Kuchen, crown:Krone, candle:Kerze, camel:Kamel, koala:Koala, cactus:Kaktus, cherry:Kirsche, suitcase:Koffer, camera:Kamera, crocodile:Krokodil, kiwi:Kiwi, cookie:Keks"),
-    "W": ("Wwwww", "cloud:Wolke, whale:Wal, die:Würfel, worm:Wurm, wolf:Wolf, waffle:Waffel, wave:Welle, scale:Waage"),
+    "W": ("Vvvv", "cloud:Wolke, whale:Wal, die:Würfel, worm:Wurm, wolf:Wolf, waffle:Waffel, wave:Welle, scale:Waage"),
     "D": ("D", "dino:Dino, can:Dose, dolphin:Delfin, dragon:Drache, shower:Dusche, diamond:Diamant, donut:Donut, thumb:Daumen"),
     "P": ("P", "penguin:Pinguin, pizza:Pizza, mushroom:Pilz, parrot:Papagei, panda:Panda, pepper:Paprika, palm:Palme, paintbrush:Pinsel, package:Paket, popcorn:Popcorn, puzzle:Puzzle"),
     "G": ("G", "fork:Gabel, giraffe:Giraffe, guitar:Gitarre, ghost:Geist, cucumber:Gurke, gift:Geschenk, bell:Glocke, gorilla:Gorilla"),
@@ -200,12 +201,21 @@ def _parse(letters):
 LETTERS = {"de": _parse(DE), "sv": _parse(SV), "en": _parse(EN)}
 
 # What the voice is told besides, for the clips with a letter's sound,
-# where the way it is written wasn't enough (found by ear): the Swedish K
+# where the way it is written wasn't enough (found by ear, and for German
+# by trying each way some 8 times with gpt-audio-1.5 listening): the Swedish K
 # was said as its name, N like an m, a written-out R, U and Ä badly or far
 # too long.
 _AS_IN_WORD = "Ljudet ska låta precis som i början av ordet som följer."
 HINTS = {
-    "de": {},
+    # The German H came out with a vowel ("Ha", "Hö"), the S as its name.
+    "de": {
+        "H": "Der Laut in Anführungszeichen ist nur ein leiser Hauch, wie "
+             "wenn man an eine kalte Fensterscheibe haucht. Ohne Stimme, ohne "
+             "Vokal danach, nicht den Buchstabennamen Ha.",
+        "S": "Der Laut in Anführungszeichen ist der Laut, mit dem das Wort "
+             "Sonne anfängt: ein gesummtes s wie eine Biene. Sprich ihn genau "
+             "einmal, ohne Pause darin. Sag nie den Buchstabennamen Es.",
+    },
     "sv": {
         "R": _AS_IN_WORD,
         "Ä": _AS_IN_WORD,
