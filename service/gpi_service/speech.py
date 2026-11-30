@@ -6,12 +6,17 @@ languages, each with its own recordings under the same names), played by
 A clip without a file is skipped, so without the clips (they are generated,
 see app/assets/learn/README.md) the games run silently.
 
-The case's wheel sets the speaker's volume; nothing is set here.
+`aplay` goes past MPD and its volume, so each clip is turned down to the
+volume cap here, by as much as MPD turns down music and stories. The case's
+wheel turns down from there. A changed cap holds from the next clip on.
 """
 
 import asyncio
 import logging
+import math
 import re
+import wave
+from array import array
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
@@ -41,11 +46,27 @@ def output_device() -> str:
     return "plughw:CARD=Headphones,DEV=0"
 
 
+def gain(volume: int) -> float:
+    """What MPD's software mixer multiplies samples by at `volume` (0 to
+    100): its curve, not a straight line (50 is 0.12, or -18.5 dB)."""
+    if volume >= 100:
+        return 1.0
+    return max(0.0, (math.exp(volume / 25) - 1) / (math.exp(4) - 1))
+
+
+def turned_down(samples: bytes, factor: float) -> bytes:
+    """16 bit samples, multiplied by `factor` (0 to 1)."""
+    return array("h", [int(s * factor) for s in array("h", samples)]).tobytes()
+
+
 class Speech:
-    def __init__(self, clips_dir: Path, command: list[str] | None = None):
+    def __init__(self, clips_dir: Path, command: list[str] | None = None, volume: Callable[[], int] = lambda: 100):
         """command: what plays one file, which is added as its last
-        argument; None: aplay to output_device(), asked for each clip."""
+        argument, at full volume (on the Mac); None: aplay to
+        output_device(), asked for each clip. volume: how loud aplay plays,
+        0 to 100 as MPD's; asked for each clip too."""
         self.clips_dir = clips_dir
+        self._volume = volume
         self._command = command
         self._turn = 0  # the newest call's; an older one stops when it differs
         self._speaking = asyncio.Lock()
@@ -85,12 +106,27 @@ class Speech:
 
     async def _play(self, file: Path, turn: int) -> bool:
         """False: there's no player, so the rest is skipped too."""
-        command = self._command if self._command is not None else ["aplay", "-q", "-D", output_device()]
+        if self._command is not None:
+            return await self._run([*self._command, str(file)], file, turn)
+        try:
+            with wave.open(str(file)) as clip:
+                if clip.getsampwidth() != 2:
+                    raise wave.Error("not 16 bit")
+                # The samples come on stdin, turned down.
+                command = ["aplay", "-q", "-D", output_device(), "-t", "raw", "-f", "S16_LE"]
+                command += ["-r", str(clip.getframerate()), "-c", str(clip.getnchannels()), "-"]
+                return await self._run(command, file, turn, clip)
+        except (OSError, EOFError, wave.Error) as err:
+            log.warning("can't play %s: %s", file.name, err)
+            return True
+
+    async def _run(self, command: list[str], file: Path, turn: int, clip: wave.Wave_read | None = None) -> bool:
+        """_play() with `command`, which gets the samples of `clip` on its
+        stdin."""
         try:
             process = await asyncio.create_subprocess_exec(
                 *command,
-                str(file),
-                stdin=asyncio.subprocess.DEVNULL,
+                stdin=asyncio.subprocess.DEVNULL if clip is None else asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL,
             )
@@ -101,6 +137,8 @@ class Speech:
         try:
             if turn != self._turn:  # cut while it started
                 _terminate(process)
+            if clip is not None:
+                await self._feed(process.stdin, clip)
             status = await process.wait()
             if status > 0:  # not when cut (a signal: negative)
                 log.warning("%s %s: exit status %d", command[0], file.name, status)
@@ -112,6 +150,21 @@ class Speech:
             if self._process is process:
                 self._process = None
         return True
+
+    async def _feed(self, stdin: asyncio.StreamWriter, clip: wave.Wave_read):
+        """In pieces of 0.1 s, while it plays: turning down a whole long clip
+        first takes the Pi almost half a second."""
+        factor = gain(self._volume())
+        try:
+            while samples := clip.readframes(clip.getframerate() // 10):
+                if factor < 1:
+                    samples = await asyncio.to_thread(turned_down, samples, factor)
+                stdin.write(samples)
+                await stdin.drain()
+        except ConnectionError:
+            pass  # the player was cut
+        finally:
+            stdin.close()
 
     async def _cut(self):
         process = self._process

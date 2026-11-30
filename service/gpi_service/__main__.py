@@ -21,7 +21,7 @@ from .soloist_setup import SoloistSetup
 from .speech import CLIPS_DIR, Speech
 from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from .status import Status, clock_synced
-from .store import Store
+from .store import Store, volume_cap
 from .upload import Uploads, make_upload_app
 from .wifi import Wifi
 
@@ -84,7 +84,7 @@ async def serve(args):
     if soloist is not None:
         soloist_setup = SoloistSetup(soloist, data)
         shelf = SpotifyShelf(player, uploads, rescan, lambda: send({"type": "spotify"}), setup=soloist_setup)
-    speech = Speech(Path(args.learn_clips))
+    speech = Speech(Path(args.learn_clips), volume=lambda: volume_cap(store))
     timer = ListenTimer(store, player, speech, send)
     app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env", wifi, shelf, speech, timer)
     runner = web.AppRunner(app, access_log=None)
