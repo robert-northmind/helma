@@ -65,15 +65,35 @@ async def run(
         await asyncio.sleep(interval)
 
 
-async def watch():
-    """On the device only: without /dev/gpiomem (the Mac) it does nothing.
-    Never returns (the service stops when a task ends); after powering off
-    it waits for the SIGTERM."""
-    if os.path.exists(GPIOMEM):
-        try:
-            gpio = GpioMem()
-        except OSError as err:
-            log.warning("power switch fallback off: %s", err)
-        else:
-            await run(lambda: gpio.level(PIN))
+def reader() -> Callable[[], bool] | None:
+    """Reads the switch's level (False: off). None without /dev/gpiomem
+    (the Mac)."""
+    if not os.path.exists(GPIOMEM):
+        return None
+    try:
+        gpio = GpioMem()
+    except OSError as err:
+        log.warning("can't read the power switch: %s", err)
+        return None
+    return lambda: gpio.level(PIN)
+
+
+async def is_off(level: Callable[[], bool] | None, reads: int = 5, interval: float = 0.01) -> bool:
+    """Whether the switch reads off now: most of a few reads, since it may
+    flicker (see above). False when it can't be read."""
+    if level is None:
+        return False
+    low = 0
+    for _ in range(reads):
+        low += not level()
+        await asyncio.sleep(interval)
+    return low * 2 > reads
+
+
+async def watch(level: Callable[[], bool] | None):
+    """Does nothing when the switch can't be read. Never returns (the
+    service stops when a task ends); after powering off it waits for the
+    SIGTERM."""
+    if level is not None:
+        await run(level)
     await asyncio.Event().wait()

@@ -3,7 +3,8 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy"]
 # ///
-"""Records what the learning games (and the listening timer) say, into
+"""Records what the learning games (and the listening timer) say, and makes
+their effects and the sounds for switching on and off, into
 app/assets/learn/<language>/<clip>.wav (24 kHz mono), with OpenAI's
 text-to-speech (model gpt-4o-mini-tts, voice "marin").
 
@@ -357,6 +358,14 @@ C5, D5, E5, F5, G5, A5, C6, E6 = 523.3, 587.3, 659.3, 698.5, 784.0, 880.0, 1046.
 C4, G4 = 261.6, 392.0
 
 EFFECTS = {
+    # Switching on: a soft chord, strummed upwards. Off: slowly back down,
+    # with a low note under the last one.
+    "power_on": lambda: music_box(
+        [(G4, 0, 1), (C5, 0.12, 1), (E5, 0.24, 1), (G5, 0.36, 2)], bpm=150, tail=0.3
+    ),
+    "power_off": lambda: music_box(
+        [(G5, 0, 1), (E5, 0.25, 1), (C5, 0.5, 1), (C4, 0.5, 1)], bpm=130, tail=0.2
+    ),
     # Two soft notes: "two more minutes".
     "timer_chime": lambda: music_box([(E6, 0, 1), (C6, 1, 2)], bpm=100, volume=0.28),
     # Winding down to rest, with a low note under the last one.

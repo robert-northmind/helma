@@ -54,6 +54,7 @@ DEFAULTS = {
     "parent_pin": "",  # salted hash; "": none yet (parent_pin.py)
     "parent_pin_fails": "0",  # wrong PINs in a row
     "wifi_enabled": "1",  # "0": Wi-Fi off (wifi.py)
+    "power_on_boot": "",  # the boot whose start sound has played (power_sounds.py)
     "learn_progress": "",  # the learning games' progress, JSON kept as is; "": none yet
     # The listening timer (listen_timer.py).
     "timer": "",  # "<boot id> <monotonic deadline> <mode>" while one runs

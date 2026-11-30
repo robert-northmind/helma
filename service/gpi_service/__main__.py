@@ -13,8 +13,9 @@ from aiohttp import web
 from . import library, pad, switch, telemetry
 from .telemetry import TELEMETRY
 from .api import broadcast, make_app, screen_sleep_s
-from .listen_timer import ListenTimer
+from .listen_timer import ListenTimer, boot_id
 from .players import Players
+from .power_sounds import PowerSounds
 from .screen import Screen
 from .soloist import Soloist
 from .soloist_setup import SoloistSetup
@@ -86,6 +87,13 @@ async def serve(args):
         shelf = SpotifyShelf(player, uploads, rescan, lambda: send({"type": "spotify"}), setup=soloist_setup)
     speech = Speech(Path(args.learn_clips), volume=lambda: volume_cap(store))
     timer = ListenTimer(store, player, speech, send)
+    switch_level = switch.reader()
+    power_sounds = PowerSounds(
+        store,
+        Speech(Path(args.learn_clips), volume=lambda: volume_cap(store)),
+        lambda: switch.is_off(switch_level),
+        boot_id(),
+    )
     app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env", wifi, shelf, speech, timer)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
@@ -112,7 +120,7 @@ async def serve(args):
     tasks = [
         asyncio.create_task(start_playback()),
         asyncio.create_task(status.run(lambda: screen.on)),
-        asyncio.create_task(switch.watch()),
+        asyncio.create_task(switch.watch(switch_level)),
     ]
     if soloist is not None:
         tasks.append(asyncio.create_task(soloist.run()))
@@ -126,6 +134,7 @@ async def serve(args):
     # telemetry is on (or at once when it's off). After the API is up:
     # loading the SDK takes a while on the Pi.
     telemetry_start = asyncio.create_task(telemetry.start_when_clock_set("gpi-service", clock_synced))
+    start_sound = asyncio.create_task(power_sounds.on())
     if args.pad:
 
         def on_button(action: str, pressed: bool):
@@ -143,8 +152,9 @@ async def serve(args):
         if task.exception():
             log.error("task failed", exc_info=task.exception())
 
-    for task in (*tasks, telemetry_start, wifi_start):
+    for task in (*tasks, telemetry_start, wifi_start, start_sound):
         task.cancel()
+    off_sound = asyncio.create_task(power_sounds.off())  # while the rest stops
     screen.close()
     await timer.close()
     await player.stop()
@@ -153,6 +163,7 @@ async def serve(args):
         await upload_runner.cleanup()
     if player.mpd is not None:
         player.mpd.disconnect()
+    await off_sound
     store.close()
     await asyncio.to_thread(TELEMETRY.shutdown)
 
