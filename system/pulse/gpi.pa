@@ -1,6 +1,9 @@
 # PulseAudio for Spotify (Soloist), run by gpi-pulse.service as the gpi user.
 # Soloist can only play to PulseAudio or PipeWire; MPD keeps opening the
-# sound card itself (system/mpd.conf). Nothing else uses this server.
+# sound card itself (system/mpd.conf). Bluetooth headphones and speakers get
+# a sink here too; while the sound goes to one, the device service makes it
+# the default sink, and MPD, Spotify and the learning games' clips all play
+# to that (service/gpi_service/audio.py).
 #
 # Anyone on the socket may play: it is in /run/gpi-pulse, which only the
 # gpi user can enter.
@@ -15,3 +18,10 @@ set-default-sink speaker
 
 # Close the sound card 2 s after Spotify stops playing.
 load-module module-suspend-on-idle timeout=2
+
+# Bluetooth headphones and speakers: a sink for each connected one (A2DP).
+# Nothing more: no headset profiles (headset=ofono, which isn't installed),
+# and no policy modules, so the sound moves only when the service says.
+.ifexists module-bluez5-discover.so
+load-module module-bluez5-discover headset=ofono
+.endif

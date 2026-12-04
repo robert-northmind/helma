@@ -17,3 +17,15 @@ audio_output {
     device          "plughw:CARD=Headphones,DEV=0"
     mixer_type      "software"    # the service caps this; the wheel turns down from there
 }
+
+audio_output {
+    type            "pulse"
+    name            "Bluetooth"
+    # Headphones or a speaker, through PulseAudio (gpi-pulse.service,
+    # system/pulse/gpi.pa): plays to its default sink, which the service sets
+    # to the device's. The service turns this on and the speaker off then,
+    # and back (service/gpi_service/audio.py).
+    server          "unix:/run/gpi-pulse/native"
+    mixer_type      "software"    # the service caps this (volume_cap_bluetooth)
+    enabled         "no"
+}

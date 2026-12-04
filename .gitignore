@@ -27,6 +27,7 @@
 !system/**/*.service
 !system/**/*.rules
 !system/*.conf
+!system/bluetooth/*.conf
 !system/gpi-maint
 !system/initramfs/**
 !system/networkmanager/*.conf

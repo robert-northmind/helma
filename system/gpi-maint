@@ -66,6 +66,10 @@ for d in dev proc sys run boot/firmware data; do
   fi
   mounts="$lower/$d $mounts"   # unmount in reverse order
 done
+# The DNS servers NetworkManager wrote this boot (into the overlay), for apt;
+# the real root's copy is from whenever it was last writable.
+mount --bind /etc/resolv.conf "$lower/etc/resolv.conf"
+mounts="$lower/etc/resolv.conf $mounts"
 
 echo "real root writable at / (exit to leave; changes apply after a reboot)"
 [ $# -gt 0 ] || set -- /bin/bash -l

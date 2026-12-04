@@ -16,10 +16,14 @@
 # - on /data, bind-mounted to their usual paths: /var/lib/gpi (library,
 #   database, cache), /opt/gpi (releases, owned by the admin user who ran
 #   sudo, so deploys need no sudo), the journal, the clock saved by
-#   timesyncd, and NetworkManager's saved networks (added from Settings)
+#   timesyncd, NetworkManager's saved networks (added from Settings) and
+#   BlueZ's paired devices
 # - NetworkManager: Wi-Fi power saving; the Wi-Fi network set in Raspberry
 #   Pi Imager (netplan, on the read-only root) moved to its saved networks,
 #   so Settings can forget it
+# - Bluetooth: BlueZ (adapter off until Settings turns it on, not
+#   discoverable); PulseAudio's Bluetooth module sends audio to headphones
+#   and speakers
 # - Spotify: PulseAudio for Spotify's own player Soloist, which the device
 #   downloads itself once a parent has entered an API key (gpi-pulse,
 #   gpi-soloist; docs/poc/spotify.md)
@@ -97,21 +101,21 @@ apt-get install -y -q --no-install-recommends \
   mpd python3-aiohttp python3-mpd python3-pil python3-evdev \
   libgbm1 libinput10 libxkbcommon0 libegl1 libgles2 libvulkan1 libgl1-mesa-dri \
   libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 fonts-dejavu-core fontconfig \
-  overlayroot
+  overlayroot bluez python3-dbus-fast
 systemctl disable --now mpd.service mpd.socket 2>/dev/null || true
 # Spotify's player only plays to a sound server. One PulseAudio for it alone
 # (gpi-pulse.service), none per login session.
-apt-get install -y -q --no-install-recommends pulseaudio
+# Its Bluetooth module plays to headphones and speakers (system/pulse/gpi.pa).
+apt-get install -y -q --no-install-recommends pulseaudio pulseaudio-module-bluetooth
 systemctl --global disable pulseaudio.service pulseaudio.socket 2>/dev/null || true
 # cloud-init only applies Raspberry Pi Imager's first-boot settings (already
 # done; Wi-Fi stays in NetworkManager) and delays every boot by seconds.
 touch /etc/cloud/cloud-init.disabled
 # Not needed on the player and slowing the boot: LVM snapshot cleanup,
 # disk automount, keyboard/console setup, waiting for the network, and
-# background apt/man-db jobs (updates come from us). Bluetooth stays off
-# until Settings uses it (stage 4).
+# background apt/man-db jobs (updates come from us).
 for unit in e2scrub_reap.service udisks2.service keyboard-setup.service \
-  console-setup.service NetworkManager-wait-online.service bluetooth.service \
+  console-setup.service NetworkManager-wait-online.service \
   apt-daily.timer apt-daily-upgrade.timer man-db.timer; do
   systemctl disable --now "$unit" 2>/dev/null || true
 done
@@ -135,6 +139,8 @@ EOF
 fi
 grep -q '^/data/nm-connections' /etc/fstab ||
   echo '/data/nm-connections /etc/NetworkManager/system-connections none bind 0 0' >> /etc/fstab
+grep -q '^/data/bluetooth' /etc/fstab ||
+  echo '/data/bluetooth /var/lib/bluetooth none bind 0 0' >> /etc/fstab
 # Boot partition read-only (gpi-maint remounts it).
 sed -i -E 's|^(\S+\s+/boot/firmware\s+vfat\s+)defaults(\s)|\1defaults,ro\2|' /etc/fstab
 $in_chroot || { systemctl daemon-reload; mountpoint -q /data || mount /data; }
@@ -157,6 +163,7 @@ install -d -o "$admin" -g "$admin" -m 755 /data/opt-gpi/releases
 persist /var/log/journal journal root:systemd-journal 2755
 persist /var/lib/systemd/timesync timesync systemd-timesync:systemd-timesync 755
 persist /etc/NetworkManager/system-connections nm-connections root:root 700
+persist /var/lib/bluetooth bluetooth root:root 700
 install -d -o "$admin" -g "$admin" -m 755 /data/setup   # for later reruns
 install -d /etc/systemd/journald.conf.d /etc/rpi/swap.conf.d
 install -m 644 "$here/system/journald-gpi.conf" /etc/systemd/journald.conf.d/90-gpi.conf
@@ -180,6 +187,17 @@ for f in /run/NetworkManager/system-connections/netplan-*.nmconnection; do
   install -d -m 700 /data/setup/netplan-moved
   mv "/etc/netplan/90-NM-$uuid.yaml" /data/setup/netplan-moved/ 2>/dev/null || true
   echo "moved Wi-Fi network $uuid from netplan"
+done
+
+echo "== Bluetooth"
+[ -f /etc/bluetooth/main.conf.orig ] || cp /etc/bluetooth/main.conf /etc/bluetooth/main.conf.orig
+install -m 644 "$here/system/bluetooth/main.conf" /etc/bluetooth/main.conf
+systemctl enable bluetooth.service
+# The image saves Bluetooth soft-blocked (systemd-rfkill restores it at boot,
+# and on the read-only root its saved state never changes). Settings powers
+# the adapter on and off through BlueZ instead.
+for f in /var/lib/systemd/rfkill/*:bluetooth; do
+  [ -f "$f" ] && echo 0 > "$f"
 done
 
 echo "== systemd and polkit"
