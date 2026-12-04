@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpi_player/app.dart';
@@ -166,6 +169,74 @@ void main() {
     );
     await _press(tester, LogicalKeyboardKey.escape);
     expect(find.textContaining('Headphones · 40 %'), findsOneWidget);
+  });
+
+  testWidgets('max volume: a Bluetooth max, which applies while one plays', (
+    tester,
+  ) async {
+    final backend = FakeBackend()
+      ..parentPinValue = '1234'
+      ..bluetoothConnectTime = const Duration(milliseconds: 100);
+    final container = await _start(tester, backend);
+    container.read(parentLockProvider.notifier).unlock('1234');
+    container.read(appRouterProvider).go(Routes.maxVolume);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Bluetooth
+    }
+    expect(find.text('Bluetooth'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(find.textContaining('40 %'), findsOneWidget);
+    expect(backend.volume?.bluetooth, 40);
+    expect(find.byKey(const ValueKey('settings-footer')), findsNothing);
+
+    // Headphones connect over Bluetooth: their max applies, and says so.
+    unawaited(backend.connectBluetooth('kids'));
+    await tester.pump(const Duration(milliseconds: 50)); // fake latency
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('A Bluetooth device is playing, so the Bluetooth max applies.'),
+      findsOneWidget,
+    );
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(find.textContaining('Bluetooth · 40 %'), findsOneWidget);
+
+    unawaited(backend.disconnectBluetooth('kids'));
+    await tester.pump(const Duration(milliseconds: 50)); // fake latency
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Speaker · 70 %'), findsOneWidget);
+  });
+
+  testWidgets("the Bluetooth row says what plays; A opens it", (tester) async {
+    final backend = FakeBackend()
+      ..parentPinValue = '1234'
+      ..bluetoothConnectTime = const Duration(milliseconds: 100);
+    final container = await _start(tester, backend);
+    container.read(parentLockProvider.notifier).unlock('1234');
+    container.read(appRouterProvider).go(Routes.parentMode);
+    await tester.pumpAndSettle();
+    expect(find.text('Not connected'), findsOneWidget);
+    unawaited(backend.connectBluetooth('kitchen'));
+    await tester.pump(const Duration(milliseconds: 50)); // fake latency
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(find.text('Kitchen speaker'), findsOneWidget);
+    unawaited(backend.setBluetoothEnabled(false));
+    await tester.pump(const Duration(milliseconds: 50)); // fake latency
+    await tester.pumpAndSettle();
+    expect(find.text('Kitchen speaker'), findsNothing);
+    expect(find.text('Off'), findsNWidgets(2)); // and Timer's
+
+    for (var i = 0; i < 4; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Bluetooth
+    }
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(_path(container), Routes.bluetooth);
+    expect(find.text('Bluetooth is off'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(milliseconds: 100));
   });
 
   testWidgets('change PIN', (tester) async {

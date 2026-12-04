@@ -48,4 +48,37 @@ void main() {
     );
     expect(find.byIcon(Icons.signal_wifi_4_bar), findsOneWidget);
   });
+
+  testWidgets('a Bluetooth mark while a Bluetooth device plays, in each look', (
+    tester,
+  ) async {
+    final backend = FakeBackend();
+    addTearDown(backend.dispose);
+    const mark = ValueKey('bluetooth-mark');
+    for (final look in Look.values) {
+      backend.status.value = const DeviceStatus(
+        wifi: WifiState.connected,
+        bars: 3,
+        clockSet: true,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          key: ValueKey(look),
+          overrides: [playerBackendProvider.overrideWithValue(backend)],
+          child: MaterialApp(
+            theme: look.style.materialTheme(),
+            home: const StatusBar(),
+          ),
+        ),
+      );
+      expect(find.byKey(mark), findsNothing, reason: look.id);
+      backend.status.value = backend.status.value.copyWith(
+        audio: AudioRoute.bluetooth,
+      );
+      await tester.pump();
+      expect(find.byKey(mark), findsOneWidget, reason: look.id);
+      expect(tester.getSize(find.byKey(mark)).height, lessThan(24));
+      expect(tester.takeException(), isNull);
+    }
+  });
 }

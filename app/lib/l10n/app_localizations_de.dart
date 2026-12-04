@@ -595,4 +595,101 @@ class AppLocalizationsDe extends AppLocalizations {
   String moreMinutes(int minutes) {
     return 'Noch $minutes Minuten';
   }
+
+  @override
+  String get bluetoothIsOff => 'Bluetooth ist aus';
+
+  @override
+  String get bluetoothUnavailable => 'Bluetooth ist gerade nicht verfügbar';
+
+  @override
+  String get bluetoothOffNote =>
+      'Schalte Bluetooth ein, um mit kabellosen Kopfhörern oder einem Lautsprecher zu hören.';
+
+  @override
+  String soundOnDevice(String name) {
+    return 'Ton läuft über $name';
+  }
+
+  @override
+  String get soundOnGpi => 'Ton kommt aus dem GPi';
+
+  @override
+  String get myDevices => 'Meine Geräte';
+
+  @override
+  String get nearbyDevices => 'In der Nähe';
+
+  @override
+  String get playingHere => 'Spielt hier';
+
+  @override
+  String get pairing => 'Kopple…';
+
+  @override
+  String get disconnecting => 'Trenne…';
+
+  @override
+  String get searching => 'Suche…';
+
+  @override
+  String get bluetoothNothingFound =>
+      'Versetze Kopfhörer oder Lautsprecher in den Kopplungsmodus. Y sucht erneut.';
+
+  @override
+  String get btNotFound => 'Nicht gefunden';
+
+  @override
+  String get btPairingMode => 'Kopplung fehlgeschlagen';
+
+  @override
+  String get btPairedElsewhere => 'Neu koppeln';
+
+  @override
+  String get btNotAudio => 'Spielt keinen Ton';
+
+  @override
+  String get btNotFoundNote =>
+      'Nicht gefunden. Ist es eingeschaltet und in der Nähe?';
+
+  @override
+  String get btPairingModeNote =>
+      'Versetze es in den Kopplungsmodus und versuche es noch einmal.';
+
+  @override
+  String get btPairedElsewhereNote =>
+      'Es wurde inzwischen mit etwas anderem gekoppelt. Entferne es und kopple es neu.';
+
+  @override
+  String get btNotAudioNote => 'Dieses Gerät spielt keinen Ton ab.';
+
+  @override
+  String get btFailedNote =>
+      'Verbindung fehlgeschlagen. Versuche es noch einmal oder schalte es aus und wieder ein.';
+
+  @override
+  String get turnBluetoothOnFirst => 'Schalte zuerst Bluetooth ein.';
+
+  @override
+  String get pair => 'Koppeln';
+
+  @override
+  String get disconnect => 'Trennen';
+
+  @override
+  String forgetDevice(String name) {
+    return '$name entfernen?';
+  }
+
+  @override
+  String get forgetDeviceNote =>
+      'Um es wieder zu nutzen, versetze es in den Kopplungsmodus und kopple es hier.';
+
+  @override
+  String get forgetPlayingNote =>
+      'Der Ton kommt wieder aus dem GPi. Um es wieder zu nutzen, kopple es neu.';
+
+  @override
+  String get bluetoothVolumeNote =>
+      'Ein Bluetooth-Gerät spielt, daher gilt das Bluetooth-Maximum.';
 }

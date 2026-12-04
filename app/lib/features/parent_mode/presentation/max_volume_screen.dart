@@ -13,8 +13,9 @@ import '../../settings/presentation/settings_screen.dart';
 import '../../settings/presentation/settings_view_model.dart';
 
 /// Parent mode → Max volume: which of speaker and headphones is in use (the
-/// case doesn't tell), and the loudest each may play. Left/right (and A)
-/// switch each row in place; it applies at once.
+/// case doesn't tell), and the loudest each may play, and a Bluetooth
+/// device. Left/right (and A) switch each row in place; it applies at once.
+/// While a Bluetooth device plays, a line says its max applies.
 class MaxVolumeScreen extends ConsumerWidget {
   const MaxVolumeScreen({super.key});
 
@@ -42,6 +43,8 @@ class MaxVolumeScreen extends ConsumerWidget {
               volumes.change(VolumeOutput.speaker, delta);
             case SettingsTopic.volumeHeadphones:
               volumes.change(VolumeOutput.headphones, delta);
+            case SettingsTopic.volumeBluetooth:
+              volumes.change(VolumeOutput.bluetooth, delta);
             default:
               volumes.switchOutput();
           }
@@ -62,6 +65,9 @@ class MaxVolumeScreen extends ConsumerWidget {
         child: SettingsList(
           title: l10n.maxVolume,
           state: state,
+          footer: limits?.inUse == VolumeOutput.bluetooth
+              ? l10n.bluetoothVolumeNote
+              : null,
           value: (row) => switch ((row.topic, limits)) {
             (_, null) => const RowDetail(''),
             (SettingsTopic.volumeSpeaker, final v?) => RowChoice(
@@ -69,6 +75,9 @@ class MaxVolumeScreen extends ConsumerWidget {
             ),
             (SettingsTopic.volumeHeadphones, final v?) => RowChoice(
               percentLabel(v.headphones),
+            ),
+            (SettingsTopic.volumeBluetooth, final v?) => RowChoice(
+              percentLabel(v.bluetooth),
             ),
             (_, final v?) => RowChoice(v.active.label(l10n)),
           },
@@ -84,6 +93,7 @@ extension VolumeOutputLabel on VolumeOutput {
   String label(AppLocalizations l10n) => switch (this) {
     VolumeOutput.speaker => l10n.speaker,
     VolumeOutput.headphones => l10n.headphones,
+    VolumeOutput.bluetooth => l10n.bluetooth,
   };
 }
 
@@ -101,6 +111,7 @@ class MaxVolumeViewModel extends Notifier<SettingsUiState>
       SettingsRow(Icons.swap_horiz_rounded, SettingsTopic.volumeOutput),
       SettingsRow(Icons.volume_up_rounded, SettingsTopic.volumeSpeaker),
       SettingsRow(Icons.headphones_rounded, SettingsTopic.volumeHeadphones),
+      SettingsRow(Icons.bluetooth_rounded, SettingsTopic.volumeBluetooth),
     ],
     selected: 0,
   );

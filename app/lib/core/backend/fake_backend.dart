@@ -42,7 +42,7 @@ class FakeBackend implements PlayerBackend {
   final Duration spotifyStart;
 
   /// JSON `{"theme": id, "language": code, "screenSleep": seconds,
-  /// "maxVolume": {active, speaker, headphones}}`; null:
+  /// "maxVolume": {active, speaker, headphones, bluetooth}}`; null:
   /// in memory only.
   final File? settingsFile;
 
@@ -59,11 +59,14 @@ class FakeBackend implements PlayerBackend {
         'speaker': final int speaker,
         'headphones': final int headphones,
       }) {
+        final bluetooth = (j['maxVolume']! as Map)['bluetooth'];
         volume = VolumeLimits(
-          active:
-              VolumeOutput.values.asNameMap()[active] ?? VolumeOutput.speaker,
+          active: active == 'headphones'
+              ? VolumeOutput.headphones
+              : VolumeOutput.speaker,
           speaker: speaker,
           headphones: headphones,
+          bluetooth: bluetooth is int ? bluetooth : 50,
         );
       }
       learnJson = j['learn'] as String?;
@@ -87,6 +90,7 @@ class FakeBackend implements PlayerBackend {
               'active': v.active.name,
               'speaker': v.speaker,
               'headphones': v.headphones,
+              'bluetooth': v.bluetooth,
             },
           if (learnJson != null) 'learn': learnJson,
         }),
@@ -525,7 +529,11 @@ class FakeBackend implements PlayerBackend {
   @override
   Future<VolumeLimits?> volumeLimits() async {
     await Future<void>.delayed(latency);
-    return volume;
+    final v = volume;
+    if (bluetoothInfo.audio == AudioRoute.speaker) {
+      return v?.copyWith(inUse: v.active);
+    }
+    return (v ?? const VolumeLimits()).copyWith(inUse: VolumeOutput.bluetooth);
   }
 
   @override
@@ -583,7 +591,7 @@ class FakeBackend implements PlayerBackend {
       nearby: info.nearby,
       adding: _adding,
     );
-    status.value = DeviceStatus(
+    status.value = status.value.copyWith(
       wifi: switch (info.link) {
         WifiLink.connected => WifiState.connected,
         WifiLink.connecting => WifiState.searching,
@@ -592,7 +600,6 @@ class FakeBackend implements PlayerBackend {
         WifiLink.hotspot => WifiState.disconnected,
       },
       bars: info.saved.where((n) => n.current).firstOrNull?.bars ?? 0,
-      clockSet: status.value.clockSet,
     );
     if (!_wifiChanges.isClosed) _wifiChanges.add(null);
   }
@@ -1191,6 +1198,9 @@ class FakeBackend implements PlayerBackend {
   void dispose() {
     _disposed = true;
     _wifiChanges.close();
+    _bluetoothChanges.close();
+    _scanFound?.cancel();
+    _scanEnd?.cancel();
     _libraryChanges.close();
     _spotifyChanges.close();
     _playFailures.close();
@@ -1200,6 +1210,263 @@ class FakeBackend implements PlayerBackend {
     screenOn.dispose();
     status.dispose();
     timer.dispose();
+  }
+
+  // Bluetooth.
+
+  final _bluetoothChanges = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get bluetoothChanges => _bluetoothChanges.stream;
+
+  /// On, nothing connected; two paired devices. A search finds three more
+  /// after [bluetoothFindTime]. Tests change it.
+  BluetoothInfo bluetoothInfo = const BluetoothInfo(
+    enabled: true,
+    available: true,
+    devices: [
+      BluetoothDevice(id: 'kids', name: 'Kids headphones'),
+      BluetoothDevice(
+        id: 'kitchen',
+        name: 'Kitchen speaker',
+        kind: BluetoothKind.speaker,
+      ),
+    ],
+  );
+
+  /// What a search finds, strongest first: one without a name, and a
+  /// speaker that isn't in pairing mode the first time.
+  List<BluetoothDevice> bluetoothFound = const [
+    BluetoothDevice(id: 'grandpa', name: "Grandpa's headphones"),
+    BluetoothDevice(
+      id: 'party',
+      name: 'Party box',
+      kind: BluetoothKind.speaker,
+    ),
+    BluetoothDevice(id: 'anon'),
+  ];
+
+  /// Devices whose next connect fails, and why; each fails once.
+  Map<String, BluetoothError> bluetoothFailOnce = {
+    'party': BluetoothError.pairingMode,
+  };
+
+  /// How long a search takes to find [bluetoothFound], and to end.
+  Duration bluetoothFindTime = const Duration(seconds: 2);
+  Duration bluetoothScanTime = const Duration(seconds: 30);
+
+  /// How long pairing, then connecting (or disconnecting) take.
+  Duration bluetoothPairTime = const Duration(seconds: 1);
+  Duration bluetoothConnectTime = const Duration(milliseconds: 1500);
+
+  Timer? _scanFound, _scanEnd;
+
+  void _setBluetooth(BluetoothInfo info) {
+    if (_disposed) return;
+    final connected = info.enabled && info.devices.any((d) => d.connected);
+    final audio = connected ? AudioRoute.bluetooth : AudioRoute.speaker;
+    // Connected first, as the service sorts them.
+    final devices = [
+      ...info.devices.where((d) => d.connected),
+      ...info.devices.where((d) => !d.connected),
+    ];
+    bluetoothInfo = BluetoothInfo(
+      enabled: info.enabled,
+      available: info.available,
+      scanning: info.scanning,
+      audio: audio,
+      devices: devices,
+      nearby: info.nearby,
+    );
+    status.value = status.value.copyWith(audio: audio);
+    if (!_bluetoothChanges.isClosed) _bluetoothChanges.add(null);
+  }
+
+  BluetoothInfo _bt({
+    bool? enabled,
+    bool? scanning,
+    List<BluetoothDevice>? devices,
+    List<BluetoothDevice>? nearby,
+  }) {
+    final b = bluetoothInfo;
+    return BluetoothInfo(
+      enabled: enabled ?? b.enabled,
+      available: b.available,
+      scanning: scanning ?? b.scanning,
+      audio: b.audio,
+      devices: devices ?? b.devices,
+      nearby: nearby ?? b.nearby,
+    );
+  }
+
+  /// [id]'s entry changed by [change], wherever it is.
+  void _updateDevice(String id, BluetoothDevice Function(BluetoothDevice) f) {
+    final b = bluetoothInfo;
+    _setBluetooth(
+      _bt(
+        devices: [for (final d in b.devices) d.id == id ? f(d) : d],
+        nearby: [for (final d in b.nearby) d.id == id ? f(d) : d],
+      ),
+    );
+  }
+
+  @override
+  Future<BluetoothInfo> bluetooth() async {
+    await Future<void>.delayed(latency);
+    return bluetoothInfo;
+  }
+
+  @override
+  Future<void> setBluetoothEnabled(bool on) async {
+    await Future<void>.delayed(latency);
+    if (on == bluetoothInfo.enabled) return;
+    _scanFound?.cancel();
+    _scanEnd?.cancel();
+    _setBluetooth(
+      _bt(
+        enabled: on,
+        scanning: false,
+        devices: [
+          for (final d in bluetoothInfo.devices)
+            d.copyWith(connected: false, busy: () => null),
+        ],
+        nearby: const [],
+      ),
+    );
+  }
+
+  @override
+  Future<bool> setBluetoothScan(bool on) async {
+    await Future<void>.delayed(latency);
+    if (!bluetoothInfo.enabled) return false;
+    _scanFound?.cancel();
+    _scanEnd?.cancel();
+    if (!on) {
+      if (bluetoothInfo.scanning) _setBluetooth(_bt(scanning: false));
+      return true;
+    }
+    _setBluetooth(_bt(scanning: true));
+    _scanFound = Timer(bluetoothFindTime, () {
+      final paired = {for (final d in bluetoothInfo.devices) d.id};
+      final busy = {
+        for (final d in bluetoothInfo.nearby)
+          if (d.busy != null || d.error != null) d.id: d,
+      };
+      _setBluetooth(
+        _bt(
+          nearby: [
+            for (final d in bluetoothFound)
+              if (!paired.contains(d.id)) busy[d.id] ?? d,
+          ],
+        ),
+      );
+    });
+    _scanEnd = Timer(bluetoothScanTime, () {
+      _scanFound?.cancel();
+      _setBluetooth(_bt(scanning: false));
+    });
+    return true;
+  }
+
+  @override
+  Future<bool> connectBluetooth(String id) async {
+    await Future<void>.delayed(latency);
+    final b = bluetoothInfo;
+    if (!b.enabled) return false;
+    final paired = b.devices.where((d) => d.id == id).firstOrNull;
+    final near = b.nearby.where((d) => d.id == id).firstOrNull;
+    if (paired == null && near == null) return false;
+    final fail = bluetoothFailOnce.remove(id);
+    if (near != null) {
+      _updateDevice(
+        id,
+        (d) => d.copyWith(busy: () => BluetoothBusy.pairing, error: () => null),
+      );
+      await Future<void>.delayed(bluetoothPairTime);
+      if (_disposed || !bluetoothInfo.enabled) return true;
+      if (fail != null) {
+        _updateDevice(
+          id,
+          (d) => d.copyWith(busy: () => null, error: () => fail),
+        );
+        return true;
+      }
+      // Paired: one of the devices now, at the top.
+      _setBluetooth(
+        _bt(
+          devices: [
+            near.copyWith(
+              busy: () => BluetoothBusy.connecting,
+              error: () => null,
+            ),
+            ...bluetoothInfo.devices,
+          ],
+          nearby: [
+            for (final d in bluetoothInfo.nearby)
+              if (d.id != id) d,
+          ],
+        ),
+      );
+    } else {
+      _updateDevice(
+        id,
+        (d) =>
+            d.copyWith(busy: () => BluetoothBusy.connecting, error: () => null),
+      );
+    }
+    // One at a time: the other one goes.
+    _setBluetooth(
+      _bt(
+        devices: [
+          for (final d in bluetoothInfo.devices)
+            d.id == id ? d : d.copyWith(connected: false),
+        ],
+      ),
+    );
+    await Future<void>.delayed(bluetoothConnectTime);
+    if (_disposed || !bluetoothInfo.enabled) return true;
+    if (!bluetoothInfo.devices.any((d) => d.id == id)) return true; // forgotten
+    _updateDevice(
+      id,
+      (d) => d.copyWith(
+        connected: fail == null,
+        busy: () => null,
+        error: () => fail,
+      ),
+    );
+    return true;
+  }
+
+  @override
+  Future<void> disconnectBluetooth(String id) async {
+    await Future<void>.delayed(latency);
+    _updateDevice(
+      id,
+      (d) => d.copyWith(busy: () => BluetoothBusy.disconnecting),
+    );
+    await Future<void>.delayed(bluetoothConnectTime ~/ 3);
+    if (_disposed) return;
+    _updateDevice(
+      id,
+      (d) => d.copyWith(connected: false, busy: () => null, error: () => null),
+    );
+  }
+
+  @override
+  Future<ForgetResult> forgetBluetooth(String id) async {
+    await Future<void>.delayed(latency);
+    if (!bluetoothInfo.devices.any((d) => d.id == id)) {
+      return ForgetResult.failed;
+    }
+    _setBluetooth(
+      _bt(
+        devices: [
+          for (final d in bluetoothInfo.devices)
+            if (d.id != id) d,
+        ],
+      ),
+    );
+    return ForgetResult.done;
   }
 
   // The listening timer. No sounds: the fake plays none.

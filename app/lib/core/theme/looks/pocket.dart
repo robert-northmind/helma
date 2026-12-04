@@ -450,6 +450,17 @@ class PocketStyle extends HelmaStyle {
   @override
   Widget sourceMark(double size) => PixelSpotifyMark(size: size, edge: ink);
 
+  /// In blocks, like the rest of the pixel art.
+  @override
+  Widget bluetoothMark(Color color) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      PixelArt(Bitmaps.bluetooth, color: color, cell: 2),
+      const SizedBox(width: 4),
+      PixelArt(Bitmaps.headphones, color: color, cell: 2),
+    ],
+  );
+
   @override
   Widget coverPlaceholder(Color color, ItemKind kind, double size) =>
       ColoredBox(

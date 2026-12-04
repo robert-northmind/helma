@@ -42,6 +42,35 @@ void main() {
     expect(backend.volume?.active, VolumeOutput.speaker);
   });
 
+  test('Bluetooth has its own max, which applies while one plays', () async {
+    final backend = FakeBackend(latency: Duration.zero)
+      ..bluetoothConnectTime = Duration.zero;
+    final container = ProviderContainer(
+      overrides: [playerBackendProvider.overrideWithValue(backend)],
+    );
+    addTearDown(container.dispose);
+    container.listen(deviceStatusProvider, (_, _) {});
+    await container.read(maxVolumeProvider.future);
+    final notifier = container.read(maxVolumeProvider.notifier)
+      ..change(VolumeOutput.bluetooth, 1);
+    expect(notifier.current.bluetooth, 60);
+    expect(notifier.current.inUse, VolumeOutput.speaker);
+
+    await backend.connectBluetooth('kids');
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(notifier.current.inUse, VolumeOutput.bluetooth);
+    expect(notifier.current.bluetooth, 60);
+    // Speaker ↔ headphones doesn't change what applies while it plays.
+    notifier.switchOutput();
+    expect(notifier.current.active, VolumeOutput.headphones);
+    expect(notifier.current.inUse, VolumeOutput.bluetooth);
+
+    await backend.disconnectBluetooth('kids');
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(notifier.current.inUse, VolumeOutput.headphones);
+    expect(backend.volume?.bluetooth, 60);
+  });
+
   test('a value set some other way steps onto the tens', () async {
     final backend = FakeBackend(latency: Duration.zero)
       ..volume = const VolumeLimits(speaker: 73);

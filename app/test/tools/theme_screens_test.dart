@@ -14,6 +14,7 @@ import 'package:gpi_player/core/backend/models.dart';
 import 'package:gpi_player/core/l10n/language.dart';
 import 'package:gpi_player/core/router/app_router.dart';
 import 'package:gpi_player/core/theme/app_theme.dart';
+import 'package:gpi_player/features/parent_mode/domain/parent_lock.dart';
 import 'package:gpi_player/features/splash/domain/app_ready_provider.dart';
 import 'package:gpi_player/l10n/app_localizations.dart';
 
@@ -82,6 +83,46 @@ class _EmptyOffline extends FakeBackend {
 
   @override
   Future<Library> library() async => const Library(items: []);
+}
+
+/// Bluetooth with quick fake delays.
+FakeBackend _bluetooth([FakeBackend? backend]) => (backend ?? FakeBackend())
+  ..parentPinValue = '1234'
+  ..bluetoothFindTime = const Duration(milliseconds: 300)
+  ..bluetoothScanTime = const Duration(seconds: 3)
+  ..bluetoothPairTime = const Duration(milliseconds: 200)
+  ..bluetoothConnectTime = const Duration(milliseconds: 300);
+
+/// Bluetooth devices with names as long as a phone lets one be set.
+FakeBackend _longBluetooth() {
+  const long = 'The Very Long Name of the Wireless Headphones in the Children';
+  return _bluetooth()
+    ..bluetoothInfo = const BluetoothInfo(
+      enabled: true,
+      available: true,
+      devices: [
+        BluetoothDevice(id: 'long-1', name: '$long\'s Room Upstairs'),
+        BluetoothDevice(
+          id: 'long-2',
+          name: 'A Speaker With an Even Longer Name Than the Headphones Have',
+          kind: BluetoothKind.speaker,
+          error: BluetoothError.pairedElsewhere,
+        ),
+      ],
+    )
+    ..bluetoothFound = const [
+      BluetoothDevice(id: 'long-3', name: '$long, Second Pair'),
+    ];
+}
+
+/// Opens Parent mode → [path] (unlocked) straight away.
+Future<void> _openParent(WidgetTester tester, String path) async {
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(GpiApp)),
+  );
+  container.read(parentLockProvider.notifier).unlock('1234');
+  container.read(appRouterProvider).go(path);
+  await tester.pumpAndSettle();
 }
 
 Future<GlobalKey> _start(
@@ -445,6 +486,100 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await tester.pump(const Duration(seconds: 3));
       expect(find.text(l10n.saveFailed), findsOneWidget);
       await shot('15f-save-failed');
+      await _end(tester, backend);
+    });
+
+    testWidgets('$tag: Bluetooth lays out', (tester) async {
+      final backend = _bluetooth();
+      final key = await _start(tester, backend, look, language);
+      Future<void> shot(String name) =>
+          _shot(tester, key, look, language, name);
+
+      await _openParent(tester, Routes.bluetooth);
+      expect(find.text(l10n.myDevices), findsOneWidget);
+      await shot('16-bluetooth-searching');
+      await tester.pump(const Duration(milliseconds: 400)); // found some
+      expect(find.text('Party box'), findsOneWidget);
+      await shot('16a-bluetooth-nearby');
+      await _press(tester, LogicalKeyboardKey.arrowDown); // Kids headphones
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(l10n.connecting), findsOneWidget);
+      await shot('16b-bluetooth-connecting');
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(l10n.playingHere), findsOneWidget);
+      await shot('16c-bluetooth-playing');
+      for (var i = 0; i < 3; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown); // Party box
+      }
+      await _press(tester, LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 400)); // won't pair
+      expect(find.text(l10n.btPairingMode), findsOneWidget);
+      await shot('16d-bluetooth-error');
+      for (var i = 0; i < 3; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowUp); // Kids headphones
+      }
+      await _press(tester, LogicalKeyboardKey.keyX);
+      expect(find.text(l10n.forgetDevice('Kids headphones')), findsOneWidget);
+      await shot('16e-bluetooth-forget');
+      await _press(tester, LogicalKeyboardKey.escape); // keeps them
+      await tester.pump(const Duration(seconds: 3)); // the search ends
+
+      await _openParent(tester, Routes.maxVolume);
+      for (var i = 0; i < 3; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown); // Bluetooth
+      }
+      expect(find.text(l10n.bluetoothVolumeNote), findsOneWidget);
+      await shot('16f-max-volume-bluetooth');
+      await _openParent(tester, Routes.parentMode);
+      for (var i = 0; i < 4; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown); // Bluetooth
+      }
+      expect(find.text('Kids headphones'), findsOneWidget);
+      await shot('16g-parent-mode-bluetooth');
+
+      await _press(tester, LogicalKeyboardKey.enter);
+      await _press(tester, LogicalKeyboardKey.arrowLeft); // off
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(l10n.bluetoothIsOff), findsOneWidget);
+      await shot('16h-bluetooth-off');
+      await _end(tester, backend);
+    });
+
+    testWidgets('$tag: Bluetooth with long names, or none, lays out', (
+      tester,
+    ) async {
+      final backend = _longBluetooth()..bluetoothFound = const [];
+      final key = await _start(tester, backend, look, language);
+      Future<void> shot(String name) =>
+          _shot(tester, key, look, language, name);
+
+      await _openParent(tester, Routes.bluetooth);
+      await tester.pump(const Duration(seconds: 4)); // finds nothing
+      expect(find.text(l10n.bluetoothNothingFound), findsOneWidget);
+      await shot('16i-bluetooth-nothing-found');
+      backend.bluetoothFound = _longBluetooth().bluetoothFound;
+      await _press(tester, LogicalKeyboardKey.keyY);
+      await tester.pump(const Duration(milliseconds: 400));
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 400));
+      await _press(tester, LogicalKeyboardKey.arrowDown); // paired elsewhere
+      await shot('16j-bluetooth-long-names');
+      await _press(tester, LogicalKeyboardKey.arrowUp);
+      await _press(tester, LogicalKeyboardKey.keyX);
+      await shot('16k-bluetooth-forget-long');
+      await _press(tester, LogicalKeyboardKey.escape);
+      await _end(tester, backend);
+    });
+
+    testWidgets('$tag: Bluetooth unavailable lays out', (tester) async {
+      final backend = _bluetooth()
+        ..bluetoothInfo = const BluetoothInfo(enabled: true);
+      final key = await _start(tester, backend, look, language);
+      await _openParent(tester, Routes.bluetooth);
+      expect(find.text(l10n.bluetoothUnavailable), findsOneWidget);
+      await _shot(tester, key, look, language, '16l-bluetooth-unavailable');
       await _end(tester, backend);
     });
 

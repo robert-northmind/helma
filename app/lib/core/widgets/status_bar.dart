@@ -13,7 +13,8 @@ import '../theme/app_theme.dart';
 const statusBarHeight = 28.0;
 
 /// Time at the top left, then the listening timer's time left while one
-/// runs; Wi-Fi at the top right. Opaque, so screens slide under it.
+/// runs; at the top right a Bluetooth mark while a Bluetooth device plays,
+/// then Wi-Fi. Opaque, so screens slide under it.
 /// Redraws once a minute (the timer: each second) and on status changes;
 /// not while the screen sleeps.
 class StatusBar extends ConsumerWidget {
@@ -47,6 +48,13 @@ class StatusBar extends ConsumerWidget {
             ),
           ],
           const Spacer(),
+          if (status.audio == AudioRoute.bluetooth) ...[
+            KeyedSubtree(
+              key: const ValueKey('bluetooth-mark'),
+              child: style.bluetoothMark(style.statusText.color ?? style.text),
+            ),
+            const SizedBox(width: 10),
+          ],
           Icon(
             _wifiIcon(status),
             size: 20,

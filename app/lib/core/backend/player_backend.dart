@@ -15,7 +15,8 @@ abstract class PlayerBackend {
   /// False while the screen sleeps: the UI draws black. Music keeps playing.
   ValueListenable<bool> get screenOn;
 
-  /// Wi-Fi and clock, for the status bar; updates only on changes.
+  /// Wi-Fi, clock and where the sound goes, for the status bar; updates
+  /// only on changes.
   ValueListenable<DeviceStatus> get status;
 
   /// Fires when the library changed (e.g. the service's rescan at boot).
@@ -99,9 +100,10 @@ abstract class PlayerBackend {
   /// Takes effect at once, counting from now.
   Future<void> setScreenSleep(int seconds);
 
-  /// The loudest the device plays through the speaker and through
-  /// headphones, and which is in use (the case's wheel turns down from
-  /// there); null when the service doesn't say.
+  /// The loudest the device plays through the speaker, headphones and
+  /// Bluetooth, which of speaker and headphones is in use, and which max
+  /// applies now (the case's wheel turns down from there); null when the
+  /// service doesn't say.
   Future<VolumeLimits?> volumeLimits();
 
   /// Takes effect at once, also on what plays.
@@ -150,6 +152,33 @@ abstract class PlayerBackend {
   /// ([AddingNetwork.hotspot]; [UploadInfo.wifiUrl] then goes through it).
   /// False when it couldn't.
   Future<bool> setWifiHotspot(bool on);
+
+  /// Bluetooth for Parent mode → Bluetooth: on/off, paired devices, others
+  /// found nearby.
+  Future<BluetoothInfo> bluetooth();
+
+  /// Fires when Bluetooth changed (a device connected or dropped, a search
+  /// found something or ended): ask [bluetooth] again.
+  Stream<void> get bluetoothChanges;
+
+  /// Bluetooth on or off; kept across restarts. Off disconnects everything
+  /// (the sound goes back to the case).
+  Future<void> setBluetoothEnabled(bool on);
+
+  /// Starts a search for devices (about 30 s, [BluetoothInfo.scanning]
+  /// meanwhile), or stops one. False while Bluetooth is off.
+  Future<bool> setBluetoothScan(bool on);
+
+  /// Pairs [id] if needed and connects it, disconnecting any other; the
+  /// sound moves there once connected. False while Bluetooth is off or
+  /// when [id] is unknown. [bluetoothChanges] fires as it goes.
+  Future<bool> connectBluetooth(String id);
+
+  /// Disconnects [id]; the sound goes back to the case.
+  Future<void> disconnectBluetooth(String id);
+
+  /// Forgets (unpairs) [id], disconnecting it first.
+  Future<ForgetResult> forgetBluetooth(String id);
 
   /// The listening timer; updates on changes (started, ran out, locked,
   /// cancelled). Count down from [ListenTimer.endsAt].

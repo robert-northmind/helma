@@ -589,4 +589,100 @@ class AppLocalizationsSv extends AppLocalizations {
   String moreMinutes(int minutes) {
     return '$minutes minuter till';
   }
+
+  @override
+  String get bluetoothIsOff => 'Bluetooth är av';
+
+  @override
+  String get bluetoothUnavailable => 'Bluetooth är inte tillgängligt just nu';
+
+  @override
+  String get bluetoothOffNote =>
+      'Slå på för att lyssna med trådlösa hörlurar eller högtalare.';
+
+  @override
+  String soundOnDevice(String name) {
+    return 'Ljudet går till $name';
+  }
+
+  @override
+  String get soundOnGpi => 'Ljudet kommer från GPi';
+
+  @override
+  String get myDevices => 'Mina enheter';
+
+  @override
+  String get nearbyDevices => 'I närheten';
+
+  @override
+  String get playingHere => 'Spelar här';
+
+  @override
+  String get pairing => 'Parkopplar…';
+
+  @override
+  String get disconnecting => 'Kopplar från…';
+
+  @override
+  String get searching => 'Söker…';
+
+  @override
+  String get bluetoothNothingFound =>
+      'Sätt hörlurarna eller högtalaren i parkopplingsläge. Y söker igen.';
+
+  @override
+  String get btNotFound => 'Hittades inte';
+
+  @override
+  String get btPairingMode => 'Kunde inte parkoppla';
+
+  @override
+  String get btPairedElsewhere => 'Behöver parkopplas igen';
+
+  @override
+  String get btNotAudio => 'Spelar inte ljud';
+
+  @override
+  String get btNotFoundNote => 'Hittades inte. Är den påslagen och nära?';
+
+  @override
+  String get btPairingModeNote =>
+      'Sätt den i parkopplingsläge och försök igen.';
+
+  @override
+  String get btPairedElsewhereNote =>
+      'Den har parkopplats med något annat sedan dess. Glöm den och parkoppla den igen.';
+
+  @override
+  String get btNotAudioNote => 'Den här enheten spelar inte ljud.';
+
+  @override
+  String get btFailedNote =>
+      'Kunde inte ansluta. Försök igen, eller stäng av och slå på den.';
+
+  @override
+  String get turnBluetoothOnFirst => 'Slå på Bluetooth först.';
+
+  @override
+  String get pair => 'Parkoppla';
+
+  @override
+  String get disconnect => 'Koppla från';
+
+  @override
+  String forgetDevice(String name) {
+    return 'Glömma $name?';
+  }
+
+  @override
+  String get forgetDeviceNote =>
+      'För att använda den igen: sätt den i parkopplingsläge och parkoppla här.';
+
+  @override
+  String get forgetPlayingNote =>
+      'Ljudet går tillbaka till GPi. Parkoppla den igen för att använda den.';
+
+  @override
+  String get bluetoothVolumeNote =>
+      'En Bluetooth-enhet spelar, så Bluetooth-gränsen gäller.';
 }

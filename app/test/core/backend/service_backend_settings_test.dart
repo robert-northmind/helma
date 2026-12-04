@@ -104,8 +104,25 @@ void main() {
         headphones: 30,
       );
       await backend.setVolumeLimits(quiet);
-      expect(volume, {'active': 'headphones', 'speaker': 80, 'headphones': 30});
+      expect(volume, {
+        'active': 'headphones',
+        'speaker': 80,
+        'headphones': 30,
+        'bluetooth': 50,
+      });
       expect(await backend.volumeLimits(), quiet);
+      // A Bluetooth device plays: its max applies.
+      volume = {
+        'active': 'speaker',
+        'speaker': 70,
+        'headphones': 50,
+        'bluetooth': 40,
+        'inUse': 'bluetooth',
+      };
+      expect(
+        await backend.volumeLimits(),
+        const VolumeLimits(bluetooth: 40, inUse: VolumeOutput.bluetooth),
+      );
       expect(
         await backend.deviceInfo(),
         const DeviceInfo(

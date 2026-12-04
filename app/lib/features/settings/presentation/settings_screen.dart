@@ -84,18 +84,20 @@ class SettingsScreen extends ConsumerWidget {
 
 /// A screen of [SettingsRow]s under [title], the selected one kept in view
 /// near the middle. [value]: a row's own value, else it opens a screen or
-/// comes later.
+/// comes later. [footer]: a line under the rows.
 class SettingsList extends StatefulWidget {
   const SettingsList({
     super.key,
     required this.title,
     required this.state,
     this.value,
+    this.footer,
   });
 
   final String title;
   final SettingsUiState state;
   final RowValue? Function(SettingsRow row)? value;
+  final String? footer;
 
   @override
   State<SettingsList> createState() => _SettingsListState();
@@ -165,6 +167,15 @@ class _SettingsListState extends State<SettingsList> {
                                 : const RowOpens()),
                       ),
                     ),
+                  if (widget.footer case final footer?)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+                      child: Text(
+                        footer,
+                        key: const ValueKey('settings-footer'),
+                        style: style.body.copyWith(color: style.dim),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -196,6 +207,7 @@ extension on SettingsTopic {
     SettingsTopic.volumeOutput => l10n.volumeInUse,
     SettingsTopic.volumeSpeaker => l10n.speaker,
     SettingsTopic.volumeHeadphones => l10n.headphones,
+    SettingsTopic.volumeBluetooth => l10n.bluetooth,
     SettingsTopic.softwareUpdate => l10n.softwareUpdate,
     SettingsTopic.changePin => l10n.changePin,
   };

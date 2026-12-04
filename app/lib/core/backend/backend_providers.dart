@@ -85,7 +85,7 @@ class ScreenOnNotifier extends Notifier<bool> {
   }
 }
 
-/// Wi-Fi and clock for the status bar.
+/// Wi-Fi, clock and where the sound goes, for the status bar.
 final deviceStatusProvider =
     NotifierProvider<DeviceStatusNotifier, DeviceStatus>(
       DeviceStatusNotifier.new,

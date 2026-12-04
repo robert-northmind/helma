@@ -22,6 +22,7 @@ class ServiceBackend implements PlayerBackend {
   final _buttons = StreamController<PadEvent>.broadcast();
   final _libraryChanges = StreamController<void>.broadcast();
   final _wifiChanges = StreamController<void>.broadcast();
+  final _bluetoothChanges = StreamController<void>.broadcast();
   final _spotifyChanges = StreamController<void>.broadcast();
   final _playFailures = StreamController<PlayFailure>.broadcast();
   final _screenOn = ValueNotifier(true);
@@ -92,6 +93,8 @@ class ServiceBackend implements PlayerBackend {
         _libraryChanges.add(null);
       case 'wifi':
         _wifiChanges.add(null);
+      case 'bluetooth':
+        _bluetoothChanges.add(null);
       case 'spotify':
         _spotifyChanges.add(null);
       case 'playFailed':
@@ -108,6 +111,7 @@ class ServiceBackend implements PlayerBackend {
           wifi: WifiState.values.asNameMap()[msg['wifi']] ?? WifiState.off,
           bars: msg['bars'] as int? ?? 0,
           clockSet: msg['clock'] as bool? ?? false,
+          audio: _audio(msg['audio']),
         );
       case 'timer':
         _timer.value = _listenTimer(msg);
@@ -121,6 +125,9 @@ class ServiceBackend implements PlayerBackend {
         }
     }
   }
+
+  static AudioRoute _audio(Object? v) =>
+      v == 'bluetooth' ? AudioRoute.bluetooth : AudioRoute.speaker;
 
   static Duration _seconds(Object? v) =>
       Duration(milliseconds: ((v! as num) * 1000).round());
@@ -320,12 +327,15 @@ class ServiceBackend implements PlayerBackend {
     final j = await _getJson('/api/max-volume');
     if (j == null) return null;
     const fallback = VolumeLimits();
+    final active = j['active'] == 'headphones'
+        ? VolumeOutput.headphones
+        : VolumeOutput.speaker;
     return VolumeLimits(
-      active: j['active'] == 'headphones'
-          ? VolumeOutput.headphones
-          : VolumeOutput.speaker,
+      active: active,
       speaker: j['speaker'] as int? ?? fallback.speaker,
       headphones: j['headphones'] as int? ?? fallback.headphones,
+      bluetooth: j['bluetooth'] as int? ?? fallback.bluetooth,
+      inUse: VolumeOutput.values.asNameMap()[j['inUse']] ?? active,
     );
   }
 
@@ -335,6 +345,7 @@ class ServiceBackend implements PlayerBackend {
         'active': limits.active.name,
         'speaker': limits.speaker,
         'headphones': limits.headphones,
+        'bluetooth': limits.bluetooth,
       });
 
   @override
@@ -504,6 +515,85 @@ class ServiceBackend implements PlayerBackend {
   }
 
   @override
+  Stream<void> get bluetoothChanges => _bluetoothChanges.stream;
+
+  @override
+  Future<BluetoothInfo> bluetooth() async {
+    final j = await _getJson('/api/bluetooth');
+    if (j == null) return const BluetoothInfo(); // a service without it
+    List<BluetoothDevice> devices(Object? list) => [
+      for (final d
+          in (list as List<Object?>? ?? const []).cast<Map<String, Object?>>())
+        BluetoothDevice(
+          id: d['id']! as String,
+          name: switch (d['name']) {
+            final String n when n.trim().isNotEmpty => n.trim(),
+            _ => null,
+          },
+          kind: d['kind'] == 'speaker'
+              ? BluetoothKind.speaker
+              : BluetoothKind.headphones,
+          connected: d['connected'] as bool? ?? false,
+          busy: BluetoothBusy.values.asNameMap()[d['busy']],
+          error: switch (d['error']) {
+            null => null,
+            'not_found' => BluetoothError.notFound,
+            'pairing_mode' => BluetoothError.pairingMode,
+            'paired_elsewhere' => BluetoothError.pairedElsewhere,
+            'not_audio' => BluetoothError.notAudio,
+            _ => BluetoothError.failed,
+          },
+        ),
+    ];
+    return BluetoothInfo(
+      enabled: j['enabled'] as bool? ?? false,
+      available: j['available'] as bool? ?? false,
+      scanning: j['scanning'] as bool? ?? false,
+      audio: _audio(j['audio']),
+      devices: devices(j['devices']),
+      nearby: devices(j['nearby']),
+    );
+  }
+
+  @override
+  Future<void> setBluetoothEnabled(bool on) =>
+      _post('/api/bluetooth/enabled', {'on': on});
+
+  @override
+  Future<bool> setBluetoothScan(bool on) =>
+      _postOk('/api/bluetooth/scan', {'on': on});
+
+  @override
+  Future<bool> connectBluetooth(String id) =>
+      _postOk('/api/bluetooth/connect', {'id': id});
+
+  @override
+  Future<void> disconnectBluetooth(String id) =>
+      _post('/api/bluetooth/disconnect', {'id': id});
+
+  @override
+  Future<ForgetResult> forgetBluetooth(String id) async {
+    final req = await _http.deleteUrl(
+      base.replace(path: '/api/bluetooth/devices/${Uri.encodeComponent(id)}'),
+    );
+    final resp = await req.close();
+    await resp.drain<void>();
+    return resp.statusCode == 204 ? ForgetResult.done : ForgetResult.failed;
+  }
+
+  /// POSTs [body]; false when the service says no (404, 409).
+  Future<bool> _postOk(String path, Map<String, Object?> body) async {
+    final req = await _http.postUrl(base.replace(path: path));
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode(body));
+    final resp = await req.close();
+    await resp.drain<void>();
+    if (resp.statusCode == 404 || resp.statusCode == 409) return false;
+    if (resp.statusCode >= 300) throw HttpException('${resp.statusCode}');
+    return true;
+  }
+
+  @override
   Future<DeviceInfo> deviceInfo() async {
     final req = await _http.getUrl(base.replace(path: '/api/device'));
     final resp = await req.close();
@@ -663,6 +753,7 @@ class ServiceBackend implements PlayerBackend {
     _buttons.close();
     _libraryChanges.close();
     _wifiChanges.close();
+    _bluetoothChanges.close();
     _spotifyChanges.close();
     _playFailures.close();
     _state.dispose();

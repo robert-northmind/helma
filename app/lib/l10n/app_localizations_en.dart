@@ -589,4 +589,99 @@ class AppLocalizationsEn extends AppLocalizations {
   String moreMinutes(int minutes) {
     return '$minutes more minutes';
   }
+
+  @override
+  String get bluetoothIsOff => 'Bluetooth is off';
+
+  @override
+  String get bluetoothUnavailable => 'Bluetooth isn\'t available right now';
+
+  @override
+  String get bluetoothOffNote =>
+      'Turn it on to play through wireless headphones or a speaker.';
+
+  @override
+  String soundOnDevice(String name) {
+    return 'Sound plays on $name';
+  }
+
+  @override
+  String get soundOnGpi => 'Sound plays on the GPi';
+
+  @override
+  String get myDevices => 'My devices';
+
+  @override
+  String get nearbyDevices => 'Nearby';
+
+  @override
+  String get playingHere => 'Playing here';
+
+  @override
+  String get pairing => 'Pairing…';
+
+  @override
+  String get disconnecting => 'Disconnecting…';
+
+  @override
+  String get searching => 'Searching…';
+
+  @override
+  String get bluetoothNothingFound =>
+      'Put your headphones or speaker in pairing mode. Y searches again.';
+
+  @override
+  String get btNotFound => 'Not found';
+
+  @override
+  String get btPairingMode => 'Didn\'t pair';
+
+  @override
+  String get btPairedElsewhere => 'Needs pairing again';
+
+  @override
+  String get btNotAudio => 'Doesn\'t play sound';
+
+  @override
+  String get btNotFoundNote => 'Not found. Is it switched on and close by?';
+
+  @override
+  String get btPairingModeNote => 'Put it in pairing mode and try again.';
+
+  @override
+  String get btPairedElsewhereNote =>
+      'It was paired with something else since. Forget it, then pair it again.';
+
+  @override
+  String get btNotAudioNote => 'This device doesn\'t play sound.';
+
+  @override
+  String get btFailedNote =>
+      'Couldn\'t connect. Try again, or switch it off and on.';
+
+  @override
+  String get turnBluetoothOnFirst => 'Turn Bluetooth on first.';
+
+  @override
+  String get pair => 'Pair';
+
+  @override
+  String get disconnect => 'Disconnect';
+
+  @override
+  String forgetDevice(String name) {
+    return 'Forget $name?';
+  }
+
+  @override
+  String get forgetDeviceNote =>
+      'To use it again, put it in pairing mode and pair it here.';
+
+  @override
+  String get forgetPlayingNote =>
+      'The sound goes back to the GPi. To use it again, pair it again.';
+
+  @override
+  String get bluetoothVolumeNote =>
+      'A Bluetooth device is playing, so the Bluetooth max applies.';
 }

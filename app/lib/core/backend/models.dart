@@ -136,38 +136,56 @@ class Library extends Equatable {
 }
 
 /// Where the sound comes out. The case switches between its speaker and the
-/// headphone jack by itself and tells nobody, so a parent says which.
-enum VolumeOutput { speaker, headphones }
+/// headphone jack by itself and tells nobody, so a parent says which of
+/// those two. [bluetooth]: a Bluetooth device plays; the device knows that
+/// itself.
+enum VolumeOutput { speaker, headphones, bluetooth }
 
 /// The loudest the device plays through each [VolumeOutput], in percent,
-/// and which one is in use (`GET /api/max-volume`).
+/// which of speaker and headphones a parent says is in use ([active]), and
+/// which max applies right now ([inUse]: [active], or Bluetooth while a
+/// Bluetooth device plays) (`GET /api/max-volume`).
 class VolumeLimits extends Equatable {
   const VolumeLimits({
     this.active = VolumeOutput.speaker,
     this.speaker = 70,
     this.headphones = 50,
-  });
+    this.bluetooth = 50,
+    VolumeOutput? inUse,
+  }) : inUse = inUse ?? active;
 
+  /// Speaker or headphones, never Bluetooth.
   final VolumeOutput active;
-  final int speaker, headphones;
+  final int speaker, headphones, bluetooth;
+  final VolumeOutput inUse;
 
   int percent(VolumeOutput output) => switch (output) {
     VolumeOutput.speaker => speaker,
     VolumeOutput.headphones => headphones,
+    VolumeOutput.bluetooth => bluetooth,
   };
 
+  /// [inUse] follows a new [active] unless a Bluetooth device plays.
   VolumeLimits copyWith({
     VolumeOutput? active,
     int? speaker,
     int? headphones,
+    int? bluetooth,
+    VolumeOutput? inUse,
   }) => VolumeLimits(
     active: active ?? this.active,
     speaker: speaker ?? this.speaker,
     headphones: headphones ?? this.headphones,
+    bluetooth: bluetooth ?? this.bluetooth,
+    inUse:
+        inUse ??
+        (this.inUse == VolumeOutput.bluetooth
+            ? VolumeOutput.bluetooth
+            : active ?? this.active),
   );
 
   @override
-  List<Object?> get props => [active, speaker, headphones];
+  List<Object?> get props => [active, speaker, headphones, bluetooth, inUse];
 }
 
 /// Why a Spotify item didn't start.
@@ -357,6 +375,7 @@ class DeviceStatus extends Equatable {
     required this.wifi,
     this.bars = 0,
     required this.clockSet,
+    this.audio = AudioRoute.speaker,
   });
 
   /// Before the service has reported anything.
@@ -370,9 +389,28 @@ class DeviceStatus extends Equatable {
   /// The clock is right: synced this boot (the Pi has no clock battery).
   final bool clockSet;
 
+  /// Where the sound goes now.
+  final AudioRoute audio;
+
+  DeviceStatus copyWith({
+    WifiState? wifi,
+    int? bars,
+    bool? clockSet,
+    AudioRoute? audio,
+  }) => DeviceStatus(
+    wifi: wifi ?? this.wifi,
+    bars: bars ?? this.bars,
+    clockSet: clockSet ?? this.clockSet,
+    audio: audio ?? this.audio,
+  );
+
   @override
-  List<Object?> get props => [wifi, bars, clockSet];
+  List<Object?> get props => [wifi, bars, clockSet, audio];
 }
+
+/// Where the sound goes: the case (its speaker or the headphone jack), or
+/// a Bluetooth device.
+enum AudioRoute { speaker, bluetooth }
 
 /// Whether the Pi's supply voltage is enough (it has no battery gauge, so
 /// this is the closest hint of a flat battery or a weak charger).
@@ -619,6 +657,109 @@ class WifiInfo extends Equatable {
     nearby,
     adding,
   ];
+}
+
+/// Bluetooth as Parent mode → Bluetooth shows it (`GET /api/bluetooth`).
+class BluetoothInfo extends Equatable {
+  const BluetoothInfo({
+    this.enabled = false,
+    this.available = false,
+    this.scanning = false,
+    this.audio = AudioRoute.speaker,
+    this.devices = const [],
+    this.nearby = const [],
+  });
+
+  /// The setting: Bluetooth on or off.
+  final bool enabled;
+
+  /// False: no adapter, or BlueZ doesn't answer.
+  final bool available;
+
+  /// A search for devices runs (about 30 s).
+  final bool scanning;
+  final AudioRoute audio;
+
+  /// Paired devices, connected first, then the most recently used.
+  final List<BluetoothDevice> devices;
+
+  /// Audio devices found by the last search that aren't paired, strongest
+  /// first.
+  final List<BluetoothDevice> nearby;
+
+  /// The connected device, if any.
+  BluetoothDevice? get connected =>
+      devices.where((d) => d.connected).firstOrNull;
+
+  @override
+  List<Object?> get props => [
+    enabled,
+    available,
+    scanning,
+    audio,
+    devices,
+    nearby,
+  ];
+}
+
+enum BluetoothKind { headphones, speaker }
+
+/// What a device is busy with.
+enum BluetoothBusy { pairing, connecting, disconnecting }
+
+/// Why the last try with a device failed.
+enum BluetoothError {
+  /// Off, or out of range.
+  notFound,
+
+  /// Pairing was refused or timed out: it wasn't in pairing mode.
+  pairingMode,
+
+  /// Its pairing no longer matches (e.g. paired with a phone since).
+  pairedElsewhere,
+
+  /// It doesn't play sound.
+  notAudio,
+  failed,
+}
+
+class BluetoothDevice extends Equatable {
+  const BluetoothDevice({
+    required this.id,
+    this.name,
+    this.kind = BluetoothKind.headphones,
+    this.connected = false,
+    this.busy,
+    this.error,
+  });
+
+  /// Opaque, from the service.
+  final String id;
+
+  /// Null when the device didn't say.
+  final String? name;
+  final BluetoothKind kind;
+  final bool connected;
+  final BluetoothBusy? busy;
+  final BluetoothError? error;
+
+  BluetoothDevice copyWith({
+    String? name,
+    BluetoothKind? kind,
+    bool? connected,
+    BluetoothBusy? Function()? busy,
+    BluetoothError? Function()? error,
+  }) => BluetoothDevice(
+    id: id,
+    name: name ?? this.name,
+    kind: kind ?? this.kind,
+    connected: connected ?? this.connected,
+    busy: busy != null ? busy() : this.busy,
+    error: error != null ? error() : this.error,
+  );
+
+  @override
+  List<Object?> get props => [id, name, kind, connected, busy, error];
 }
 
 /// How forgetting a network went.

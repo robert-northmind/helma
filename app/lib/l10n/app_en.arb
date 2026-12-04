@@ -801,5 +801,127 @@
         "type": "int"
       }
     }
+  },
+  "bluetoothIsOff": "Bluetooth is off",
+  "@bluetoothIsOff": {
+    "description": "Bluetooth screen: status line while off"
+  },
+  "bluetoothUnavailable": "Bluetooth isn't available right now",
+  "@bluetoothUnavailable": {
+    "description": "Bluetooth screen: no adapter, or it doesn't answer"
+  },
+  "bluetoothOffNote": "Turn it on to play through wireless headphones or a speaker.",
+  "@bluetoothOffNote": {
+    "description": "Bluetooth screen: under the switch while off"
+  },
+  "soundOnDevice": "Sound plays on {name}",
+  "@soundOnDevice": {
+    "description": "Bluetooth screen: status line, sound goes to a Bluetooth device",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "soundOnGpi": "Sound plays on the GPi",
+  "@soundOnGpi": {
+    "description": "Bluetooth screen: status line, on but nothing connected"
+  },
+  "myDevices": "My devices",
+  "@myDevices": {
+    "description": "Bluetooth screen: header over paired devices"
+  },
+  "nearbyDevices": "Nearby",
+  "@nearbyDevices": {
+    "description": "Bluetooth screen: header over devices found that aren't paired"
+  },
+  "playingHere": "Playing here",
+  "@playingHere": {
+    "description": "Bluetooth screen: a device the sound plays on now"
+  },
+  "pairing": "Pairing…",
+  "@pairing": {
+    "description": "Bluetooth screen: a device being paired"
+  },
+  "disconnecting": "Disconnecting…",
+  "@disconnecting": {
+    "description": "Bluetooth screen: a device being disconnected"
+  },
+  "searching": "Searching…",
+  "@searching": {
+    "description": "Bluetooth screen: looking for devices nearby"
+  },
+  "bluetoothNothingFound": "Put your headphones or speaker in pairing mode. Y searches again.",
+  "@bluetoothNothingFound": {
+    "description": "Bluetooth screen: a search found nothing"
+  },
+  "btNotFound": "Not found",
+  "@btNotFound": {
+    "description": "Bluetooth device row: off or out of range"
+  },
+  "btPairingMode": "Didn't pair",
+  "@btPairingMode": {
+    "description": "Bluetooth device row: pairing was refused or timed out"
+  },
+  "btPairedElsewhere": "Needs pairing again",
+  "@btPairedElsewhere": {
+    "description": "Bluetooth device row: its pairing no longer matches"
+  },
+  "btNotAudio": "Doesn't play sound",
+  "@btNotAudio": {
+    "description": "Bluetooth device row: it doesn't play sound"
+  },
+  "btNotFoundNote": "Not found. Is it switched on and close by?",
+  "@btNotFoundNote": {
+    "description": "Bluetooth screen: under the list for a device that wasn't found"
+  },
+  "btPairingModeNote": "Put it in pairing mode and try again.",
+  "@btPairingModeNote": {
+    "description": "Bluetooth screen: under the list after pairing failed"
+  },
+  "btPairedElsewhereNote": "It was paired with something else since. Forget it, then pair it again.",
+  "@btPairedElsewhereNote": {
+    "description": "Bluetooth screen: under the list, the device was paired with something else since"
+  },
+  "btNotAudioNote": "This device doesn't play sound.",
+  "@btNotAudioNote": {
+    "description": "Bluetooth screen: under the list, the device can't play sound"
+  },
+  "btFailedNote": "Couldn't connect. Try again, or switch it off and on.",
+  "@btFailedNote": {
+    "description": "Bluetooth screen: under the list after another failure"
+  },
+  "turnBluetoothOnFirst": "Turn Bluetooth on first.",
+  "@turnBluetoothOnFirst": {
+    "description": "Bluetooth screen: a press that needs Bluetooth on"
+  },
+  "pair": "Pair",
+  "@pair": {
+    "description": "Button hint: pair and connect a device nearby"
+  },
+  "disconnect": "Disconnect",
+  "@disconnect": {
+    "description": "Button hint: disconnect the connected device"
+  },
+  "forgetDevice": "Forget {name}?",
+  "@forgetDevice": {
+    "description": "Bluetooth: asks before forgetting a paired device",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "forgetDeviceNote": "To use it again, put it in pairing mode and pair it here.",
+  "@forgetDeviceNote": {
+    "description": "Bluetooth: under Forget …?"
+  },
+  "forgetPlayingNote": "The sound goes back to the GPi. To use it again, pair it again.",
+  "@forgetPlayingNote": {
+    "description": "Bluetooth: under Forget …? when it plays now"
+  },
+  "bluetoothVolumeNote": "A Bluetooth device is playing, so the Bluetooth max applies.",
+  "@bluetoothVolumeNote": {
+    "description": "Max volume: a Bluetooth device plays now"
   }
 }

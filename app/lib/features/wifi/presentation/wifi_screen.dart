@@ -8,6 +8,7 @@ import '../../../core/l10n/language.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/button_hint.dart';
+import '../../../core/widgets/confirm_overlay.dart';
 import '../../../core/widgets/themed_page.dart';
 import '../../../l10n/app_localizations.dart';
 import 'wifi_view_model.dart';
@@ -184,7 +185,13 @@ class _WifiScreenState extends ConsumerState<WifiScreen> {
               ),
             ),
             if (state.confirmForget case final network?)
-              _ConfirmForget(network: network),
+              ConfirmOverlay(
+                question: l10n.forgetNetwork(network.name),
+                note: network.current
+                    ? l10n.forgetCurrentNote
+                    : l10n.forgetForgetNote,
+                confirm: l10n.forget,
+              ),
           ],
         ),
       ),
@@ -265,59 +272,3 @@ IconData signalIcon(int bars) => switch (bars) {
   3 => Icons.network_wifi_3_bar_rounded,
   _ => Icons.signal_wifi_4_bar_rounded,
 };
-
-/// "Forget Home?" over the list: A forgets, B keeps it.
-class _ConfirmForget extends StatelessWidget {
-  const _ConfirmForget({required this.network});
-  final SavedNetwork network;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = HelmaStyle.of(context);
-    final l10n = context.l10n;
-    return Positioned.fill(
-      child: ColoredBox(
-        color: style.background.withValues(alpha: 0.85),
-        child: Center(
-          child: Container(
-            width: 500,
-            padding: const EdgeInsets.fromLTRB(28, 24, 28, 20),
-            decoration: BoxDecoration(
-              color: style.background,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: style.accent, width: 3),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.forgetNetwork(network.name),
-                  style: style.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  network.current
-                      ? l10n.forgetCurrentNote
-                      : l10n.forgetForgetNote,
-                  style: style.body,
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    ButtonHint(button: 'A', label: l10n.forget),
-                    const SizedBox(width: 20),
-                    ButtonHint(button: 'B', label: l10n.cancel),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

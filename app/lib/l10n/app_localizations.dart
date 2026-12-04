@@ -1077,6 +1077,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{minutes} more minutes'**
   String moreMinutes(int minutes);
+
+  /// Bluetooth screen: status line while off
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is off'**
+  String get bluetoothIsOff;
+
+  /// Bluetooth screen: no adapter, or it doesn't answer
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth isn\'t available right now'**
+  String get bluetoothUnavailable;
+
+  /// Bluetooth screen: under the switch while off
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on to play through wireless headphones or a speaker.'**
+  String get bluetoothOffNote;
+
+  /// Bluetooth screen: status line, sound goes to a Bluetooth device
+  ///
+  /// In en, this message translates to:
+  /// **'Sound plays on {name}'**
+  String soundOnDevice(String name);
+
+  /// Bluetooth screen: status line, on but nothing connected
+  ///
+  /// In en, this message translates to:
+  /// **'Sound plays on the GPi'**
+  String get soundOnGpi;
+
+  /// Bluetooth screen: header over paired devices
+  ///
+  /// In en, this message translates to:
+  /// **'My devices'**
+  String get myDevices;
+
+  /// Bluetooth screen: header over devices found that aren't paired
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby'**
+  String get nearbyDevices;
+
+  /// Bluetooth screen: a device the sound plays on now
+  ///
+  /// In en, this message translates to:
+  /// **'Playing here'**
+  String get playingHere;
+
+  /// Bluetooth screen: a device being paired
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing…'**
+  String get pairing;
+
+  /// Bluetooth screen: a device being disconnected
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnecting…'**
+  String get disconnecting;
+
+  /// Bluetooth screen: looking for devices nearby
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get searching;
+
+  /// Bluetooth screen: a search found nothing
+  ///
+  /// In en, this message translates to:
+  /// **'Put your headphones or speaker in pairing mode. Y searches again.'**
+  String get bluetoothNothingFound;
+
+  /// Bluetooth device row: off or out of range
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get btNotFound;
+
+  /// Bluetooth device row: pairing was refused or timed out
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t pair'**
+  String get btPairingMode;
+
+  /// Bluetooth device row: its pairing no longer matches
+  ///
+  /// In en, this message translates to:
+  /// **'Needs pairing again'**
+  String get btPairedElsewhere;
+
+  /// Bluetooth device row: it doesn't play sound
+  ///
+  /// In en, this message translates to:
+  /// **'Doesn\'t play sound'**
+  String get btNotAudio;
+
+  /// Bluetooth screen: under the list for a device that wasn't found
+  ///
+  /// In en, this message translates to:
+  /// **'Not found. Is it switched on and close by?'**
+  String get btNotFoundNote;
+
+  /// Bluetooth screen: under the list after pairing failed
+  ///
+  /// In en, this message translates to:
+  /// **'Put it in pairing mode and try again.'**
+  String get btPairingModeNote;
+
+  /// Bluetooth screen: under the list, the device was paired with something else since
+  ///
+  /// In en, this message translates to:
+  /// **'It was paired with something else since. Forget it, then pair it again.'**
+  String get btPairedElsewhereNote;
+
+  /// Bluetooth screen: under the list, the device can't play sound
+  ///
+  /// In en, this message translates to:
+  /// **'This device doesn\'t play sound.'**
+  String get btNotAudioNote;
+
+  /// Bluetooth screen: under the list after another failure
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect. Try again, or switch it off and on.'**
+  String get btFailedNote;
+
+  /// Bluetooth screen: a press that needs Bluetooth on
+  ///
+  /// In en, this message translates to:
+  /// **'Turn Bluetooth on first.'**
+  String get turnBluetoothOnFirst;
+
+  /// Button hint: pair and connect a device nearby
+  ///
+  /// In en, this message translates to:
+  /// **'Pair'**
+  String get pair;
+
+  /// Button hint: disconnect the connected device
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get disconnect;
+
+  /// Bluetooth: asks before forgetting a paired device
+  ///
+  /// In en, this message translates to:
+  /// **'Forget {name}?'**
+  String forgetDevice(String name);
+
+  /// Bluetooth: under Forget …?
+  ///
+  /// In en, this message translates to:
+  /// **'To use it again, put it in pairing mode and pair it here.'**
+  String get forgetDeviceNote;
+
+  /// Bluetooth: under Forget …? when it plays now
+  ///
+  /// In en, this message translates to:
+  /// **'The sound goes back to the GPi. To use it again, pair it again.'**
+  String get forgetPlayingNote;
+
+  /// Max volume: a Bluetooth device plays now
+  ///
+  /// In en, this message translates to:
+  /// **'A Bluetooth device is playing, so the Bluetooth max applies.'**
+  String get bluetoothVolumeNote;
 }
 
 class _AppLocalizationsDelegate

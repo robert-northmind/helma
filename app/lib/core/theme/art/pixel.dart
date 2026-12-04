@@ -18,6 +18,28 @@ abstract final class Bitmaps {
     ],
     'A': ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
   };
+  // The status bar's Bluetooth mark: the rune and headphones.
+  static const bluetooth = [
+    '..#..',
+    '..##.',
+    '#.#.#',
+    '.###.',
+    '..#..',
+    '.###.',
+    '#.#.#',
+    '..##.',
+    '..#..',
+  ];
+  static const headphones = [
+    '..#####..',
+    '.#.....#.',
+    '#.......#',
+    '#.......#',
+    '###...###',
+    '###...###',
+    '###...###',
+    '.##...##.',
+  ];
   // Book, note and cog: 24×24, from HackerNoon's Pixel Icon Library
   // (book-heart-solid, music-solid, cog-solid; CC BY 4.0, see
   // assets/icons/CREDITS.md).

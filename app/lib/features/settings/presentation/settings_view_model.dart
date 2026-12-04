@@ -28,6 +28,7 @@ enum SettingsTopic {
   volumeOutput,
   volumeSpeaker,
   volumeHeadphones,
+  volumeBluetooth,
   softwareUpdate,
   changePin,
 }
@@ -49,6 +50,7 @@ class SettingsRow extends Equatable {
     SettingsTopic.volumeOutput ||
     SettingsTopic.volumeSpeaker ||
     SettingsTopic.volumeHeadphones ||
+    SettingsTopic.volumeBluetooth ||
     SettingsTopic.timerLength ||
     SettingsTopic.timerMode => true,
     _ => false,
@@ -110,8 +112,7 @@ class SettingsViewModel extends Notifier<SettingsUiState>
 }
 
 /// Parent mode, once its PIN is entered. Timer first: used most, in the
-/// evening. Bluetooth and Software update are
-/// placeholders until they are built.
+/// evening. Software update is a placeholder until it is built.
 final parentModeViewModelProvider =
     NotifierProvider<ParentModeViewModel, SettingsUiState>(
       ParentModeViewModel.new,
@@ -138,7 +139,11 @@ class ParentModeViewModel extends Notifier<SettingsUiState>
         route: Routes.learning,
       ),
       SettingsRow(Icons.wifi_rounded, SettingsTopic.wifi, route: Routes.wifi),
-      SettingsRow(Icons.bluetooth_rounded, SettingsTopic.bluetooth),
+      SettingsRow(
+        Icons.bluetooth_rounded,
+        SettingsTopic.bluetooth,
+        route: Routes.bluetooth,
+      ),
       SettingsRow(
         Icons.volume_up_rounded,
         SettingsTopic.maxVolume,

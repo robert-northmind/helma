@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:faro/faro.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/bluetooth/presentation/bluetooth_screen.dart';
 import '../../features/device_info/presentation/device_info_screen.dart';
 import '../../features/manage_library/presentation/manage_library_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
@@ -49,6 +50,7 @@ abstract final class Routes {
   static const manageLibrary = '/home/settings/parent/manage-library';
   static const changePin = '/home/settings/parent/change-pin';
   static const wifi = '/home/settings/parent/wifi';
+  static const bluetooth = '/home/settings/parent/bluetooth';
   static const learning = '/home/settings/parent/learning';
   static const maxVolume = '/home/settings/parent/max-volume';
   static const timer = '/home/settings/parent/timer';
@@ -281,6 +283,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                         ),
                       ),
                     ],
+                  ),
+                  GoRoute(
+                    path: 'bluetooth',
+                    redirect: needsParent,
+                    pageBuilder: slide((_) => const BluetoothScreen()),
                   ),
                   GoRoute(
                     path: 'timer',

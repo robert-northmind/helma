@@ -127,6 +127,16 @@ abstract class HelmaStyle extends ThemeExtension<HelmaStyle> {
   /// Spotify.
   Widget sourceMark(double size) => SpotifyMark(size: size, ring: background);
 
+  /// In the status bar while the sound plays on a Bluetooth device: the
+  /// Bluetooth rune and headphones, in [color], about 20 high.
+  Widget bluetoothMark(Color color) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(Icons.bluetooth_rounded, size: 18, color: color),
+      Icon(Icons.headphones_rounded, size: 18, color: color),
+    ],
+  );
+
   /// Placeholder of a cover without a picture.
   Widget coverPlaceholder(Color color, ItemKind kind, double size);
 
