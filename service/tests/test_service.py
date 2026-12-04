@@ -128,7 +128,9 @@ async def test_starts_idle_with_volume_cap(env):
 
 async def test_max_volume_is_stored_and_applied(env):
     mpd, store, player, client, _, _ = env
-    assert await (await client.get("/api/max-volume")).json() == {"active": "speaker", "speaker": 70, "headphones": 50}
+    assert await (await client.get("/api/max-volume")).json() == {
+        "active": "speaker", "speaker": 70, "headphones": 50, "bluetooth": 50, "inUse": "speaker"
+    }
     assert (await client.post("/api/max-volume", json={"speaker": 60})).status == 200
     assert store.setting("volume_cap") == "60" and mpd.volume == 60
     assert (await client.post("/api/max-volume", json={"speaker": 90})).status == 200
@@ -137,7 +139,9 @@ async def test_max_volume_is_stored_and_applied(env):
     assert (await client.post("/api/max-volume", json={"headphones": 40})).status == 200
     assert mpd.volume == 90, "the speaker is in use"
     answer = await client.post("/api/max-volume", json={"active": "headphones"})
-    assert await answer.json() == {"active": "headphones", "speaker": 90, "headphones": 40}
+    assert await answer.json() == {
+        "active": "headphones", "speaker": 90, "headphones": 40, "bluetooth": 50, "inUse": "headphones"
+    }
     assert mpd.volume == 40
     await mpd.setvol(100)
     await _settle()
@@ -146,12 +150,23 @@ async def test_max_volume_is_stored_and_applied(env):
     assert mpd.volume == 90
     for bad in ({}, {"speaker": 9}, {"headphones": 101}, {"speaker": 55.5}, {"speaker": "60"}, {"speaker": True}):
         assert (await client.post("/api/max-volume", json=bad)).status == 400
-    for bad in ({"active": "bluetooth"}, {"percent": 50}, {"speaker": 50, "headphones": None}, [50]):
+    for bad in ({"active": "bluetooth"}, {"percent": 50}, {"speaker": 50, "headphones": None}, {"bluetooth": 5}, [50]):
         assert (await client.post("/api/max-volume", json=bad)).status == 400
-    assert await (await client.get("/api/max-volume")).json() == {"active": "speaker", "speaker": 90, "headphones": 30}
+    limits = {"active": "speaker", "speaker": 90, "headphones": 30, "bluetooth": 50, "inUse": "speaker"}
+    assert await (await client.get("/api/max-volume")).json() == limits
+    # While the sound goes to Bluetooth (audio.py), its own cap applies.
+    assert (await client.post("/api/max-volume", json={"bluetooth": 35})).status == 200
+    assert mpd.volume == 90
+    store.audio_route = "bluetooth"
+    await player.apply_volume_cap()
+    assert mpd.volume == 35
+    assert (await (await client.get("/api/max-volume")).json())["inUse"] == "bluetooth"
+    store.audio_route = "speaker"
     store.set_setting("volume_cap", "loud")
     store.set_setting("volume_output", "moon")
-    assert await (await client.get("/api/max-volume")).json() == {"active": "speaker", "speaker": 70, "headphones": 30}
+    assert await (await client.get("/api/max-volume")).json() == {
+        "active": "speaker", "speaker": 70, "headphones": 30, "bluetooth": 35, "inUse": "speaker"
+    }
 
 
 async def test_play_skip_resume(env):

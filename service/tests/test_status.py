@@ -30,7 +30,7 @@ async def test_connected_sends_only_changes(tmp_path):
     status, sent = _make(tmp_path, {"device": "GENERAL.STATE:100 (connected)\n"}, dbm=-62, synced=True)
     await status.check()
     await status.check()
-    assert sent == [{"type": "status", "wifi": "connected", "bars": 3, "clock": True}]
+    assert sent == [{"type": "status", "wifi": "connected", "bars": 3, "clock": True, "audio": "speaker"}]
 
 
 async def test_searching_disconnected_and_off(tmp_path):

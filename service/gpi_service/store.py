@@ -46,6 +46,7 @@ DEFAULTS = {
     "volume_cap": "70",  # the loudest through the speaker
     "volume_cap_headphones": "50",  # and through headphones on the jack
     "volume_output": "speaker",  # which of the two applies; VOLUME_OUTPUTS
+    "volume_cap_bluetooth": "50",  # while Bluetooth headphones or a speaker play
     "screen_sleep_s": "120",  # 0: never
     "upload_token": "",  # set on first use (upload.py)
     "upload_code": "",
@@ -54,6 +55,8 @@ DEFAULTS = {
     "parent_pin": "",  # salted hash; "": none yet (parent_pin.py)
     "parent_pin_fails": "0",  # wrong PINs in a row
     "wifi_enabled": "1",  # "0": Wi-Fi off (wifi.py)
+    "bluetooth_enabled": "0",  # "1": Bluetooth on (bluetooth.py)
+    "bluetooth_last": "",  # BlueZ's path of the device connected last, tried again at start
     "power_on_boot": "",  # the boot whose start sound has played (power_sounds.py)
     "learn_progress": "",  # the learning games' progress, JSON kept as is; "": none yet
     # The listening timer (listen_timer.py).
@@ -69,13 +72,22 @@ SOURCES = ("local", "spotify")  # local: files played by MPD; spotify: see spoti
 
 # The case switches between its speaker and the headphone jack by itself and
 # tells nobody, so a parent says which one is in use (Parent mode → Max
-# volume). Setting key of each one's cap:
-VOLUME_OUTPUTS = {"speaker": "volume_cap", "headphones": "volume_cap_headphones"}
+# volume). Bluetooth applies by itself while the sound goes there
+# (Store.audio_route). Setting key of each one's cap:
+VOLUME_OUTPUTS = {
+    "speaker": "volume_cap",
+    "headphones": "volume_cap_headphones",
+    "bluetooth": "volume_cap_bluetooth",
+}
+CASE_OUTPUTS = ("speaker", "headphones")  # what a parent picks between
 
 
 def volume_output(store: "Store") -> str:
+    """The output whose cap applies now."""
+    if store.audio_route == "bluetooth":
+        return "bluetooth"
     output = store.setting("volume_output")
-    return output if output in VOLUME_OUTPUTS else "speaker"
+    return output if output in CASE_OUTPUTS else "speaker"
 
 
 def volume_cap(store: "Store", output: str | None = None) -> int:
@@ -114,6 +126,10 @@ class Item:
 
 
 class Store:
+    # Where the sound goes now: "speaker" (the case's speaker or jack) or
+    # "bluetooth". Not saved: set by audio.py while the service runs.
+    audio_route = "speaker"
+
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path, isolation_level=None)

@@ -26,6 +26,9 @@ log = logging.getLogger(__name__)
 RESUME_EVERY = 15.0  # s
 RESTART_WITHIN = 3.0  # s; "previous" later than this restarts the track
 
+# MPD's outputs (system/mpd.conf) for each place the sound can go (audio.py).
+OUTPUTS = {"speaker": "GPi speaker/headphones", "bluetooth": "Bluetooth"}
+
 
 class Player:
     def __init__(self, mpd, store: Store, on_state: Callable[[dict], None]):
@@ -47,21 +50,43 @@ class Player:
         """Start idle: nothing loaded, nothing playing (never autoplay)."""
         await self.mpd.stop()
         await self.mpd.clear()
-        await self.apply_volume_cap()
+        # MPD's state file brings back the outputs of its last run: here the
+        # ones for where the sound goes now.
+        route = self.store.audio_route
+        await self.use_output(route)
         last = self.store.last_played()
         if last is not None:
             self.item_id = last
             self._cued = self.store.resume(last)
         await self._refresh()
         self.ready.set()
+        if self.store.audio_route != route:  # moved meanwhile (Bluetooth at boot)
+            await self.use_output(self.store.audio_route)
 
-    async def apply_volume_cap(self):
+    async def apply_volume_cap(self, always: bool = False):
         """MPD's volume stays at the cap: the case's wheel turns down from
-        there, and nothing else changes it."""
+        there, and nothing else changes it. always: also when MPD reports it
+        already (an output just switched on may not be there yet)."""
         cap = round(volume_cap(self.store) * self.fade)
         status = await self.mpd.status()
-        if int(status.get("volume", -1)) != cap:
+        if always or int(status.get("volume", -1)) != cap:
             await self.mpd.setvol(cap)
+
+    async def use_output(self, route: str):
+        """Plays through the output for `route` ("speaker" or "bluetooth")
+        only, at its cap. The new one is on before the old one goes off."""
+        outputs = {o.get("outputname"): o for o in await self.mpd.outputs()}
+        want = OUTPUTS.get(route, OUTPUTS["speaker"])
+        if want not in outputs:
+            log.warning("MPD has no output %r; using the speaker", want)
+            want = OUTPUTS["speaker"]
+        ordered = sorted(outputs.items(), key=lambda o: o[0] != want)
+        for name, output in ordered:
+            on = name == want
+            if (output.get("outputenabled") == "1") != on:
+                switch = self.mpd.enableoutput if on else self.mpd.disableoutput
+                await switch(int(output["outputid"]))
+        await self.apply_volume_cap(always=True)
 
     async def watch(self):
         """Follow MPD events until cancelled."""

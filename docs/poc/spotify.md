@@ -54,7 +54,7 @@ Soloist's volume follows PulseAudio's scale, which is steep: 40 is −24 dB and 
 ### Still open
 
 - **Audiobooks:** whether `play` takes an audiobook's link (a "show" URI) is untested.
-- **Bluetooth headphones:** Spotify plays to the speaker only. It has to follow the speaker/headphones switch and the headphone volume cap of the Bluetooth work.
+- **Bluetooth headphones:** Spotify follows the sound to a connected Bluetooth device: the service makes the device's sink PulseAudio's default and moves Spotify's stream there (`service/gpi_service/audio.py`).
 - **More than about 80 tracks:** later tracks play, but the GPi doesn't know their names or number.
 - **Seeking:** Spotify refused the seek when continuing 10 s into a one-minute intro track ("seek_to_restricted"); it started from the track's beginning instead.
 - **Pairing:** how long a stored session lasts is not documented.

@@ -73,10 +73,17 @@ class Status:
         self.wifi = "off"  # connected | searching | disconnected | off
         self.bars = 0
         self.clock = False
+        self.audio = "speaker"  # or "bluetooth": set by audio.py's owner
         self._wake = asyncio.Event()
 
     def message(self) -> dict:
-        return {"type": "status", "wifi": self.wifi, "bars": self.bars, "clock": self.clock}
+        return {"type": "status", "wifi": self.wifi, "bars": self.bars, "clock": self.clock, "audio": self.audio}
+
+    def set_audio(self, route: str):
+        """Where the sound goes now (the status bar shows Bluetooth)."""
+        if route != self.audio:
+            self.audio = route
+            self.send(self.message())
 
     def wake(self):
         """Check now (the screen came on)."""

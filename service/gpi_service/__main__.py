@@ -11,6 +11,8 @@ from pathlib import Path
 from aiohttp import web
 
 from . import library, pad, switch, telemetry
+from .audio import AudioRoute
+from .bluetooth import Bluetooth
 from .telemetry import TELEMETRY
 from .api import broadcast, make_app, screen_sleep_s
 from .listen_timer import ListenTimer, boot_id
@@ -80,21 +82,29 @@ async def serve(args):
         status.wake()  # the status bar follows at once
 
     wifi = Wifi(store, wifi_changed)
+
+    def route_changed(route: str):
+        status.set_audio(route)
+        send({"type": "bluetooth"})
+
+    audio = AudioRoute(store, player, route_changed)
+    player.before_play = audio.ensure
+    bluetooth = Bluetooth(store, lambda: send({"type": "bluetooth"}), audio.set)
     shelf = None
     soloist_setup = None
     if soloist is not None:
         soloist_setup = SoloistSetup(soloist, data)
         shelf = SpotifyShelf(player, uploads, rescan, lambda: send({"type": "spotify"}), setup=soloist_setup)
-    speech = Speech(Path(args.learn_clips), volume=lambda: volume_cap(store))
+    speech = Speech(Path(args.learn_clips), volume=lambda: volume_cap(store), route=lambda: store.audio_route)
     timer = ListenTimer(store, player, speech, send)
     switch_level = switch.reader()
     power_sounds = PowerSounds(
         store,
-        Speech(Path(args.learn_clips), volume=lambda: volume_cap(store)),
+        Speech(Path(args.learn_clips), volume=lambda: volume_cap(store), route=lambda: store.audio_route),
         lambda: switch.is_off(switch_level),
         boot_id(),
     )
-    app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env", wifi, shelf, speech, timer)
+    app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env", wifi, shelf, speech, timer, bluetooth)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", args.port).start()
@@ -130,6 +140,13 @@ async def serve(args):
         await wifi.apply_setting()
 
     wifi_start = asyncio.create_task(start_wifi())
+
+    async def start_bluetooth():
+        await audio.settle_early()
+        await bluetooth.start()
+        await audio.settle()
+
+    bluetooth_start = asyncio.create_task(start_bluetooth())
     # Not in `tasks`, which run until the service stops: this one ends once
     # telemetry is on (or at once when it's off). After the API is up:
     # loading the SDK takes a while on the Pi.
@@ -152,10 +169,11 @@ async def serve(args):
         if task.exception():
             log.error("task failed", exc_info=task.exception())
 
-    for task in (*tasks, telemetry_start, wifi_start, start_sound):
+    for task in (*tasks, telemetry_start, wifi_start, bluetooth_start, start_sound):
         task.cancel()
     off_sound = asyncio.create_task(power_sounds.off())  # while the rest stops
     screen.close()
+    await bluetooth.close()
     await timer.close()
     await player.stop()
     await runner.cleanup()

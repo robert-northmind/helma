@@ -10,7 +10,7 @@ takes over the same way.
 import asyncio
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 
 from .player import Player
 from .soloist import Soloist
@@ -19,6 +19,10 @@ from .store import Store
 from .telemetry import TELEMETRY
 
 log = logging.getLogger(__name__)
+
+
+async def _nothing():
+    pass
 
 
 class Players:
@@ -33,6 +37,8 @@ class Players:
         # that an item didn't start (item id, reason).
         self.online: Callable[[], bool] = lambda: True
         self.on_play_failed: Callable[[str, str], None] = lambda item_id, reason: None
+        # Set by __main__ (audio.py): awaited before anything starts to play.
+        self.before_play: Callable[[], Awaitable[None]] = _nothing
         # Set by listen_timer.py: false while the GPi is locked, when
         # nothing may play.
         self.allowed: Callable[[], bool] = lambda: True
@@ -79,6 +85,7 @@ class Players:
     async def play(self, item_id: str, track: int | None = None):
         if self._locked("play"):
             return
+        await self.before_play()
         item = self.store.item(item_id)
         if item is None:
             log.warning("play: unknown item %r", item_id)
@@ -128,6 +135,8 @@ class Players:
     async def toggle(self):
         if self._locked("toggle"):
             return
+        if not self.playing:
+            await self.before_play()
         sp = self.spotify
         if self._on_spotify and sp.needs_start and not self.online():
             self._failed(sp.item_id, "offline")
@@ -141,6 +150,17 @@ class Players:
         players go to it now."""
         if self.local.ready.is_set():
             await self.local.apply_volume_cap()
+        if self.spotify:
+            await self.spotify.apply_volume_cap()
+
+    async def use_output(self, route: str):
+        """The sound goes to `route` now ("speaker" or "bluetooth", see
+        audio.py): MPD's outputs follow (Spotify's sink is audio.py's), and
+        both players go to its cap."""
+        if self.local.ready.is_set():
+            await self.local.use_output(route)  # also its cap
+        elif self.spotify is None:
+            return
         if self.spotify:
             await self.spotify.apply_volume_cap()
 

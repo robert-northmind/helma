@@ -6,6 +6,10 @@ languages, each with its own recordings under the same names), played by
 A clip without a file is skipped, so without the clips (they are generated,
 see app/assets/learn/README.md) the games run silently.
 
+While the sound goes to Bluetooth (audio.py), clips play with `pacat` to
+PulseAudio's default sink instead (the device's sink then), like everything
+else.
+
 `aplay` goes past MPD and its volume, so each clip is turned down to the
 volume cap here, by as much as MPD turns down music and stories. The case's
 wheel turns down from there. A changed cap holds from the next clip on.
@@ -14,6 +18,7 @@ wheel turns down from there. A changed cap holds from the next clip on.
 import asyncio
 import logging
 import math
+import os
 import re
 import wave
 from array import array
@@ -46,6 +51,21 @@ def output_device() -> str:
     return "plughw:CARD=Headphones,DEV=0"
 
 
+# Bluetooth devices take a moment to start playing after a pause: without
+# this, a short clip ("seven") would lose its start.
+BLUETOOTH_LEAD_IN_S = 0.5
+
+
+def bluetooth_command(rate: int, channels: int) -> tuple[list[str], dict[str, str]]:
+    """What plays raw 16 bit samples from stdin to PulseAudio's default
+    sink (the Bluetooth device's, audio.py), and its environment."""
+    from .audio import PULSE_SERVER
+
+    command = ["pacat", "--playback", "--format=s16le"]
+    command += [f"--rate={rate}", f"--channels={channels}", "--client-name=gpi-speech"]
+    return command, {**os.environ, "PULSE_SERVER": PULSE_SERVER}
+
+
 def gain(volume: int) -> float:
     """What MPD's software mixer multiplies samples by at `volume` (0 to
     100): its curve, not a straight line (50 is 0.12, or -18.5 dB)."""
@@ -60,13 +80,21 @@ def turned_down(samples: bytes, factor: float) -> bytes:
 
 
 class Speech:
-    def __init__(self, clips_dir: Path, command: list[str] | None = None, volume: Callable[[], int] = lambda: 100):
+    def __init__(
+        self,
+        clips_dir: Path,
+        command: list[str] | None = None,
+        volume: Callable[[], int] = lambda: 100,
+        route: Callable[[], str] = lambda: "speaker",
+    ):
         """command: what plays one file, which is added as its last
         argument, at full volume (on the Mac); None: aplay to
         output_device(), asked for each clip. volume: how loud aplay plays,
-        0 to 100 as MPD's; asked for each clip too."""
+        0 to 100 as MPD's; asked for each clip too. route: where the sound
+        goes ("speaker" or "bluetooth", audio.py), asked for each clip."""
         self.clips_dir = clips_dir
         self._volume = volume
+        self._route = route
         self._command = command
         self._turn = 0  # the newest call's; an older one stops when it differs
         self._speaking = asyncio.Lock()
@@ -113,14 +141,26 @@ class Speech:
                 if clip.getsampwidth() != 2:
                     raise wave.Error("not 16 bit")
                 # The samples come on stdin, turned down.
-                command = ["aplay", "-q", "-D", output_device(), "-t", "raw", "-f", "S16_LE"]
-                command += ["-r", str(clip.getframerate()), "-c", str(clip.getnchannels()), "-"]
-                return await self._run(command, file, turn, clip)
+                rate, channels = clip.getframerate(), clip.getnchannels()
+                env = None
+                if self._route() == "bluetooth":
+                    command, env = bluetooth_command(rate, channels)
+                else:
+                    command = ["aplay", "-q", "-D", output_device(), "-t", "raw", "-f", "S16_LE"]
+                    command += ["-r", str(rate), "-c", str(channels), "-"]
+                return await self._run(command, file, turn, clip, env)
         except (OSError, EOFError, wave.Error) as err:
             log.warning("can't play %s: %s", file.name, err)
             return True
 
-    async def _run(self, command: list[str], file: Path, turn: int, clip: wave.Wave_read | None = None) -> bool:
+    async def _run(
+        self,
+        command: list[str],
+        file: Path,
+        turn: int,
+        clip: wave.Wave_read | None = None,
+        env: dict[str, str] | None = None,
+    ) -> bool:
         """_play() with `command`, which gets the samples of `clip` on its
         stdin."""
         try:
@@ -129,6 +169,7 @@ class Speech:
                 stdin=asyncio.subprocess.DEVNULL if clip is None else asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL,
+                env=env,
             )
         except OSError as err:
             log.warning("can't run %s: %s", command[0], err)
@@ -138,7 +179,7 @@ class Speech:
             if turn != self._turn:  # cut while it started
                 _terminate(process)
             if clip is not None:
-                await self._feed(process.stdin, clip)
+                await self._feed(process.stdin, clip, lead_in=env is not None)
             status = await process.wait()
             if status > 0:  # not when cut (a signal: negative)
                 log.warning("%s %s: exit status %d", command[0], file.name, status)
@@ -151,11 +192,15 @@ class Speech:
                 self._process = None
         return True
 
-    async def _feed(self, stdin: asyncio.StreamWriter, clip: wave.Wave_read):
+    async def _feed(self, stdin: asyncio.StreamWriter, clip: wave.Wave_read, lead_in: bool = False):
         """In pieces of 0.1 s, while it plays: turning down a whole long clip
-        first takes the Pi almost half a second."""
+        first takes the Pi almost half a second. lead_in: silence first
+        (Bluetooth), while the device starts listening again."""
         factor = gain(self._volume())
         try:
+            if lead_in:
+                frame = clip.getsampwidth() * clip.getnchannels()
+                stdin.write(bytes(int(clip.getframerate() * BLUETOOTH_LEAD_IN_S) * frame))
             while samples := clip.readframes(clip.getframerate() // 10):
                 if factor < 1:
                     samples = await asyncio.to_thread(turned_down, samples, factor)

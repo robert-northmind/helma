@@ -15,6 +15,8 @@ class FakeMPD:
         self.song = 0
         self.elapsed = 0.0
         self.volume = 100
+        # Like system/mpd.conf; tests may change them.
+        self.outputs_on = {"GPi speaker/headphones": True, "Bluetooth": False}
         self._events: asyncio.Queue[list[str]] = asyncio.Queue()
 
     def _changed(self, *subsystems):
@@ -107,6 +109,22 @@ class FakeMPD:
     async def previous(self):
         self.song, self.elapsed = max(0, self.song - 1), 0.0
         self._changed("player")
+
+    async def outputs(self):
+        return [
+            {"outputid": str(i), "outputname": name, "plugin": "alsa", "outputenabled": "1" if on else "0"}
+            for i, (name, on) in enumerate(self.outputs_on.items())
+        ]
+
+    async def enableoutput(self, output_id):
+        name = list(self.outputs_on)[int(output_id)]
+        self.outputs_on[name] = True
+        self._changed("output")
+
+    async def disableoutput(self, output_id):
+        name = list(self.outputs_on)[int(output_id)]
+        self.outputs_on[name] = False
+        self._changed("output")
 
     async def setvol(self, volume):
         self.volume = int(volume)

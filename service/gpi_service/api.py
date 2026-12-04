@@ -29,12 +29,16 @@ HTTP
                             a press, 0 = never; POST /api/screen-sleep
                             {"seconds": n} sets it (0..MAX_SCREEN_SLEEP_S)
                             and restarts the countdown
-    GET /api/max-volume     {active, speaker, headphones}: the loudest both
-                            players go through the speaker and through
-                            headphones on the jack, in percent, and which
-                            of the two is in use (the case doesn't tell);
-                            POST /api/max-volume with any of them sets
-                            those (MIN_MAX_VOLUME..100; "speaker" or
+    GET /api/max-volume     {active, speaker, headphones, bluetooth, inUse}:
+                            the loudest both players go through the
+                            speaker, headphones on the jack and Bluetooth,
+                            in percent; active: which of speaker and
+                            headphones the case uses (it doesn't tell);
+                            inUse: the one that applies now (bluetooth
+                            while the sound goes there). POST
+                            /api/max-volume with any of active, speaker,
+                            headphones, bluetooth sets those
+                            (MIN_MAX_VOLUME..100; active: "speaker" or
                             "headphones"), also for what plays now
     GET /api/parent-pin     {set, wait}: whether a parent PIN is set, and
                             seconds until the next try is allowed (0: now)
@@ -72,6 +76,27 @@ HTTP
                             (see wifi.py, "Hotspot"; /api/upload's links
                             then point at it); 409 {"error": not_adding |
                             off | failed}
+    GET /api/bluetooth      {enabled, available, scanning, audio, devices,
+                            nearby} for Parent mode -> Bluetooth (see
+                            bluetooth.py): available: an adapter and BlueZ
+                            answer; audio: speaker | bluetooth, where the
+                            sound goes; devices (paired, connected first,
+                            then the last used) and nearby (found by the
+                            latest search, plays sound, strongest first):
+                            [{id, name, kind: headphones | speaker,
+                            connected, busy: pairing | connecting |
+                            disconnecting | null, error: not_found |
+                            pairing_mode | paired_elsewhere | not_audio |
+                            failed | null}]; ids are new each start
+    POST /api/bluetooth/enabled {"on": bool} -> 204: on/off, kept
+    POST /api/bluetooth/scan {"on": bool} -> 204: search for SCAN_S (on,
+                            the default) or stop; 409 {"error": off |
+                            unavailable}
+    POST /api/bluetooth/connect {"id"} -> 202: pairs if needed, connects
+                            (disconnecting another), and the sound follows
+                            once it streams; 404; 409 {"error": "off"}
+    POST /api/bluetooth/disconnect {"id"} -> 202; 404
+    DELETE /api/bluetooth/devices/<id>   forget a paired one -> 204; 404
     GET /api/spotify        {enabled, available, playing}: what Spotify has
                             loaded on the GPi; POST /api/spotify/save
                             {"kind", "series"?, "title"?} puts it on a shelf
@@ -121,12 +146,14 @@ WebSocket /api/ws (JSON messages)
                     "unavailable"|"not_loaded"}   a Spotify item didn't
                     start: no Wi-Fi (not tried), no Spotify session, or
                     Spotify didn't load it
+                   {"type": "bluetooth"}   GET /api/bluetooth again
                    {"type": "wifi"}   Wi-Fi changed (a connect started or
                     ended, on/off, a scan finished): GET /api/wifi again
                    {"type": "status", "wifi": "connected"|"searching"|
-                    "disconnected"|"off", "bars": 0-4, "clock": bool}
+                    "disconnected"|"off", "bars": 0-4, "clock": bool,
+                    "audio": "speaker"|"bluetooth"}
                     on connect and on change; clock: the time is right
-                    (synced this boot)
+                    (synced this boot); audio: where the sound goes
                    {"type": "timer", state, mode, left}   on connect and
                     on change, as GET /api/timer (the UI counts down)
     UI -> service  {"type": "play", "itemId": "..."} (at its resume point;
@@ -146,6 +173,7 @@ from pathlib import Path
 from aiohttp import WSCloseCode, WSMsgType, web
 
 from . import device
+from .bluetooth import Bluetooth
 from .parent_pin import ParentPin, Wait
 from .players import Players
 from .status import Status
@@ -154,7 +182,7 @@ from .speech import Speech, valid_clip, valid_language
 from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from .library import item_cover_url, series_list
 from .listen_timer import MAX_MINUTES, MODES, ListenTimer
-from .store import DEFAULTS, LANGUAGES, VOLUME_OUTPUTS, Store, current_language, volume_cap, volume_output
+from .store import CASE_OUTPUTS, DEFAULTS, LANGUAGES, VOLUME_OUTPUTS, Store, current_language, volume_cap, volume_output
 from .telemetry import TELEMETRY, trace_requests
 from .upload import Uploads, info
 from .wifi import HOTSPOT_IP, Wifi
@@ -171,6 +199,7 @@ SCREEN = web.AppKey("screen", Screen)
 STATUS = web.AppKey("status", Status)
 UPLOADS = web.AppKey("uploads", Uploads)
 WIFI = web.AppKey("wifi", Wifi)
+BLUETOOTH = web.AppKey("bluetooth", Bluetooth)
 LIBRARY = web.AppKey("library", Path)
 SPEECH = web.AppKey("speech", Speech)
 TIMER = web.AppKey("timer", ListenTimer)
@@ -191,6 +220,7 @@ def make_app(
     spotify: SpotifyShelf | None = None,
     speech: Speech | None = None,
     timer: ListenTimer | None = None,
+    bluetooth: Bluetooth | None = None,
 ) -> web.Application:
     """library_dir: for series' own covers (none without it). look_file:
     kept in step with the theme setting (see write_look_file)."""
@@ -214,6 +244,14 @@ def make_app(
         app.router.add_post("/api/wifi/add", _wifi_start_adding)
         app.router.add_delete("/api/wifi/add", _wifi_stop_adding)
         app.router.add_post("/api/wifi/hotspot", _wifi_hotspot)
+    if bluetooth is not None:
+        app[BLUETOOTH] = bluetooth
+        app.router.add_get("/api/bluetooth", _bluetooth)
+        app.router.add_post("/api/bluetooth/enabled", _bluetooth_enabled)
+        app.router.add_post("/api/bluetooth/scan", _bluetooth_scan)
+        app.router.add_post("/api/bluetooth/connect", _bluetooth_connect)
+        app.router.add_post("/api/bluetooth/disconnect", _bluetooth_disconnect)
+        app.router.add_delete("/api/bluetooth/devices/{id}", _bluetooth_forget)
     if screen is not None:
         app[SCREEN] = screen
     if status is not None:
@@ -482,7 +520,12 @@ MIN_MAX_VOLUME = 10  # lower can't be heard
 
 
 def _volume_limits(store: Store) -> dict:
-    return {"active": volume_output(store), **{o: volume_cap(store, o) for o in VOLUME_OUTPUTS}}
+    active = store.setting("volume_output")
+    return {
+        "active": active if active in CASE_OUTPUTS else "speaker",
+        **{o: volume_cap(store, o) for o in VOLUME_OUTPUTS},
+        "inUse": volume_output(store),
+    }
 
 
 async def _max_volume(request: web.Request) -> web.Response:
@@ -492,9 +535,9 @@ async def _max_volume(request: web.Request) -> web.Response:
 async def _set_max_volume(request: web.Request) -> web.Response:
     body = await request.json()
     if not isinstance(body, dict) or not body or not set(body) <= {"active", *VOLUME_OUTPUTS}:
-        raise web.HTTPBadRequest(text="give active, speaker or headphones")
-    if body.get("active", "speaker") not in VOLUME_OUTPUTS:
-        raise web.HTTPBadRequest(text=f"active must be one of {', '.join(VOLUME_OUTPUTS)}")
+        raise web.HTTPBadRequest(text="give active, speaker, headphones or bluetooth")
+    if body.get("active", "speaker") not in CASE_OUTPUTS:
+        raise web.HTTPBadRequest(text=f"active must be one of {', '.join(CASE_OUTPUTS)}")
     for output in VOLUME_OUTPUTS:
         percent = body.get(output, 100)
         if isinstance(percent, bool) or not isinstance(percent, int) or not MIN_MAX_VOLUME <= percent <= 100:
@@ -546,6 +589,55 @@ async def _set_parent_pin(request: web.Request) -> web.Response:
     except ValueError as err:
         raise web.HTTPBadRequest(text=str(err)) from None
     return web.json_response({"ok": ok, "wait": pin.wait_s()})
+
+
+async def _bluetooth(request: web.Request) -> web.Response:
+    return web.json_response(request.app[BLUETOOTH].state())
+
+
+async def _flag(request: web.Request, default: bool | None = None) -> bool:
+    body = await request.json() if request.can_read_body else {}
+    on = body.get("on", default) if isinstance(body, dict) else None
+    if not isinstance(on, bool):
+        raise web.HTTPBadRequest(text="on must be true or false")
+    return on
+
+
+async def _device_id(request: web.Request) -> str:
+    body = await request.json()
+    device_id = body.get("id") if isinstance(body, dict) else None
+    if not isinstance(device_id, str):
+        raise web.HTTPBadRequest(text="id must be a string")
+    return device_id
+
+
+def _bluetooth_refused(why: str | None, status: int = 202) -> web.Response:
+    if why == "unknown":
+        raise web.HTTPNotFound()
+    if why is not None:
+        return web.json_response({"error": why}, status=409)
+    return web.Response(status=status)
+
+
+async def _bluetooth_enabled(request: web.Request) -> web.Response:
+    await request.app[BLUETOOTH].set_enabled(await _flag(request))
+    return web.Response(status=204)
+
+
+async def _bluetooth_scan(request: web.Request) -> web.Response:
+    return _bluetooth_refused(await request.app[BLUETOOTH].scan(await _flag(request, True)), 204)
+
+
+async def _bluetooth_connect(request: web.Request) -> web.Response:
+    return _bluetooth_refused(request.app[BLUETOOTH].connect(await _device_id(request)))
+
+
+async def _bluetooth_disconnect(request: web.Request) -> web.Response:
+    return _bluetooth_refused(request.app[BLUETOOTH].disconnect(await _device_id(request)))
+
+
+async def _bluetooth_forget(request: web.Request) -> web.Response:
+    return _bluetooth_refused(await request.app[BLUETOOTH].forget(request.match_info["id"]), 204)
 
 
 async def _wifi(request: web.Request) -> web.Response:

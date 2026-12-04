@@ -244,6 +244,31 @@ async def test_clips_follow_the_volume_cap(tmp_path, aplay):
     store.close()
 
 
+async def test_clips_go_to_bluetooth_with_its_cap(tmp_path, aplay):
+    heard, args, env = tmp_path / "heard", tmp_path / "args", tmp_path / "env"
+    code = (
+        f"import os\nPath({str(heard)!r}).write_bytes(sys.stdin.buffer.read())\n"
+        f"Path({str(args)!r}).write_text(' '.join(sys.argv[1:]))\n"
+        f"Path({str(env)!r}).write_text(os.environ.get('PULSE_SERVER', ''))"
+    )
+    aplay(code)
+    (tmp_path / "bin" / "pacat").write_text((tmp_path / "bin" / "aplay").read_text())
+    (tmp_path / "bin" / "pacat").chmod(0o755)
+    _wav(tmp_path / "en" / "menu.wav", array("h", [0, 10000] * 100).tobytes())
+    store = Store(tmp_path / "gpi.db")
+    speech = Speech(tmp_path, volume=lambda: volume_cap(store), route=lambda: store.audio_route)
+    store.set_setting("volume_cap_bluetooth", "50")
+    store.audio_route = "bluetooth"
+    await speech.say(["menu"], "en")
+    assert array("h", heard.read_bytes()).tolist() == [0] * 12000 + [0, 1192] * 100, "half a second of lead-in"
+    assert args.read_text() == "--playback --format=s16le --rate=24000 --channels=1 --client-name=gpi-speech"
+    assert env.read_text() == "unix:/run/gpi-pulse/native"
+    store.audio_route = "speaker"
+    await speech.say(["menu"], "en")
+    assert args.read_text().startswith(f"-q -D {output_device()}")
+    store.close()
+
+
 async def test_bad_clips_are_skipped(tmp_path, aplay):
     heard = tmp_path / "heard"
     aplay(f"Path({str(heard)!r}).open('ab').write(sys.stdin.buffer.read())")
