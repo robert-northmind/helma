@@ -56,8 +56,9 @@
 # The learning games' speech (in Git LFS, see .gitattributes) and pictures.
 !app/assets/learn/
 !app/assets/learn/**/README.md
-!app/assets/learn/pictures/*.png
 !app/assets/learn/*/*.wav
+!app/assets/learn/pictures/*.png
+!app/assets/learn/flags/*.png
 # Generated locally by `flutter create`; see app/README.md.
 app/macos/
 !service/
