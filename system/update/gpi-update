@@ -1,0 +1,589 @@
+#!/usr/bin/python3 -I
+"""Install a downloaded Helma release, as root. Installed to
+/usr/local/sbin by scripts/setup_device.sh and run by gpi-update.service,
+which the device service starts (docs/releases.md).
+
+    gpi-update install   the release in the inbox: check it, unpack it,
+                         switch to it, restart the player and wait for it
+                         to be healthy; if it isn't, switch back
+    gpi-update confirm   at boot (gpi-update-confirm.service): finish an
+                         install that the power went out in after the switch
+
+The device service (user gpi, which talks to the network) only downloads.
+Nothing it wrote is trusted here: the three inbox files are first copied to
+a folder only root writes, so they can't change between check and unpack.
+
+    <inbox>/manifest.json       what the release is; the only signed file
+    <inbox>/manifest.json.sig   `ssh-keygen -Y sign -n helma-release` over it
+    <inbox>/<artifact.name>     the tarball; the manifest has its SHA-256
+
+A release is installed only when
+- the signature is by a key in /etc/gpi/release-signers,
+- the tarball has the manifest's size and SHA-256,
+- its build is newer than the installed one (no way back to an old,
+  signed release), and
+- it needs no newer system level than /etc/gpi/system-level (what
+  setup_device.sh installed; system/LEVEL in the repo).
+
+Progress and the result go to /opt/gpi/update/status.json, which the device
+service reads: {id, state: verifying | installing | restarting | done |
+failed | rolledBack, version, build, error, boot}. error: signature |
+checksum | older | needs_setup | disk | bad_package | missing |
+interrupted | unhealthy | failed.
+
+Python's standard library only, and nothing from a release: a broken
+release can't break the way back.
+"""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import re
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+
+NAMESPACE = "helma-release"  # ssh-keygen's signature namespace and signer name
+PRODUCT = "helma"
+SCHEMA = 1
+MAX_MANIFEST = 64 * 1024  # bytes
+MAX_SIGNATURE = 16 * 1024
+MAX_ARTIFACT = 2 * 1024**3
+MARGIN = 50 * 1024**2  # free space left after unpacking
+HEALTH_URL = "http://127.0.0.1:8765/api/health"
+HEALTH_TIMEOUT = 120.0  # s for the new release to answer and the UI to connect
+BOOT_TIMEOUT = 240.0  # the same after a boot, which takes longer
+HEALTH_HOLD = 20.0  # s it then has to stay up without a restart
+# Restarted for a new release, as scripts/deploy.sh does.
+UNITS = ("gpi-mpd.service", "gpi-service.service", "gpi-ui.service", "gpi-powerlog.service")
+# Only if they run: their config is in the release too.
+OPTIONAL_UNITS = ("gpi-pulse.service", "gpi-soloist.service")
+WATCHED = ("gpi-service.service", "gpi-ui.service")
+TOP_LEVEL = ("ui", "service", "system")  # a tarball's folders
+
+_VERSION = re.compile(r"^[0-9]+(\.[0-9]+){0,3}\+([0-9]+)(-dirty)?$")
+_COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
+_ARTIFACT = re.compile(r"^helma-[0-9A-Za-z._-]{1,80}\.tar\.gz$")
+_SHA256 = re.compile(r"^[0-9a-f]{64}$")
+
+
+class Refused(Exception):
+    """The release isn't installed. `code`: status.json's error."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+class Interrupted(BaseException):
+    """SIGTERM: the device is shutting down."""
+
+
+@dataclass(frozen=True)
+class Paths:
+    inbox: Path = Path("/var/lib/gpi/update/inbox")
+    signers: Path = Path("/etc/gpi/release-signers")
+    level: Path = Path("/etc/gpi/system-level")
+    opt: Path = Path("/opt/gpi")
+
+    @property
+    def releases(self) -> Path:
+        return self.opt / "releases"
+
+    @property
+    def current(self) -> Path:
+        return self.opt / "current"
+
+    @property
+    def state(self) -> Path:
+        """Only root writes here (the folder is made 0755 root)."""
+        return self.opt / "update"
+
+    @property
+    def staging(self) -> Path:
+        return self.state / "staging"
+
+    @property
+    def pending(self) -> Path:
+        """Exists from just before the switch until the new release proved
+        healthy or was switched back: {previous, release, version, build}."""
+        return self.state / "pending"
+
+    @property
+    def status(self) -> Path:
+        return self.state / "status.json"
+
+
+@dataclass(frozen=True)
+class Manifest:
+    version: str  # 0.2.0+123
+    build: int  # 123: what orders releases
+    commit: str
+    system: int  # the system level it needs
+    name: str  # the tarball's file name
+    size: int
+    sha256: str
+    unpacked: int  # bytes of files in the tarball
+
+
+def parse_manifest(data: bytes) -> Manifest:
+    try:
+        m = json.loads(data)
+        artifact = m["artifact"]
+        if m["schema"] != SCHEMA or m["product"] != PRODUCT:
+            raise ValueError("not a Helma release of this format")
+        out = Manifest(
+            version=m["version"],
+            build=m["build"],
+            commit=m["commit"],
+            system=m["system"],
+            name=artifact["name"],
+            size=artifact["size"],
+            sha256=artifact["sha256"],
+            unpacked=artifact["unpacked"],
+        )
+        for value in (out.build, out.system, out.size, out.unpacked):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError("a number is missing")
+        for value, pattern in ((out.version, _VERSION), (out.commit, _COMMIT), (out.name, _ARTIFACT), (out.sha256, _SHA256)):
+            if not isinstance(value, str) or not pattern.match(value):
+                raise ValueError(f"unexpected value {value!r}")
+        if int(_VERSION.match(out.version).group(2)) != out.build:
+            raise ValueError("version and build differ")
+        if out.size > MAX_ARTIFACT or out.unpacked > 4 * MAX_ARTIFACT:
+            raise ValueError("too big")
+    except (ValueError, KeyError, TypeError) as err:
+        raise Refused("bad_package", f"manifest: {err}") from None
+    return out
+
+
+def _open(path: Path) -> int:
+    """A regular file, opened without following a link put in its place."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError as err:
+        raise Refused("missing", f"{path.name}: {err.strerror}") from None
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        raise Refused("missing", f"{path.name}: not a file")
+    return fd
+
+
+def copy_in(src: Path, dst: Path, limit: int) -> tuple[int, str]:
+    """Copy at most `limit` bytes of `src` to `dst` (0600); returns the
+    size and SHA-256 of what was copied."""
+    digest = hashlib.sha256()
+    size = 0
+    with os.fdopen(_open(src), "rb") as fin, open(dst, "wb") as fout:
+        os.fchmod(fout.fileno(), 0o600)
+        while chunk := fin.read(1024 * 1024):
+            size += len(chunk)
+            if size > limit:
+                raise Refused("checksum", f"{src.name}: bigger than expected")
+            digest.update(chunk)
+            fout.write(chunk)
+        fout.flush()
+        os.fsync(fout.fileno())
+    return size, digest.hexdigest()
+
+
+def signed(manifest: Path, signature: Path, signers: Path) -> bool:
+    """Whether `signature` is a release key's (one in `signers`, ssh-keygen's
+    allowed-signers format) over `manifest`."""
+    if not signers.is_file():
+        return False
+    with open(manifest, "rb") as stdin:
+        result = subprocess.run(
+            ["ssh-keygen", "-Y", "verify", "-f", str(signers), "-I", NAMESPACE, "-n", NAMESPACE, "-s", str(signature)],
+            stdin=stdin,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    return result.returncode == 0
+
+
+def _env(path: Path) -> dict[str, str]:
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return {}
+    return dict(line.split("=", 1) for line in lines if "=" in line)
+
+
+def installed_build(paths: Paths) -> int:
+    """The running release's build; 0 when there is none."""
+    env = _env(paths.current / "release.env")
+    if env.get("GPI_BUILD", "").isdigit():
+        return int(env["GPI_BUILD"])
+    # A release from before GPI_BUILD: 0.1.0+42 or 0.1.0+42-dirty.
+    match = _VERSION.match(env.get("GPI_RELEASE", ""))
+    return int(match.group(2)) if match else 0
+
+
+def system_level(paths: Paths) -> int:
+    try:
+        return int(paths.level.read_text().strip())
+    except (OSError, ValueError):
+        return 0
+
+
+def unpack(tarball: Path, dest: Path, limit: int):
+    """Only ui/, service/ and system/, plain files and folders and links
+    that stay inside (tarfile's "data" filter), at most `limit` bytes."""
+    try:
+        with tarfile.open(tarball, "r:gz") as tar:
+            total = 0
+            members = []
+            for member in tar:
+                top = member.name.split("/", 1)[0]
+                if top not in TOP_LEVEL:
+                    raise Refused("bad_package", f"unexpected entry {member.name!r}")
+                total += member.size
+                if total > limit:
+                    raise Refused("bad_package", "more in the tarball than the manifest says")
+                members.append(member)
+            tar.extractall(dest, members=members, filter="data")
+    except (tarfile.TarError, OSError, EOFError) as err:
+        raise Refused("bad_package", f"tarball: {err}") from None
+    for top in ("ui", "service"):
+        if not (dest / top).is_dir():
+            raise Refused("bad_package", f"no {top}/ in the tarball")
+
+
+def _same(a: Path, b: Path) -> bool:
+    with open(a, "rb") as fa, open(b, "rb") as fb:
+        while True:
+            chunk = fa.read(1024 * 1024)
+            if chunk != fb.read(1024 * 1024):
+                return False
+            if not chunk:
+                return True
+
+
+def link_same(new: Path, old: Path) -> int:
+    """Replace files in `new` that `old` has too (same path, content, mode
+    and owner) with hard links to them, as scripts/deploy.sh's rsync does:
+    most of a release is sounds that rarely change. Returns bytes saved."""
+    saved = 0
+    for folder, _, names in os.walk(new):
+        for name in names:
+            path = Path(folder) / name
+            other = old / path.relative_to(new)
+            try:
+                a, b = path.lstat(), other.lstat()
+                if not (stat.S_ISREG(a.st_mode) and stat.S_ISREG(b.st_mode)):
+                    continue
+                if (a.st_size, a.st_mode, a.st_uid, a.st_gid) != (b.st_size, b.st_mode, b.st_uid, b.st_gid):
+                    continue
+                if a.st_ino == b.st_ino or not _same(path, other):
+                    continue
+                tmp = path.with_name(name + ".link")
+                os.link(other, tmp)
+                os.replace(tmp, path)
+                saved += a.st_size
+            except OSError:
+                continue  # the copy stays
+    return saved
+
+
+def own(tree: Path, like: Path):
+    """Give `tree` the owner of `like` (the admin account that owns
+    /opt/gpi/releases), so scripts/deploy.sh can remove it later."""
+    owner = like.stat()
+    for folder, _, names in os.walk(tree):
+        for path in (Path(folder), *(Path(folder) / name for name in names)):
+            os.chown(path, owner.st_uid, owner.st_gid, follow_symlinks=False)
+
+
+def _write(path: Path, text: str):
+    """Whole or not at all, and on disk when it returns."""
+    tmp = path.with_name(path.name + ".new")
+    with open(tmp, "w") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+    _sync_dir(path.parent)
+
+
+def _sync_dir(path: Path):
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def switch(paths: Paths, release: str):
+    """Point `current` at releases/<release> in one step."""
+    new = paths.opt / "current.new"
+    if new.is_symlink() or new.exists():
+        new.unlink()
+    os.symlink(f"releases/{release}", new)
+    os.replace(new, paths.current)
+    _sync_dir(paths.opt)
+
+
+def current_release(paths: Paths) -> str | None:
+    try:
+        return Path(os.readlink(paths.current)).name
+    except OSError:
+        return None
+
+
+def _systemctl(*args: str) -> str:
+    result = subprocess.run(["systemctl", *args], capture_output=True, text=True, check=False)
+    return result.stdout
+
+
+def _boot_id() -> str:
+    try:
+        return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    except OSError:
+        return ""
+
+
+@dataclass
+class System:
+    """What the updater does to the running device; tests replace it."""
+
+    sleep: object = time.sleep
+    clock: object = time.monotonic
+    boot: str = field(default_factory=_boot_id)
+
+    def restart(self):
+        # reset-failed also sets the units' restart counts back to 0.
+        _systemctl("reset-failed", *UNITS)
+        _systemctl("restart", *UNITS)
+        _systemctl("try-restart", *OPTIONAL_UNITS)
+
+    def restarts(self) -> tuple:
+        """How often systemd had to restart the service and the UI."""
+        return tuple(_systemctl("show", "-p", "NRestarts", "--value", unit).strip() for unit in WATCHED)
+
+    def health(self) -> dict | None:
+        """The device service's answer: {version, ui}; None without one."""
+        try:
+            with urllib.request.urlopen(HEALTH_URL, timeout=3) as response:
+                answer = json.loads(response.read(4096))
+        except (OSError, ValueError):
+            return None
+        return answer if isinstance(answer, dict) else None
+
+    def sync(self):
+        os.sync()
+
+
+class Updater:
+    def __init__(self, paths: Paths, system: System):
+        self.paths = paths
+        self.system = system
+        self.id = str(time.time_ns())
+        self.about: dict = {}  # version, build: once the manifest is trusted
+
+    def status(self, state: str, error: str | None = None):
+        fields = {"id": self.id, "state": state, **self.about, "error": error, "boot": self.system.boot}
+        _write(self.paths.status, json.dumps(fields))
+        print(f"gpi-update: {state}" + (f" ({error})" if error else ""), flush=True)
+
+    def healthy(self, version: str, timeout: float) -> bool:
+        """The service answers as `version` with the UI connected, and both
+        still do HEALTH_HOLD seconds later without a restart in between."""
+        system = self.system
+        deadline = system.clock() + timeout
+        while system.clock() < deadline:
+            if self._up(version):
+                before = system.restarts()
+                system.sleep(HEALTH_HOLD)
+                if self._up(version) and system.restarts() == before:
+                    return True
+            else:
+                system.sleep(2)
+        return False
+
+    def _up(self, version: str) -> bool:
+        answer = self.system.health()
+        return answer is not None and answer.get("version") == version and answer.get("ui") is True
+
+    def install(self) -> bool:
+        paths = self.paths
+        paths.state.mkdir(mode=0o755, exist_ok=True)
+        if paths.pending.exists():
+            self.confirm(HEALTH_TIMEOUT)  # an earlier one first
+            self.id = str(time.time_ns())
+            self.about = {}
+        self.status("verifying")
+        try:
+            manifest, tarball = self._check()
+            self.status("installing")
+            release = self._unpack(manifest, tarball)
+        except Refused as refused:
+            print(f"gpi-update: {refused}", file=sys.stderr, flush=True)
+            self._clean()
+            self.status("failed", refused.code)
+            return False
+        except Interrupted:
+            self._clean()
+            self.status("failed", "interrupted")
+            raise
+        except Exception:
+            self._clean()
+            self.status("failed", "failed")
+            raise
+        previous = current_release(paths)
+        pending = {"previous": previous, "release": release, "version": manifest.version, "build": manifest.build}
+        _write(paths.pending, json.dumps(pending))
+        switch(paths, release)
+        self.system.sync()
+        shutil.rmtree(paths.staging, ignore_errors=True)
+        # From here a power cut is finished by `confirm` at the next boot.
+        self.status("restarting")
+        self.system.restart()
+        return self._settle(pending, HEALTH_TIMEOUT)
+
+    def confirm(self, timeout: float = BOOT_TIMEOUT) -> bool:
+        """Finish an install whose health check never ended."""
+        try:
+            pending = json.loads(self.paths.pending.read_text())
+            self.about = {"version": pending["version"], "build": pending["build"]}
+        except FileNotFoundError:
+            return True
+        except (OSError, ValueError, KeyError, TypeError):
+            # Unreadable: nothing to go back to by name. Keep what runs.
+            self.paths.pending.unlink(missing_ok=True)
+            return True
+        if current_release(self.paths) != pending.get("release"):
+            # The power went out between the marker and the switch.
+            self.paths.pending.unlink(missing_ok=True)
+            self._remove(pending.get("release"))
+            self.status("failed", "interrupted")
+            return False
+        return self._settle(pending, timeout)
+
+    def _settle(self, pending: dict, timeout: float) -> bool:
+        paths = self.paths
+        if self.healthy(pending["version"], timeout):
+            paths.pending.unlink(missing_ok=True)
+            _sync_dir(paths.state)
+            self._prune(keep={pending["release"], pending["previous"]})
+            self.status("done")
+            return True
+        previous = pending["previous"]
+        if previous and (paths.releases / previous).is_dir():
+            switch(paths, previous)
+            self.system.sync()
+            paths.pending.unlink(missing_ok=True)
+            _sync_dir(paths.state)
+            self.system.restart()
+            self._remove(pending["release"])
+            self.status("rolledBack", "unhealthy")
+        else:
+            # Nothing to go back to: the new one stays.
+            paths.pending.unlink(missing_ok=True)
+            self.status("failed", "unhealthy")
+        return False
+
+    def _check(self) -> tuple[Manifest, Path]:
+        paths = self.paths
+        self._clean()
+        paths.staging.mkdir(mode=0o700)
+        manifest_file = paths.staging / "manifest.json"
+        signature_file = paths.staging / "manifest.json.sig"
+        copy_in(paths.inbox / "manifest.json", manifest_file, MAX_MANIFEST)
+        copy_in(paths.inbox / "manifest.json.sig", signature_file, MAX_SIGNATURE)
+        if not signed(manifest_file, signature_file, paths.signers):
+            raise Refused("signature", "the manifest isn't signed by a release key")
+        manifest = parse_manifest(manifest_file.read_bytes())
+        self.about = {"version": manifest.version, "build": manifest.build}
+        installed = installed_build(paths)
+        if manifest.build <= installed:
+            raise Refused("older", f"build {manifest.build} isn't newer than the installed {installed}")
+        level = system_level(paths)
+        if manifest.system > level:
+            raise Refused("needs_setup", f"needs system level {manifest.system}, this device has {level}")
+        need = manifest.size + manifest.unpacked + MARGIN
+        if shutil.disk_usage(paths.opt).free < need:
+            raise Refused("disk", f"needs {need} bytes free")
+        tarball = paths.staging / "release.tar.gz"
+        size, sha256 = copy_in(paths.inbox / manifest.name, tarball, manifest.size)
+        if size != manifest.size or sha256 != manifest.sha256:
+            raise Refused("checksum", "the tarball isn't the one the manifest names")
+        return manifest, tarball
+
+    def _unpack(self, manifest: Manifest, tarball: Path) -> str:
+        """Into releases/<name>, complete and on disk; returns the name."""
+        paths = self.paths
+        release = f"{manifest.version}-{manifest.commit[:7]}-{time.strftime('%Y%m%d%H%M%S', time.gmtime())}"
+        partial = paths.releases / (release + ".partial")
+        try:
+            partial.mkdir(mode=0o755)
+            unpack(tarball, partial, manifest.unpacked)
+            tarball.unlink()
+            env = f"GPI_RELEASE={manifest.version}\nGPI_COMMIT={manifest.commit[:7]}\nGPI_BUILD={manifest.build}\n"
+            (partial / "release.env").write_text(env)
+            os.chmod(partial / "release.env", 0o644)
+            own(partial, paths.releases)
+            if paths.current.is_dir():
+                link_same(partial, paths.current.resolve())
+            self.system.sync()
+            os.rename(partial, paths.releases / release)
+            _sync_dir(paths.releases)
+        except BaseException:
+            shutil.rmtree(partial, ignore_errors=True)
+            raise
+        return release
+
+    def _clean(self):
+        shutil.rmtree(self.paths.staging, ignore_errors=True)
+        if self.paths.releases.is_dir():
+            for partial in self.paths.releases.glob("*.partial"):
+                shutil.rmtree(partial, ignore_errors=True)
+
+    def _remove(self, release: str | None):
+        if release and "/" not in release and release not in (".", ".."):
+            shutil.rmtree(self.paths.releases / release, ignore_errors=True)
+
+    def _prune(self, keep: set):
+        """Keep the running release and the one before it."""
+        for entry in self.paths.releases.iterdir():
+            if entry.name not in keep and entry.is_dir() and not entry.is_symlink():
+                shutil.rmtree(entry, ignore_errors=True)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="gpi-update", description=__doc__.split("\n\n")[0])
+    parser.add_argument("command", choices=("install", "confirm"))
+    args = parser.parse_args()
+    if os.geteuid() != 0:
+        print("gpi-update: run as root (gpi-update.service does)", file=sys.stderr)
+        return 2
+
+    def interrupted(*_):
+        raise Interrupted()
+
+    signal.signal(signal.SIGTERM, interrupted)
+    paths = Paths()
+    paths.state.mkdir(mode=0o755, exist_ok=True)
+    with open(paths.state / "lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)  # install and confirm never overlap
+        updater = Updater(paths, System())
+        try:
+            ok = updater.install() if args.command == "install" else updater.confirm()
+        except Interrupted:
+            return 1
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

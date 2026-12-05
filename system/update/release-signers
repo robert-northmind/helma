@@ -1,0 +1,9 @@
+# The keys Helma accepts releases from, one per line (ssh-keygen's
+# allowed-signers format). scripts/setup_device.sh installs this file as
+# /etc/gpi/release-signers; a release signed by any key here is installed
+# (docs/releases.md). Without a key no update is installed.
+#
+# A line is the name helma-release, the namespace and a public key, without
+# its comment:
+#   helma-release namespaces="helma-release" ssh-ed25519 AAAA...
+# scripts/make_release.sh --signer prints the line for your key.

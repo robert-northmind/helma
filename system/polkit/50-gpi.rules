@@ -27,6 +27,18 @@ polkit.addRule(function (action, subject) {
   }
 });
 
+// The service starts the install of a release it has downloaded (Parent
+// mode -> Software update). Only start: the updater itself runs as root
+// and checks the release's signature (system/update/gpi-update).
+polkit.addRule(function (action, subject) {
+  if (action.id == "org.freedesktop.systemd1.manage-units" &&
+      subject.user == "gpi" &&
+      action.lookup("unit") == "gpi-update.service" &&
+      action.lookup("verb") == "start") {
+    return polkit.Result.YES;
+  }
+});
+
 // The service manages Wi-Fi from Settings (scan, connect, add and forget
 // networks, Wi-Fi on/off, the setup hotspot). It has no login session, so
 // NetworkManager would otherwise refuse.

@@ -1,0 +1,16 @@
+[Unit]
+Description=Helma: install a downloaded release
+Documentation=file:///usr/local/sbin/gpi-update
+# Started by the device service (Parent mode -> Software update) once it
+# has downloaded a release; never at boot. Its own unit, so it lives on
+# while it restarts the service and the UI.
+RequiresMountsFor=/var/lib/gpi /opt/gpi
+
+[Service]
+Type=oneshot
+# As root, from the read-only root: checks the release's signature, unpacks
+# it to /opt/gpi/releases, switches /opt/gpi/current, restarts the player
+# and switches back if it doesn't come up.
+ExecStart=/usr/local/sbin/gpi-update install
+# Copying and unpacking on a slow card, then the health check.
+TimeoutStartSec=900

@@ -9,10 +9,12 @@
 # with -dirty for uncommitted changes in app, service or system.
 #
 # Layout on the device: /opt/gpi/releases/<version>-<commit>-<deploy time>/
-# {ui,service,system}, release.env (GPI_RELEASE=<version>, GPI_COMMIT; read
-# by the units for telemetry and Device info), /opt/gpi/current -> that
-# release (switched atomically). Keeps the newest three releases. Needs
-# scripts/setup_device.sh to have run once.
+# {ui,service,system}, release.env (GPI_RELEASE=<version>, GPI_COMMIT,
+# GPI_BUILD=<build>; read by the units for telemetry and Device info, and
+# by the updater, which only installs a higher build), /opt/gpi/current ->
+# that release (switched atomically). Keeps the newest three releases.
+# Needs scripts/setup_device.sh to have run once. The device's own updater
+# installs published releases the same way (docs/releases.md).
 set -eu
 target=${1:?usage: $0 <ssh target>}
 shift
@@ -24,7 +26,8 @@ vendor=$repo/service/vendor
 
 name=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' "$repo/app/pubspec.yaml")
 [ -n "$name" ] || { echo "no version in app/pubspec.yaml" >&2; exit 1; }
-version=$name+$(git -C "$repo" rev-list --count HEAD)
+build=$(git -C "$repo" rev-list --count HEAD)
+version=$name+$build
 git -C "$repo" diff --quiet HEAD -- app service system || version=$version-dirty
 commit=$(git -C "$repo" rev-parse --short HEAD)
 # The deploy time keeps the folder new when one version is deployed again.
@@ -41,10 +44,10 @@ rsync -a --delete --exclude __pycache__ -e "ssh $*" "$repo/service/gpi_service" 
 rsync -a --delete $(echo "$link" | sed 's|/ui$|/service/vendor|') -e "ssh $*" "$vendor/" "$target:$dest/service/vendor/"
 rsync -a --delete -e "ssh $*" "$repo/system/" "$target:$dest/system/"
 
-ssh "$@" "$target" sh -s "$release" "$version" "$commit" <<'EOF'
+ssh "$@" "$target" sh -s "$release" "$version" "$commit" "$build" <<'EOF'
 set -eu
 cd /opt/gpi
-printf 'GPI_RELEASE=%s\nGPI_COMMIT=%s\n' "$2" "$3" > "releases/$1/release.env"
+printf 'GPI_RELEASE=%s\nGPI_COMMIT=%s\nGPI_BUILD=%s\n' "$2" "$3" "$4" > "releases/$1/release.env"
 sync   # the release is on disk before current points at it
 ln -sfn "releases/$1" current.new && mv -T current.new current
 sync

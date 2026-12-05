@@ -27,8 +27,13 @@
 # - Spotify: PulseAudio for Spotify's own player Soloist, which the device
 #   downloads itself once a parent has entered an API key (gpi-pulse,
 #   gpi-soloist; docs/poc/spotify.md)
-# - systemd units, polkit rules (gpi may power off and manage Wi-Fi; sudo
-#   group may restart the gpi units), Debian's own MPD disabled
+# - systemd units, polkit rules (gpi may power off, manage Wi-Fi and start
+#   the updater; sudo group may restart the gpi units), Debian's own MPD
+#   disabled
+# - updates from Settings: the updater (system/update/gpi-update), the keys
+#   it accepts releases from (/etc/gpi/release-signers) and this setup's
+#   level (/etc/gpi/system-level, from system/LEVEL: a release that needs a
+#   newer one asks for this script to run again); see docs/releases.md
 # - quiet boot: kernel messages and login prompt off the panel; cloud-init off
 # - boot splash from the initramfs (display driver loaded early)
 # - read-only root: overlayroot (writes go to RAM and are gone after a
@@ -204,9 +209,16 @@ echo "== systemd and polkit"
 install -m 644 "$here"/system/systemd/gpi-*.service /etc/systemd/system/
 install -m 644 "$here"/system/polkit/50-gpi.rules /etc/polkit-1/rules.d/
 install -m 755 "$here/system/gpi-maint" /usr/local/sbin/gpi-maint
+# Updates from Settings. The updater and the keys it trusts are on the
+# read-only root, where neither the service nor a release can change them.
+install -m 755 "$here/system/update/gpi-update" /usr/local/sbin/gpi-update
+install -d /etc/gpi
+install -m 644 "$here/system/update/release-signers" /etc/gpi/release-signers
+grep -q '^helma-release ' /etc/gpi/release-signers ||
+  echo "note: no key in system/update/release-signers, so no update will be installed (docs/releases.md)"
 $in_chroot || systemctl daemon-reload
 systemctl enable gpi-mpd.service gpi-service.service gpi-ui.service gpi-powerlog.service \
-  gpi-pulse.service gpi-soloist.service
+  gpi-pulse.service gpi-soloist.service gpi-update-confirm.service
 systemctl disable getty@tty1.service
 
 echo "== quiet boot"
@@ -231,7 +243,9 @@ install -m 755 "$here/system/initramfs/scripts/init-top/gpi-splash" /etc/initram
 update-initramfs -u
 
 echo "== read-only root (overlayroot)"
-# Last, so a failed run above leaves a writable root to fix it from.
+# Last, so a failed run above leaves a writable root to fix it from. The
+# level too: it says that all of the above is in place.
+install -m 644 "$here/system/LEVEL" /etc/gpi/system-level
 grep -q 'overlayroot=' "$cmdline" || sed -i "s/^/$overlay /" "$cmdline"
 sync
 

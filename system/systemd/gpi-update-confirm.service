@@ -1,0 +1,16 @@
+[Unit]
+Description=Helma: finish an update the power went out in
+Documentation=file:///usr/local/sbin/gpi-update
+# Only when the last install switched to a new release and never got to
+# check it: keeps it if the player comes up, else switches back.
+ConditionPathExists=/opt/gpi/update/pending
+After=gpi-service.service gpi-ui.service
+RequiresMountsFor=/var/lib/gpi /opt/gpi
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/gpi-update confirm
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target
