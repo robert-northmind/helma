@@ -90,7 +90,7 @@ void main() {
     expect(find.text('30 min'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowDown);
     await _press(tester, LogicalKeyboardKey.arrowRight);
-    expect(find.text('Lock the GPi'), findsOneWidget);
+    expect(find.text('Lock Helma'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowDown);
     await _press(tester, LogicalKeyboardKey.enter); // Start
 

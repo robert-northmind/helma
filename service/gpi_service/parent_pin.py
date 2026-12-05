@@ -5,7 +5,7 @@ There is no default: the first time Parent mode opens, the UI asks for a
 new PIN. It is stored salted and hashed (`parent_pin` setting), never in
 logs or telemetry. After FREE_TRIES wrong PINs in a row each further try
 waits, 30 s and then twice as long each time (at most MAX_WAIT_S). The
-count of wrong tries is kept in the store, so switching the GPi off and on
+count of wrong tries is kept in the store, so switching Helma off and on
 doesn't skip the wait (the wait starts again from the boot).
 
 Forgotten PIN, over SSH (as the service's user, from its directory):

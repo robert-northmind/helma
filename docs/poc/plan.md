@@ -121,7 +121,7 @@ In progress with Spotify's official headless client, Soloist; the open-source re
 | 4 | Settings | Wi-Fi scan/connect and Bluetooth pairing from the D-pad; parent PIN; screen sleep time |
 | 5 | Updates | Signed GitHub release installs from Settings; rollback works |
 | 6 | Portable acceptance | Runtime (screen on vs sleeping), charge time, off drain, temperature, low-battery behaviour measured |
-| 7 | Spotify | Saved Spotify albums, playlists and audiobooks start from the GPi without a phone ([findings](spotify.md)) |
+| 7 | Spotify | Saved Spotify albums, playlists and audiobooks start from Helma without a phone ([findings](spotify.md)) |
 
 Desktop UI work (stage 2's screens with a fake backend) can start before stage 1 finishes.
 

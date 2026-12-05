@@ -38,7 +38,7 @@ SINK_EVERY_S = 0.5
 
 
 async def run_pactl(*args: str) -> tuple[int, str]:
-    """`pactl <args>` on the GPi's PulseAudio: (exit status, stdout)."""
+    """`pactl <args>` on Helma's PulseAudio: (exit status, stdout)."""
     try:
         proc = await asyncio.create_subprocess_exec(
             "pactl",

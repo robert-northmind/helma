@@ -39,7 +39,7 @@ class Players:
         self.on_play_failed: Callable[[str, str], None] = lambda item_id, reason: None
         # Set by __main__ (audio.py): awaited before anything starts to play.
         self.before_play: Callable[[], Awaitable[None]] = _nothing
-        # Set by listen_timer.py: false while the GPi is locked, when
+        # Set by listen_timer.py: false while Helma is locked, when
         # nothing may play.
         self.allowed: Callable[[], bool] = lambda: True
         self._on_spotify = False
@@ -233,7 +233,7 @@ class Players:
     def _spotify_changed(self):
         self.on_spotify_change()
         if self.spotify.playing and not self.allowed():
-            # Started from a phone while the GPi is locked.
+            # Started from a phone while Helma is locked.
             self._spawn(self.spotify.pause())
             return
         if not self._on_spotify:

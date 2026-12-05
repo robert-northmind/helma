@@ -96,7 +96,7 @@ void main() {
     await show(tester, backend: backend);
 
     expect(
-      find.text('Connect the GPi to Wi-Fi to manage the library'),
+      find.text('Connect Helma to Wi-Fi to manage the library'),
       findsOneWidget,
     );
     expect(find.byType(QrCodeView), findsNothing);
@@ -110,7 +110,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(QrCodeView), findsOneWidget);
     expect(
-      find.text('Connect the GPi to Wi-Fi to manage the library'),
+      find.text('Connect Helma to Wi-Fi to manage the library'),
       findsNothing,
     );
   });

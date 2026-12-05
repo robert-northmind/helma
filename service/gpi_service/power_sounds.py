@@ -1,4 +1,4 @@
-"""A small sound when the GPi starts and one when it is switched off.
+"""A small sound when Helma starts and one when it is switched off.
 
 The clips (`power_on`, `power_off`) are kept with the learning games' and
 play like them, held to the max volume (speech.py).

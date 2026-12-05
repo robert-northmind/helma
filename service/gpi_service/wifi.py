@@ -1,7 +1,7 @@
 """Wi-Fi for Settings -> Parent mode -> Wi-Fi, through NetworkManager's
 `nmcli`: saved networks and the ones nearby, connect, forget, Wi-Fi on/off,
 and adding a network whose password a phone sends (see "Adding" below),
-also when the GPi is offline: then it opens its own Wi-Fi for the phone
+also when Helma is offline: then it opens its own Wi-Fi for the phone
 (see "Hotspot").
 
 Saved networks are NetworkManager's Wi-Fi profiles, kept on the data
@@ -40,7 +40,7 @@ MAX_NEARBY = 8
 # The profile of the hotspot for adding a network from a phone; never
 # listed as a saved network, never written to disk.
 HOTSPOT_NAME = "gpi-hotspot"
-# NetworkManager's address for the GPi on its own ("shared") network.
+# NetworkManager's address for Helma on its own ("shared") network.
 HOTSPOT_IP = "10.42.0.1"
 # The hotspot closes by itself after this long.
 HOTSPOT_S = 10 * 60
@@ -66,7 +66,7 @@ Runner = Callable[..., Awaitable[Result]]
 
 
 async def run_ip_neigh() -> str:
-    """`ip -4 neigh show dev wlan0`: who the GPi heard from lately."""
+    """`ip -4 neigh show dev wlan0`: who Helma heard from lately."""
     try:
         proc = await asyncio.create_subprocess_exec(
             "ip", "-4", "neigh", "show", "dev", "wlan0",
@@ -79,13 +79,13 @@ async def run_ip_neigh() -> str:
 
 
 def hotspot_name() -> str:
-    """GPi-<last 4 hex digits of the Wi-Fi's MAC>: the same on every
-    open, different from a neighbour's GPi."""
+    """Helma-<last 4 hex digits of the Wi-Fi's MAC>: the same on every
+    open, different from a neighbour's Helma."""
     try:
         mac = Path("/sys/class/net/wlan0/address").read_text().strip()
-        return "GPi-" + mac.replace(":", "")[-4:].upper()
+        return "Helma-" + mac.replace(":", "")[-4:].upper()
     except OSError:
-        return "GPi"
+        return "Helma"
 
 
 async def run_nmcli(*args: str, stdin: str | None = None) -> Result:
@@ -333,7 +333,7 @@ class Wifi:
                 self._joining = None
                 self._changed()
 
-    # Adding a network: the GPi picks one nearby (start_adding), a phone
+    # Adding a network: Helma picks one nearby (start_adding), a phone
     # sends its password through the upload site (add). The profile is made
     # with the password given on nmcli's stdin, then joined; it stays only
     # when that worked, so a wrong password can simply be sent again.
@@ -359,7 +359,7 @@ class Wifi:
         return None
 
     async def stop_adding(self):
-        """The GPi left the screen: no more passwords, no hotspot. One
+        """Helma left the screen: no more passwords, no hotspot. One
         already being tried still finishes."""
         if self._adding is not None:
             self._adding = None
@@ -430,10 +430,10 @@ class Wifi:
                     await self._hotspot_up()
                 self._changed()
 
-    # Hotspot: while adding a network, the GPi can open its own Wi-Fi
-    # (GPi-XXXX, WPA2, a new 8-digit password each time) so a phone reaches
+    # Hotspot: while adding a network, Helma can open its own Wi-Fi
+    # (Helma-XXXX, WPA2, a new 8-digit password each time) so a phone reaches
     # the upload site without any other network: NetworkManager's "shared"
-    # mode, the GPi at HOTSPOT_IP. The profile is never saved to disk, closes
+    # mode, Helma at HOTSPOT_IP. The profile is never saved to disk, closes
     # after HOTSPOT_S, when adding stops, before any connect, and at start
     # (cleanup) after a crash. Then NetworkManager rejoins saved networks.
 

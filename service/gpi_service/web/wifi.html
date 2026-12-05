@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
-  The password of a Wi-Fi network the GPi is adding (Parent mode -> Wi-Fi,
-  a network nearby). The GPi picked the network; only the password is typed
+  The password of a Wi-Fi network Helma is adding (Parent mode -> Wi-Fi,
+  a network nearby). Helma picked the network; only the password is typed
   here. Served by upload.py as /wifi (API: GET/POST /api/network, POST
   /api/pair); same colours and code entry as index.html.
 -->
@@ -10,7 +10,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>GPi Wi-Fi</title>
+<title>Helma Wi-Fi</title>
 <style>
 :root {
   color-scheme: dark;
@@ -76,82 +76,82 @@ const TEXT = {
   en: {
     language: 'Language',
     title: 'Wi-Fi password',
-    pairText: 'Type the 4-digit code shown on the GPi.',
+    pairText: 'Type the 4-digit code shown on Helma.',
     continue: 'Continue',
-    wrongCode: 'That code is wrong. Look at the GPi and try again.',
+    wrongCode: 'That code is wrong. Look at Helma and try again.',
     tooMany: 'Too many tries. Wait a minute.',
-    joinText: (ssid) => `The GPi wants to join <b>${ssid}</b>. Type that network's password.`,
+    joinText: (ssid) => `Helma wants to join <b>${ssid}</b>. Type that network's password.`,
     password: 'Password',
     show: 'Show password',
     join: 'Join',
     badPassword: 'A Wi-Fi password has 8 to 63 characters.',
-    edgeSpace: 'The GPi can\'t use a password that starts or ends with a space.',
-    joining: (ssid) => `The GPi is joining <b>${ssid}</b>…`,
-    away: (ssid) => `The GPi is joining <b>${ssid}</b>. It may have left this network for a moment: look at its screen.`,
-    joined: (ssid) => `The GPi joined <b>${ssid}</b>. You can close this page.`,
+    edgeSpace: 'Helma can\'t use a password that starts or ends with a space.',
+    joining: (ssid) => `Helma is joining <b>${ssid}</b>…`,
+    away: (ssid) => `Helma is joining <b>${ssid}</b>. It may have left this network for a moment: look at its screen.`,
+    joined: (ssid) => `Helma joined <b>${ssid}</b>. You can close this page.`,
     errors: {
       wrong_password: 'That password didn\'t work. Check it and try again.',
-      not_found: 'The GPi can\'t find this network any more. It only sees 2.4 GHz Wi-Fi.',
+      not_found: 'Helma can\'t find this network any more. It only sees 2.4 GHz Wi-Fi.',
       timeout: 'Joining took too long. Try again.',
       failed: 'Joining didn\'t work. Try again.',
     },
-    notAdding: 'On the GPi, open Settings → Parent mode → Wi-Fi and pick the network you want to add. Then reload this page.',
-    closed: 'The GPi isn\'t showing its Wi-Fi screen. Open Settings → Parent mode → Wi-Fi on it, then reload this page.',
-    unreachable: 'Can\'t reach the GPi. Is this phone on the same Wi-Fi?',
+    notAdding: 'On Helma, open Settings → Parent mode → Wi-Fi and pick the network you want to add. Then reload this page.',
+    closed: 'Helma isn\'t showing its Wi-Fi screen. Open Settings → Parent mode → Wi-Fi on it, then reload this page.',
+    unreachable: 'Can\'t reach Helma. Is this phone on the same Wi-Fi?',
     reload: 'Reload',
   },
   sv: {
     language: 'Språk',
     title: 'Wi-Fi-lösenord',
-    pairText: 'Skriv den fyrsiffriga koden som visas på GPi.',
+    pairText: 'Skriv den fyrsiffriga koden som visas på Helma.',
     continue: 'Fortsätt',
-    wrongCode: 'Fel kod. Titta på GPi och försök igen.',
+    wrongCode: 'Fel kod. Titta på Helma och försök igen.',
     tooMany: 'För många försök. Vänta en minut.',
-    joinText: (ssid) => `GPi vill ansluta till <b>${ssid}</b>. Skriv nätverkets lösenord.`,
+    joinText: (ssid) => `Helma vill ansluta till <b>${ssid}</b>. Skriv nätverkets lösenord.`,
     password: 'Lösenord',
     show: 'Visa lösenordet',
     join: 'Anslut',
     badPassword: 'Ett Wi-Fi-lösenord har 8 till 63 tecken.',
-    edgeSpace: 'GPi kan inte använda ett lösenord som börjar eller slutar med mellanslag.',
-    joining: (ssid) => `GPi ansluter till <b>${ssid}</b>…`,
-    away: (ssid) => `GPi ansluter till <b>${ssid}</b>. Den kan ha lämnat det här nätverket en stund: titta på dess skärm.`,
-    joined: (ssid) => `GPi är ansluten till <b>${ssid}</b>. Du kan stänga sidan.`,
+    edgeSpace: 'Helma kan inte använda ett lösenord som börjar eller slutar med mellanslag.',
+    joining: (ssid) => `Helma ansluter till <b>${ssid}</b>…`,
+    away: (ssid) => `Helma ansluter till <b>${ssid}</b>. Hon kan ha lämnat det här nätverket en stund: titta på hennes skärm.`,
+    joined: (ssid) => `Helma är ansluten till <b>${ssid}</b>. Du kan stänga sidan.`,
     errors: {
       wrong_password: 'Lösenordet fungerade inte. Kontrollera det och försök igen.',
-      not_found: 'GPi hittar inte nätverket längre. Den ser bara 2,4 GHz-Wi-Fi.',
+      not_found: 'Helma hittar inte nätverket längre. Hon ser bara 2,4 GHz-Wi-Fi.',
       timeout: 'Det tog för lång tid. Försök igen.',
       failed: 'Det gick inte att ansluta. Försök igen.',
     },
-    notAdding: 'Öppna Inställningar → Föräldraläge → Wi-Fi på GPi och välj nätverket du vill lägga till. Ladda sedan om sidan.',
-    closed: 'GPi visar inte sin Wi-Fi-skärm. Öppna Inställningar → Föräldraläge → Wi-Fi på den och ladda sedan om sidan.',
-    unreachable: 'Kommer inte åt GPi. Är telefonen på samma Wi-Fi?',
+    notAdding: 'Öppna Inställningar → Föräldraläge → Wi-Fi på Helma och välj nätverket du vill lägga till. Ladda sedan om sidan.',
+    closed: 'Helma visar inte sin Wi-Fi-skärm. Öppna Inställningar → Föräldraläge → Wi-Fi där och ladda sedan om sidan.',
+    unreachable: 'Kommer inte åt Helma. Är telefonen på samma Wi-Fi?',
     reload: 'Ladda om',
   },
   de: {
     language: 'Sprache',
     title: 'WLAN-Passwort',
-    pairText: 'Gib den 4-stelligen Code ein, den der GPi anzeigt.',
+    pairText: 'Gib den 4-stelligen Code ein, den Helma anzeigt.',
     continue: 'Weiter',
-    wrongCode: 'Der Code stimmt nicht. Schau auf den GPi und versuch es noch einmal.',
+    wrongCode: 'Der Code stimmt nicht. Schau auf Helma und versuch es noch einmal.',
     tooMany: 'Zu viele Versuche. Warte eine Minute.',
-    joinText: (ssid) => `Der GPi möchte sich mit <b>${ssid}</b> verbinden. Gib das Passwort dieses Netzwerks ein.`,
+    joinText: (ssid) => `Helma möchte sich mit <b>${ssid}</b> verbinden. Gib das Passwort dieses Netzwerks ein.`,
     password: 'Passwort',
     show: 'Passwort zeigen',
     join: 'Verbinden',
     badPassword: 'Ein WLAN-Passwort hat 8 bis 63 Zeichen.',
-    edgeSpace: 'Der GPi kann kein Passwort verwenden, das mit einem Leerzeichen beginnt oder endet.',
-    joining: (ssid) => `Der GPi verbindet sich mit <b>${ssid}</b>…`,
-    away: (ssid) => `Der GPi verbindet sich mit <b>${ssid}</b>. Er hat dieses Netzwerk vielleicht kurz verlassen: Schau auf seinen Bildschirm.`,
-    joined: (ssid) => `Der GPi ist mit <b>${ssid}</b> verbunden. Du kannst diese Seite schließen.`,
+    edgeSpace: 'Helma kann kein Passwort verwenden, das mit einem Leerzeichen beginnt oder endet.',
+    joining: (ssid) => `Helma verbindet sich mit <b>${ssid}</b>…`,
+    away: (ssid) => `Helma verbindet sich mit <b>${ssid}</b>. Sie hat dieses Netzwerk vielleicht kurz verlassen: Schau auf ihren Bildschirm.`,
+    joined: (ssid) => `Helma ist mit <b>${ssid}</b> verbunden. Du kannst diese Seite schließen.`,
     errors: {
       wrong_password: 'Das Passwort hat nicht funktioniert. Prüfe es und versuch es noch einmal.',
-      not_found: 'Der GPi findet dieses Netzwerk nicht mehr. Er sieht nur 2,4-GHz-WLAN.',
+      not_found: 'Helma findet dieses Netzwerk nicht mehr. Sie sieht nur 2,4-GHz-WLAN.',
       timeout: 'Das hat zu lange gedauert. Versuch es noch einmal.',
       failed: 'Das Verbinden hat nicht geklappt. Versuch es noch einmal.',
     },
-    notAdding: 'Öffne auf dem GPi Einstellungen → Elternmodus → WLAN und wähle das Netzwerk, das du hinzufügen willst. Lade diese Seite dann neu.',
-    closed: 'Der GPi zeigt seinen WLAN-Bildschirm nicht. Öffne dort Einstellungen → Elternmodus → WLAN und lade diese Seite dann neu.',
-    unreachable: 'Der GPi ist nicht erreichbar. Ist dieses Telefon im selben WLAN?',
+    notAdding: 'Öffne auf Helma Einstellungen → Elternmodus → WLAN und wähle das Netzwerk, das du hinzufügen willst. Lade diese Seite dann neu.',
+    closed: 'Helma zeigt ihren WLAN-Bildschirm nicht. Öffne dort Einstellungen → Elternmodus → WLAN und lade diese Seite dann neu.',
+    unreachable: 'Helma ist nicht erreichbar. Ist dieses Telefon im selben WLAN?',
     reload: 'Neu laden',
   },
 };
@@ -196,7 +196,7 @@ async function load() {
   else draw({ name: 'message', text: 'unreachable' });
 }
 
-/** A network's state from the GPi. */
+/** A network's state from Helma. */
 function show(net, away) {
   if (net.state === 'connecting') {
     draw({ name: 'joining', ssid: net.ssid, away });
@@ -208,7 +208,7 @@ function show(net, away) {
   }
 }
 
-/** While joining: the GPi may be away on the other network for a while. */
+/** While joining: Helma may be away on the other network for a while. */
 async function poll() {
   const r = await api('GET', '/api/network');
   if (r.status === 200) show(r.body);

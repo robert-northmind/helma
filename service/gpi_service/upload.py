@@ -6,20 +6,20 @@ that edits the library folders: one folder per cover, as described in
 library.py. After a change the library is rescanned (debounced) and the UI
 told {"type": "library"}.
 
-The site is only open while the GPi shows its Manage library screen, and for
+The site is only open while Helma shows its Manage library screen, and for
 OPEN_AFTER (15 min) after that screen closes or the page was last used,
 whichever is later; a running upload isn't cut off. While closed, / says to
 open the screen and everything else answers 503.
 
 Access needs a token in a cookie, got one of two ways:
-- the QR code on the GPi (Settings -> Parent mode -> Manage library) opens /?t=<token>, which
+- the QR code on Helma (Settings -> Parent mode -> Manage library) opens /?t=<token>, which
   sets the cookie and redirects to /
 - the 4-digit code shown next to it, entered on the page: POST /api/pair
 Both stay the same until reset (POST /api/upload/reset on the loopback API).
 
 The same site, cookie and code also take the password of a Wi-Fi network
-the GPi is adding (Parent mode -> Wi-Fi, a network nearby): /wifi, whose QR
-code the GPi shows then. Only the password crosses the network; the GPi
+Helma is adding (Parent mode -> Wi-Fi, a network nearby): /wifi, whose QR
+code Helma shows then. Only the password crosses the network; Helma
 picked the network itself (see wifi.py, "Adding").
 
 Upload site (http://<gpi>:8080)
@@ -29,7 +29,7 @@ Upload site (http://<gpi>:8080)
     GET  /wifi, /wifi?t=<token>   the same for the Wi-Fi password page
                                   (web/wifi.html)
     GET  /api/language            {"language": "en" | "sv" | "de"}: the
-                                  GPi's language (store.current_language),
+                                  Helma's language (store.current_language),
                                   which the page uses unless its own picker
                                   overrides it (kept in the browser only).
                                   The page also gets it at once, as
@@ -49,7 +49,7 @@ Upload site (http://<gpi>:8080)
                                   | "spotify" (no files: its tracks are
                                   Spotify's, see spotify_shelf.py, which
                                   also adds /api/spotify here); lastPlayed:
-                                  Unix time or null (the GPi's shelf order);
+                                  Unix time or null (Helma's shelf order);
                                   files in play order; title: the name set
                                   here, else the file's tag, else its name
                                   cover: "/covers/<id>.jpg?v=<mtime>" | null
@@ -65,7 +65,7 @@ Upload site (http://<gpi>:8080)
                                   a Spotify item (also for move below)
     DELETE /api/items/<id>/files/<name> -> 204
     PATCH /api/items/<id>/files/<name>  {"title": str | null} -> 204: the
-                                  name shown on the GPi (null: the tag's)
+                                  name shown on Helma (null: the tag's)
     PUT  /api/items/<id>/order    {"files": [names]} -> 204: play order;
                                   must list every file once (else 400)
     POST /api/items/<id>/move     {"files": [names], "to": "<id>"} or
@@ -106,7 +106,7 @@ Upload site (http://<gpi>:8080)
           audiobooks, radio plays). Both resume where they stopped.
           ("playlist" from before reads as "album".)
     series: a name ("Conni", "Peppa Pig") grouping items of one kind on the
-          GPi, or null. Stored in item.json; a series exists while an item
+          Helma, or null. Stored in item.json; a series exists while an item
           names it. Its own cover is <library>/.series/<slug>.jpg.
     Several items at once (select on the page): one request per item.
     item.json also keeps "order" (file names) and "titles" ({file: name})
@@ -119,7 +119,7 @@ Upload site (http://<gpi>:8080)
         not_audio (415), not_image (415), cover_download, needs_title,
         empty_title, empty_name, series_too_long (400)
 
-Loopback API additions (api.py), for the Manage library screen on the GPi
+Loopback API additions (api.py), for the Manage library screen on Helma
     GET  /api/upload              {"url": "http://<ip>:8080/?t=<token>" |
                                    null (no Wi-Fi), "address":
                                    "<hostname>.local:8080", "code": "1234"}
@@ -209,8 +209,8 @@ def local_ip() -> str | None:
 
 
 def info(uploads: "Uploads", port: int = PORT, ip: str | None = None, hotspot: bool = False) -> dict:
-    """What the GPi's Manage library and Add network screens show.
-    hotspot: `ip` is the GPi on its own Wi-Fi, where a phone may not
+    """What Helma's Manage library and Add network screens show.
+    hotspot: `ip` is Helma on its own Wi-Fi, where a phone may not
     resolve .local names: the Wi-Fi page's address is the IP too."""
     import socket
 
@@ -254,7 +254,7 @@ class Uploads:
         self._scan: asyncio.Task | None = None
         self._candidates: set[str] = set()  # cover URLs offered by cover-search
         self._wrong: list[float] = []  # times of wrong codes
-        self._screen = False  # the GPi shows Manage library
+        self._screen = False  # Helma shows Manage library
         self._used = float("-inf")  # monotonic time of the last use
 
     # Open or closed
@@ -514,7 +514,7 @@ class Uploads:
                     out.write(chunk)
                     TELEMETRY.count("gpi.upload.bytes", len(chunk), unit="By", description="Audio uploaded")
                     if shutil.disk_usage(folder).free < MIN_FREE:
-                        raise _error(web.HTTPRequestEntityTooLarge, "the GPi is full", "full", max_size=0, actual_size=0)
+                        raise _error(web.HTTPRequestEntityTooLarge, "no room left on Helma", "full", max_size=0, actual_size=0)
             part.replace(folder / name)
         finally:
             part.unlink(missing_ok=True)
@@ -540,7 +540,7 @@ class Uploads:
                 out.parent.mkdir(parents=True, exist_ok=True)
                 img.save(out, "JPEG", quality=88)
         except (UnidentifiedImageError, OSError) as err:
-            raise _error(web.HTTPUnsupportedMediaType, f"not an image this GPi can read ({err.__class__.__name__})", "not_image")
+            raise _error(web.HTTPUnsupportedMediaType, f"not an image Helma can read ({err.__class__.__name__})", "not_image")
         return out
 
     # Cover search
@@ -636,14 +636,14 @@ _OPEN = {"/", "/wifi", "/api/pair", "/api/language"}
 # What / says while the site is closed, in each language. The page's own
 # language picker (localStorage "gpi-lang", see index.html) wins here too.
 CLOSED_TEXT = {
-    "en": "Open <b>Settings → Parent mode → Manage library</b> on the GPi, then reload this page.",
-    "sv": "Öppna <b>Inställningar → Föräldraläge → Hantera bibliotek</b> på GPi och ladda sedan om sidan.",
-    "de": "Öffne <b>Einstellungen → Elternmodus → Mediathek verwalten</b> auf dem GPi und lade diese Seite dann neu.",
+    "en": "Open <b>Settings → Parent mode → Manage library</b> on Helma, then reload this page.",
+    "sv": "Öppna <b>Inställningar → Föräldraläge → Hantera bibliotek</b> på Helma och ladda sedan om sidan.",
+    "de": "Öffne <b>Einstellungen → Elternmodus → Mediathek verwalten</b> auf Helma und lade diese Seite dann neu.",
 }
 CLOSED_WIFI_TEXT = {
-    "en": "Pick the network under <b>Settings → Parent mode → Wi-Fi</b> on the GPi, then reload this page.",
-    "sv": "Välj nätverket under <b>Inställningar → Föräldraläge → Wi-Fi</b> på GPi och ladda sedan om sidan.",
-    "de": "Wähle das Netzwerk unter <b>Einstellungen → Elternmodus → WLAN</b> auf dem GPi und lade diese Seite dann neu.",
+    "en": "Pick the network under <b>Settings → Parent mode → Wi-Fi</b> on Helma, then reload this page.",
+    "sv": "Välj nätverket under <b>Inställningar → Föräldraläge → Wi-Fi</b> på Helma och ladda sedan om sidan.",
+    "de": "Wähle das Netzwerk unter <b>Einstellungen → Elternmodus → WLAN</b> auf Helma und lade diese Seite dann neu.",
 }
 assert set(CLOSED_TEXT) == set(CLOSED_WIFI_TEXT) == set(LANGUAGES)
 
@@ -651,7 +651,7 @@ assert set(CLOSED_TEXT) == set(CLOSED_WIFI_TEXT) == set(LANGUAGES)
 def closed_page(language: str, texts: dict[str, str] = CLOSED_TEXT) -> str:
     return f"""<!doctype html><html lang="{language}"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GPi</title>
+<title>Helma</title>
 <body style="font: 20px system-ui, sans-serif; margin: 3em 1.5em; text-align: center">
 <p id="m">{texts[language]}</p>
 <script>
@@ -674,9 +674,9 @@ async def _auth(request: web.Request, handler):
             texts = CLOSED_WIFI_TEXT if request.path == "/wifi" else CLOSED_TEXT
             page = closed_page(current_language(uploads.store), texts)
             return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-cache"})
-        raise _error(web.HTTPServiceUnavailable, "open Settings → Parent mode → Manage library on the GPi", "closed")
+        raise _error(web.HTTPServiceUnavailable, "open Settings → Parent mode → Manage library on Helma", "closed")
     if request.path not in _OPEN and not uploads.allowed(request):
-        raise _error(web.HTTPUnauthorized, "enter the code shown on the GPi", "needs_code")
+        raise _error(web.HTTPUnauthorized, "enter the code shown on Helma", "needs_code")
     uploads.used()
     try:
         return await handler(request)
@@ -696,7 +696,7 @@ async def _page(request: web.Request) -> web.StreamResponse:
         if secrets.compare_digest(token, uploads.token()):
             raise _with_cookie(web.HTTPFound(request.path), uploads)
         raise web.HTTPFound(request.path)  # an old link: the page asks for the code
-    # The GPi's language from the first paint, also for the code entry.
+    # Helma's language from the first paint, also for the code entry.
     name = "wifi.html" if request.path == "/wifi" else "index.html"
     page = (WEB / name).read_text(encoding="utf-8")
     page = page.replace('<html lang="en">', f'<html lang="{current_language(uploads.store)}">', 1)
@@ -764,7 +764,7 @@ async def _pair(request: web.Request) -> web.Response:
 async def _network(request: web.Request) -> web.Response:
     adding = request.app[WIFI].adding()
     if adding is None:
-        raise _error(web.HTTPNotFound, "pick the network on the GPi first", "not_adding")
+        raise _error(web.HTTPNotFound, "pick the network on Helma first", "not_adding")
     return web.json_response(adding)
 
 
@@ -778,7 +778,7 @@ async def _send_password(request: web.Request) -> web.Response:
         case "bad_password":
             raise _error(web.HTTPBadRequest, "a Wi-Fi password has 8 to 63 characters", why)
         case _:
-            raise _error(web.HTTPConflict, "the GPi isn't waiting for a password", why)
+            raise _error(web.HTTPConflict, "Helma isn't waiting for a password", why)
 
 
 async def _items(request: web.Request) -> web.Response:
@@ -833,7 +833,7 @@ async def _put_file(request: web.Request) -> web.Response:
     if name is None:
         raise _error(web.HTTPBadRequest, "bad file name")
     if Path(name).suffix.lower() not in AUDIO:
-        raise _error(web.HTTPUnsupportedMediaType, f"not an audio file the GPi plays ({', '.join(AUDIO)})", "not_audio")
+        raise _error(web.HTTPUnsupportedMediaType, f"not an audio file Helma plays ({', '.join(AUDIO)})", "not_audio")
     _not_spotify(folder)
     await uploads.save_file(folder, name, request.content)
     uploads.changed()

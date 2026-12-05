@@ -1,12 +1,12 @@
 <!doctype html>
 <!--
   Manage library: the one place a parent adds, renames, moves, deletes,
-  reorders and re-covers what is on the GPi, from a phone or a computer on
+  reorders and re-covers what is on Helma, from a phone or a computer on
   the home network. Served by upload.py, whose docstring is the API used
-  here. One file, nothing from the internet: the GPi may be offline.
+  here. One file, nothing from the internet: Helma may be offline.
 
-  The page shows the library the way the GPi does: two shelves of covers
-  (Stories, Music), a series as a pile of cards that opens, and the GPi's
+  The page shows the library the way Helma does: two shelves of covers
+  (Stories, Music), a series as a pile of cards that opens, and Helma's
   marigold frame around what is picked.
 -->
 <html lang="en">
@@ -16,14 +16,14 @@
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#1b1f3b" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#eef0f8" media="(prefers-color-scheme: light)">
-<title>GPi</title>
+<title>Helma</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231b1f3b'/%3E%3Cpath d='M10 17V7l8-1.5V15' fill='none' stroke='%23ffc857' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='8' cy='17' r='2' fill='%23ffc857'/%3E%3Ccircle cx='16' cy='15' r='2' fill='%23ffc857'/%3E%3C/svg%3E">
 <style>
-/* The GPi's own colours (app_theme.dart) in the dark; the same ink on a pale
-   dusk blue in the light. --accent is the GPi's marigold: a fill and the
+/* Helma's own colours (app_theme.dart) in the dark; the same ink on a pale
+   dusk blue in the light. --accent is Helma's marigold: a fill and the
    frame around what is picked. --ink is the accent as text. --edge is the
    outline of a control (3:1 against what it lies on); --line only divides.
-   --pile1/2: the cards under a series' cover, as on the GPi. */
+   --pile1/2: the cards under a series' cover, as on Helma. */
 :root {
   color-scheme: dark;
   --bg: #1b1f3b;
@@ -119,7 +119,7 @@ section { margin-top: 28px; }
 .head { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .head h1, .head h2 { margin-right: auto; }
 
-/* Files are going to the GPi while another page is on screen. */
+/* Files are going to Helma while another page is on screen. */
 .pill {
   position: sticky; top: 0; z-index: 5; display: block;
   padding: 8px 16px; padding-top: calc(8px + env(safe-area-inset-top));
@@ -167,7 +167,7 @@ input::placeholder { color: var(--dim); opacity: 1; }
 .field { display: block; font-weight: 700; margin-bottom: 6px; }
 
 /* Covers are square; the picture, when there is one, lies over a coloured
-   placeholder with the kind's icon, as on the GPi. */
+   placeholder with the kind's icon, as on Helma. */
 .cover { position: relative; border-radius: 8%; overflow: hidden; background: var(--c, #4a6fa5); background-image: linear-gradient(135deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0)); color: rgba(255, 255, 255, .88); }
 .cover::before { content: ""; display: block; padding-top: 100%; }
 .cover > svg { position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; stroke-width: 1.6; }
@@ -184,7 +184,7 @@ input::placeholder { color: var(--dim); opacity: 1; }
 .pile > i:nth-child(2) { left: 7%; top: 7%; background: var(--pile1); }
 .pile > .cover { position: absolute; left: 0; top: 14%; width: 86%; }
 
-/* The two shelves, as the GPi's home shows them: the one in view has the
+/* The two shelves, as Helma's home shows them: the one in view has the
    frame. */
 .lib-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 14px; }
 .lib-top .shelves { flex: 1 1 100%; }
@@ -220,7 +220,7 @@ input::placeholder { color: var(--dim); opacity: 1; }
 }
 .card-hit:focus-visible { outline: none; }
 .art { position: relative; display: block; }
-/* The GPi's frame: around the cover in focus, and around every picked one. */
+/* Helma's frame: around the cover in focus, and around every picked one. */
 .art::after {
   content: ""; position: absolute; left: -7px; top: -7px; right: -7px; bottom: -7px;
   border: 4px solid var(--accent); border-radius: 13%;
@@ -471,7 +471,7 @@ dialog.list .grow { flex: 1; }
 .opt b { display: block; overflow-wrap: anywhere; }
 .inset { display: grid; gap: 14px; padding: 4px 0 8px; }
 
-/* Spotify: what to do, step by step, and a bar while the GPi works. */
+/* Spotify: what to do, step by step, and a bar while Helma works. */
 .steps { display: grid; gap: 12px; counter-reset: step; }
 .steps li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; counter-increment: step; }
 .steps li > span { min-width: 0; overflow-wrap: break-word; }
@@ -512,16 +512,16 @@ body.selecting #toast { bottom: calc(170px + env(safe-area-inset-bottom)); }
 <div class="bar" id="bar" role="region" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="sr" id="say" aria-live="assertive"></div>
-<noscript><p style="padding:16px" lang="en">This page needs JavaScript to manage the GPi's library.</p>
-<p style="padding:0 16px" lang="sv">Sidan behöver JavaScript för att hantera biblioteket på GPi.</p>
-<p style="padding:16px" lang="de">Diese Seite braucht JavaScript, um die Mediathek des GPi zu verwalten.</p></noscript>
+<noscript><p style="padding:16px" lang="en">This page needs JavaScript to manage Helma's library.</p>
+<p style="padding:0 16px" lang="sv">Sidan behöver JavaScript för att hantera biblioteket på Helma.</p>
+<p style="padding:16px" lang="de">Diese Seite braucht JavaScript, um die Mediathek von Helma zu verwalten.</p></noscript>
 
 <script>
 (() => {
 'use strict';
 
 const AUDIO = ['.mp3', '.m4a', '.m4b', '.aac', '.ogg', '.opus', '.flac', '.wav'];
-// The GPi's two shelves, in its order. Their words (WORDS[lang].kinds) are
+// Helma's two shelves, in its order. Their words (WORDS[lang].kinds) are
 // put in by useLanguage: things(n): covers on the shelf; tracks(n): the
 // tracks of one; eps(n): what a series is made of.
 const KINDS = {
@@ -530,7 +530,7 @@ const KINDS = {
 };
 const ICONS = {
   note: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
-  // The GPi's open book (Material Symbols "menu_book", rounded): the left
+  // Helma's open book (Material Symbols "menu_book", rounded): the left
   // page full, lines of text on the right one.
   book: '<path d="M12 7c1.5-1 3.4-1.5 5.5-1.5 1.7 0 3.3.3 4.5 1V19c-1.2-.6-2.8-1-4.5-1-2.1 0-4 .6-5.5 1.8"/>'
     + '<path fill="currentColor" d="M12 7c-1.5-1-3.4-1.5-5.5-1.5-1.7 0-3.3.3-4.5 1V19c1.2-.6 2.8-1 4.5-1 2.1 0 4 .6 5.5 1.8z"/>'
@@ -566,8 +566,8 @@ const app = document.getElementById('app');
 const pill = document.getElementById('pill');
 const bar = document.getElementById('bar');
 const enc = encodeURIComponent;
-/** items: as the GPi lists them. series: [{name, kind, items, cover,
- *  ownCover}], made from the items and what the GPi says of its series.
+/** items: as Helma lists them. series: [{name, kind, items, cover,
+ *  ownCover}], made from the items and what Helma says of its series.
  *  spotify: GET /api/spotify as last seen ({enabled: false} without it). */
 const state = { items: null, series: [], pairing: false, spotify: { enabled: false } };
 /** What is on screen besides the library itself.
@@ -643,7 +643,7 @@ function count(item) {
 }
 const episodeCount = (series) => kindOf(series).eps(series.items.length);
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-/** Titles in the GPi's order (naturalCompare in shelf.dart): numbers count,
+/** Titles in Helma's order (naturalCompare in shelf.dart): numbers count,
  *  "Folge 2" before "Folge 10"; upper and lower case alike, and "Ä" as "A". */
 const fold = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
 function byTitle(a, b) {
@@ -668,7 +668,7 @@ function byTitle(a, b) {
   }
   return (x.length - i) - (y.length - j) || cmp(a, b);
 }
-/** A shelf in the GPi's order (shelfOf in shelf.dart): what was played
+/** A shelf in Helma's order (shelfOf in shelf.dart): what was played
  *  last comes first, a series counting as its latest episode; then what
  *  was never played, by title. */
 function byShelf(a, b) {
@@ -699,7 +699,7 @@ const kept = {
 };
 // --- Words ---------------------------------------------------------------
 
-/** The page speaks the GPi's language (Settings → Language there; the
+/** The page speaks Helma's language (Settings → Language there; the
  *  server puts it in <html lang>), unless the picker at the bottom of the
  *  page chose another one for this browser (kept as 'lang'). Every word a
  *  parent reads is in WORDS; titles and names from the library never are. */
@@ -731,11 +731,11 @@ const WORDS = {
         things: (n) => pl(n, 'story', 'stories'), tracks: (n) => pl(n, 'chapter', 'chapters'), eps: (n) => pl(n, 'episode', 'episodes'),
         thingsWord: 'stories', tracksWord: 'chapters', Tracks: 'Chapters',
         make: 'Make story', seriesHint: 'None, or a series like Conni',
-        emptyTitle: 'No stories yet', emptyText: 'Make a story, then add its files. It shows up here and on the GPi.',
+        emptyTitle: 'No stories yet', emptyText: 'Make a story, then add its files. It shows up here and on Helma.',
         newThing: 'New story', newIn: (s) => `New story in ${q(s)}`, deleteEmpty: 'Delete the empty story',
-        seriesExplain: 'The GPi shows a series as one pile of covers that opens to its episodes.',
-        deleteText: (files) => (files ? 'It is removed from the GPi with all its chapters.' : 'It is removed from the GPi.'),
-        seriesSub: 'A series. The GPi shows it with its first episode’s cover until you give it its own.',
+        seriesExplain: 'Helma shows a series as one pile of covers that opens to its episodes.',
+        deleteText: (files) => (files ? 'It is removed from Helma with all its chapters.' : 'It is removed from Helma.'),
+        seriesSub: 'A series. Helma shows it with its first episode’s cover until you give it its own.',
         useFirst: 'Use the first episode’s cover', backToFirst: 'Back to the first episode’s cover',
         dropToSeries: 'Drop a folder of audio files anywhere on this page to add it to this series as a new story.',
         newOrOther: 'New story or album', madeFrom: (n) => (n === 1 ? 'Made from this chapter' : 'Made from these chapters'),
@@ -746,93 +746,93 @@ const WORDS = {
         things: (n) => pl(n, 'album', 'albums'), tracks: (n) => pl(n, 'song', 'songs'), eps: (n) => pl(n, 'album', 'albums'),
         thingsWord: 'albums', tracksWord: 'songs', Tracks: 'Songs',
         make: 'Make music', seriesHint: 'None, or an artist or a collection',
-        emptyTitle: 'No music yet', emptyText: 'Make an album, then add its files. It shows up here and on the GPi.',
+        emptyTitle: 'No music yet', emptyText: 'Make an album, then add its files. It shows up here and on Helma.',
         newThing: 'New album', newIn: (s) => `New album in ${q(s)}`, deleteEmpty: 'Delete the empty album',
-        seriesExplain: 'The GPi shows a series as one pile of covers that opens to its albums.',
-        deleteText: (files) => (files ? 'It is removed from the GPi with all its songs.' : 'It is removed from the GPi.'),
-        seriesSub: 'A series. The GPi shows it with its first album’s cover until you give it its own.',
+        seriesExplain: 'Helma shows a series as one pile of covers that opens to its albums.',
+        deleteText: (files) => (files ? 'It is removed from Helma with all its songs.' : 'It is removed from Helma.'),
+        seriesSub: 'A series. Helma shows it with its first album’s cover until you give it its own.',
         useFirst: 'Use the first album’s cover', backToFirst: 'Back to the first album’s cover',
         dropToSeries: 'Drop a folder of audio files anywhere on this page to add it to this series as a new album.',
         newOrOther: 'New album or story', madeFrom: (n) => (n === 1 ? 'Made from this song' : 'Made from these songs'),
         example: 'For example: Our favourite songs', seriesExample: 'For example: an artist',
       },
     },
-    title: 'Manage library', language: 'Language', sameAsGpi: (name) => `Same as the GPi (${name})`,
+    title: 'Manage library', language: 'Language', sameAsGpi: (name) => `Same as Helma (${name})`,
     selection: 'Selection',
-    unreachable: "Can't reach the GPi. Is it on, and on the same Wi-Fi?",
-    closed: 'Open Settings → Parent mode → Manage library on the GPi, then try again.',
-    askCode: 'The GPi asks for the code.',
+    unreachable: "Can't reach Helma. Is it on, and on the same Wi-Fi?",
+    closed: 'Open Settings → Parent mode → Manage library on Helma, then try again.',
+    askCode: 'Helma asks for the code.',
     wentWrong: (s) => `Something went wrong (${s}).`,
     errors: {
-      wrong_code: "That isn't the code. Look at the GPi again.",
+      wrong_code: "That isn't the code. Look at Helma again.",
       too_many_tries: 'Too many tries. Wait a minute, then try again.',
-      full: 'The GPi is full. Delete something first.',
-      not_audio: 'Not an audio file the GPi plays.',
-      not_image: "The GPi can't read that picture. Try a JPEG or PNG.",
+      full: "There's no room left on Helma. Delete something first.",
+      not_audio: 'Not an audio file Helma plays.',
+      not_image: "Helma can't read that picture. Try a JPEG or PNG.",
       image_too_big: 'That picture is too big. Try a smaller one.',
-      cover_download: "The GPi couldn't get that one. Try another.",
+      cover_download: "Helma couldn't get that one. Try another.",
       needs_title: 'It needs a title.',
       empty_title: "The title can't be empty.",
       empty_name: "The name can't be empty.",
       series_too_long: 'That series name is too long.',
-      not_found: "It isn't on the GPi any more.",
+      not_found: "It isn't on Helma any more.",
       spotify_item: "That one plays from Spotify: files can't be added to it.",
       bad_link: "That isn't a link to a Spotify album, playlist or audiobook.",
       bad_kind: 'Choose a shelf: Stories or Music.',
       bad_type: 'Only albums, playlists and audiobooks can be saved.',
-      already_saved: 'That one is already on the GPi.',
-      busy: 'The GPi is still adding another one. Try again in a moment.',
-      unavailable: "Spotify isn't ready on the GPi. Check that the GPi is online.",
+      already_saved: 'That one is already on Helma.',
+      busy: 'Helma is still adding another one. Try again in a moment.',
+      unavailable: "Spotify isn't ready on Helma. Check that Helma is online.",
       not_loaded: "Spotify didn't load it. Check the link, or try again in a moment.",
-      nothing_playing: "Spotify isn't playing anything on the GPi any more.",
+      nothing_playing: "Spotify isn't playing anything on Helma any more.",
       bad_key: "That doesn't look like an API key. Copy it again from Spotify's page.",
-      download: "The GPi couldn't download Spotify's player. Check that it is online, then try again.",
-      failed: "Spotify's player on the GPi didn't take the key. Check it and try again.",
+      download: "Helma couldn't download Spotify's player. Check that it is online, then try again.",
+      failed: "Spotify's player on Helma didn't take the key. Check it and try again.",
     },
     // Spotify: items whose tracks are Spotify's, setting it up, adding.
     fromSpotify: 'From Spotify', newFromFiles: 'From audio files',
     spotifyTracks: "It plays from Spotify over Wi-Fi. Its tracks are Spotify's: there is nothing to add or sort here.",
-    deleteSpotifyText: (n) => (n === 1 ? 'It is removed from the GPi. On Spotify it stays.' : 'They are removed from the GPi. On Spotify they stay.'),
-    spPlaying: (t) => `Spotify is playing ${q(t)} on the GPi.`, spSaveIt: 'Put it on a shelf',
+    deleteSpotifyText: (n) => (n === 1 ? 'It is removed from Helma. On Spotify it stays.' : 'They are removed from Helma. On Spotify they stay.'),
+    spPlaying: (t) => `Spotify is playing ${q(t)} on Helma.`, spSaveIt: 'Put it on a shelf',
     spSetupTitle: 'Set up Spotify',
-    spSetupIntro: 'The GPi can play albums, playlists and audiobooks from Spotify. It needs this once:',
+    spSetupIntro: 'Helma can play albums, playlists and audiobooks from Spotify. It needs this once:',
     spStep1: 'A Spotify Premium account.',
     spStep2: ['Log in with it at ', ' and create a “Soloist API key”.'],
     spStep3: 'Paste the key here.',
-    spKey: 'API key', spKeyStays: 'The key is kept on the GPi only.', spSaveKey: 'Save key',
+    spKey: 'API key', spKeyStays: 'The key is kept on Helma only.', spSaveKey: 'Save key',
     spSettingUp: 'Setting up …',
-    spFirstTime: "The first time, the GPi downloads Spotify's player. That can take a minute. Keep this page open.",
+    spFirstTime: "The first time, Helma downloads Spotify's player. That can take a minute. Keep this page open.",
     spLoginTitle: 'Log in to Spotify',
-    spLogin1: 'Open the Spotify app on a phone that is on the same Wi-Fi as the GPi.',
+    spLogin1: 'Open the Spotify app on a phone that is on the same Wi-Fi as Helma.',
     spLogin2: 'Play something and tap the speaker symbol.',
-    spLogin3: 'Choose “GPi”.',
-    spWaitingLogin: 'Waiting for you to choose the GPi in Spotify …',
-    spStarting: "Starting Spotify's player on the GPi …",
-    spNotStarted: "Spotify's player on the GPi hasn't started. The key may be wrong.",
+    spLogin3: 'Choose “Helma”.',
+    spWaitingLogin: 'Waiting for you to choose Helma in Spotify …',
+    spStarting: "Starting Spotify's player on Helma …",
+    spNotStarted: "Spotify's player on Helma hasn't started. The key may be wrong.",
     spKeyAgain: 'Enter the key again', spChangeKey: 'Change the API key',
-    spAddTitle: 'Add from Spotify', spPlayingNow: 'Playing on the GPi now',
+    spAddTitle: 'Add from Spotify', spPlayingNow: 'Playing on Helma now',
     spALink: 'A Spotify link', spLinkSub: 'An album, a playlist or an audiobook',
     spLink: 'Spotify link', spLinkHint: 'In Spotify: Share, then Copy link. Paste it here.',
-    spOrCast: 'Or play it in the Spotify app with “GPi” as the speaker: then it shows up here to save.',
-    spSavedAlready: (t) => `${q(t)} is playing on the GPi and is on a shelf already. `,
-    spNotSaveable: 'What Spotify plays on the GPi now is a single song or a radio. Albums, playlists and audiobooks can be saved.',
+    spOrCast: 'Or play it in the Spotify app with “Helma” as the speaker: then it shows up here to save.',
+    spSavedAlready: (t) => `${q(t)} is playing on Helma and is on a shelf already. `,
+    spNotSaveable: 'What Spotify plays on Helma now is a single song or a radio. Albums, playlists and audiobooks can be saved.',
     spTitleHint: 'As on Spotify',
-    spPause: 'Spotify on the GPi pauses for a few seconds while it is added.',
+    spPause: 'Spotify on Helma pauses for a few seconds while it is added.',
     spAdd: 'Add', spAdding: 'Adding …', spAdded: (t) => `Added ${q(t)}`,
     stoppedDeleted: (d, t) => `Deleted ${d} of ${t}.`, stoppedMoved: (d, t) => `Moved ${d} of ${t}.`,
-    pairTitle: "Manage the GPi's library",
-    pairText: 'Type the 4-digit code shown on the GPi. You find it under Settings, then Parent mode, then Manage library.',
+    pairTitle: "Manage Helma's library",
+    pairText: 'Type the 4-digit code shown on Helma. You find it under Settings, then Parent mode, then Manage library.',
     continue: 'Continue', codeDigits: 'The code has 4 digits.',
-    closedTitle: 'The GPi has closed this page', noAnswer: 'No answer from the GPi', tryAgain: 'Try again',
+    closedTitle: 'Helma has closed this page', noAnswer: 'No answer from Helma', tryAgain: 'Try again',
     selectOne: (t) => `Select ${t}`, noFiles: 'No files yet', series: (n) => `${n} series`,
     selected: (what) => `${what} selected`, tapToSelect: (many) => `Tap the ${many} to select`,
     selectAll: 'Select all', selectNone: 'Select none', select: 'Select', done: 'Done',
     moveTo: 'Move to…', delete: 'Delete', moveToSeries: 'Move to series',
     deleteWhat: (w) => `Delete ${w}?`,
-    deleteItemsText: (n) => `${n === 1 ? 'It is' : 'They are'} removed from the GPi with all ${n === 1 ? 'its' : 'their'} files.`,
+    deleteItemsText: (n) => `${n === 1 ? 'It is' : 'They are'} removed from Helma with all ${n === 1 ? 'its' : 'their'} files.`,
     wholeSeries: (n, names) => ` That is all of ${names}.`,
     deleteButton: (w) => `Delete ${w}`, deleting: (i, n) => `Deleting ${i} of ${n} …`, deleted: (w) => `Deleted ${w}`,
-    deleteTracksText: (n) => (n === 1 ? 'The file is removed from the GPi.' : 'The files are removed from the GPi.'),
+    deleteTracksText: (n) => (n === 1 ? 'The file is removed from Helma.' : 'The files are removed from Helma.'),
     onShelfNow: (what, n, shelf) => (what ? `${capital(what)} ${n === 1 ? 'is' : 'are'} on the ${shelf} shelf now` : `On the ${shelf} shelf now`),
     mergeTitle: (names) => (names.length === 1 ? `Put together with ${q(names[0])}?` : 'Put series together?'),
     mergeText: (shelf, names) => `The ${shelf} shelf already has ${names.length === 1 ? `a series ${q(names[0])}` : `series named ${list(names.map(q))}`}. Moved there, the two become one.`,
@@ -843,9 +843,9 @@ const WORDS = {
     moveShelfButton: (n, shelf) => (n === 1 ? `Move to ${shelf}` : `Move ${n} to ${shelf}`),
     moving: (i, n) => `Moving ${i} of ${n} …`, show: (shelf) => `Show ${shelf}`,
     new: 'New', shelves: 'Shelves', shelfField: 'Shelf',
-    orderTip: 'In the GPi’s order: what was played last comes first, the rest by title.',
+    orderTip: 'In Helma’s order: what was played last comes first, the rest by title.',
     dropTip: 'Drop a folder of audio files anywhere on this page to make something new from it. Shift-click covers to select several.',
-    seriesOnGpi: 'Series on the GPi', none: 'None', seriesField: 'Series',
+    seriesOnGpi: 'Series on Helma', none: 'None', seriesField: 'Series',
     pageTitle: (name) => `${name} – Manage library`, renamed: 'Renamed',
     nowIn: (s) => `Now in ${q(s)}`, notInSeries: 'Not in a series any more',
     gripTitle: 'Drag to move, or click for more',
@@ -853,28 +853,28 @@ const WORDS = {
     nameLabel: (name) => `${name}. Change the name.`, titleField: 'Title',
     movedTo: (what) => [`${capital(what)} moved to `, '.'],
     close: 'Close',
-    dragHint: 'Drag a handle to change the play order, or tap it for more. Tap a name to change what the GPi shows.',
-    tapHint: 'Tap the name to change what the GPi shows.',
+    dragHint: 'Drag a handle to change the play order, or tap it for more. Tap a name to change what Helma shows.',
+    tapHint: 'Tap the name to change what Helma shows.',
     noFilesAdd: 'No files yet. Add some below.',
     addFiles: 'Add audio files', addFolder: 'Add a folder',
     orDrop: 'Or drop files or a folder anywhere on this page.',
     newFilesEnd: 'New files go to the end, in the order of their names: 01, 02, 03 …',
-    inSeries: (eps) => `${capital(eps)} on the GPi under one cover. `, openSeries: 'Open the series',
-    deleteFromGpi: 'Delete from the GPi',
+    inSeries: (eps) => `${capital(eps)} on Helma under one cover. `, openSeries: 'Open the series',
+    deleteFromGpi: 'Delete from Helma',
     changeCover: 'Change cover', choosePhoto: 'Choose a photo', findCover: 'Find a cover',
     moveTop: 'Move to top', moveUp: 'Move up', moveDown: 'Move down', moveBottom: 'Move to bottom',
     deleteItemTitle: (t) => `Delete ${q(t)}?`, deletedItem: (t) => `Deleted ${q(t)}`,
-    nameInFile: 'The name in the file', trackNameLabel: (f) => `Name of ${f} on the GPi`,
+    nameInFile: 'The name in the file', trackNameLabel: (f) => `Name of ${f} on Helma`,
     backToFileName: 'Back to the name in the file',
     trackHint: (f) => `The file is ${f}. Leave the field empty to go back to the name in the file.`,
     nowAt: (name, i, n) => `${name}, now ${i} of ${n}`,
     mergeOne: (v) => `Put it together with ${q(v)}?`,
     mergeOneText: (eps) => `There is a series of that name already, with ${eps}. The two become one.`,
     nowPartOf: (v) => `Now part of ${q(v)}`,
-    seriesName: 'Name of the series', seriesOwn: 'A series. The GPi shows it with this cover.',
+    seriesName: 'Name of the series', seriesOwn: 'A series. Helma shows it with this cover.',
     titleOrderTip: 'They are in the order of their titles; numbers count: “Folge 2” comes before “Folge 10”.',
     ungroupTitle: (s) => `Ungroup ${q(s)}?`,
-    ungroupText: (n, eps, shelf, own) => `Its ${eps} ${n === 1 ? 'stays' : 'stay'} on the GPi and ${n === 1 ? 'stands' : 'stand'} on the ${shelf} shelf one by one.${own ? ' The cover of the series is deleted.' : ''}`,
+    ungroupText: (n, eps, shelf, own) => `Its ${eps} ${n === 1 ? 'stays' : 'stay'} on Helma and ${n === 1 ? 'stands' : 'stand'} on the ${shelf} shelf one by one.${own ? ' The cover of the series is deleted.' : ''}`,
     ungroup: 'Ungroup', ungrouped: (s) => `Ungrouped ${q(s)}`,
     cancel: 'Cancel', keep: 'Keep', create: 'Create',
     droppedFiles: (n) => `${n} dropped ${n === 1 ? 'file is' : 'files are'} added to it.`,
@@ -885,24 +885,24 @@ const WORDS = {
     notInSeriesWhat: (w, n) => `${capital(w)} ${n === 1 ? 'is' : 'are'} not in a series any more`,
     moveToSeriesTitle: (w) => `Move ${w} to a series`,
     findItem: 'Find a story or an album',
-    nothingCalled: (s) => `Nothing on the GPi is called ${q(s)}. You can make a new one above.`,
+    nothingCalled: (s) => `Nothing on Helma is called ${q(s)}. You can make a new one above.`,
     movingDots: 'Moving …', moveFrom: (t) => `From ${q(t)} to the end of another, or into a new one.`,
     coverSaved: 'Cover saved', searchCover: 'Search for a cover', coverQuery: 'Title, artist or author',
     allCovers: 'All covers found', prevCover: 'Previous cover', nextCover: 'Next cover', useCover: 'Use this cover',
     search: 'Search', coverAlt: 'Cover', coverN: (i) => `Cover ${i}`,
     coverOf: (i, n, src) => `${i} of ${n}${src ? `, from ${src}` : ''}`,
     searching: 'Searching …', searchFailed: "The search didn't work. Try again in a moment.",
-    noCovers: 'No covers found. Try other words, like the artist or the author. The search needs the GPi to be online.',
+    noCovers: 'No covers found. Try other words, like the artist or the author. The search needs Helma to be online.',
     saving: 'Saving …',
-    skipped: (n, types) => `${n === 1 ? '1 file was' : `${n} files were`} left out: the GPi plays ${types}.`,
-    codeAgain: 'The GPi asks for the code again.',
-    notThrough: "Didn't get through. Check the Wi-Fi, and that the GPi isn't full.",
+    skipped: (n, types) => `${n === 1 ? '1 file was' : `${n} files were`} left out: Helma plays ${types}.`,
+    codeAgain: 'Helma asks for the code again.',
+    notThrough: "Didn't get through. Check the Wi-Fi, and that there's room left on Helma.",
     retryAll: 'Retry all', allFiles: 'All files', filesAdding: 'Files being added', retry: 'Retry',
     added: 'Added', tryingAgain: 'Trying again …',
     adding: (i, n) => `Adding ${i} of ${n} …`, failedOf: (f, n) => `${f} of ${n} didn't get through`,
     allAdded: (n) => `All ${n} added`,
-    keepOpen: 'Keep this page open until it is done.', showsSoon: 'The GPi shows them in a few seconds.',
-    pill: (title, p) => `Adding files to ${title ? q(title) : 'the GPi'}: ${p}%. Keep this page open.`,
+    keepOpen: 'Keep this page open until it is done.', showsSoon: 'Helma shows them in a few seconds.',
+    pill: (title, p) => `Adding files to ${title ? q(title) : 'Helma'}: ${p}%. Keep this page open.`,
     pct: (p) => `${p}%`,
     min: (m) => `${m} min`, hmin: (h, m) => `${h} h ${m} min`,
   },
@@ -915,11 +915,11 @@ const WORDS = {
         things: (n) => pl(n, 'saga', 'sagor'), tracks: (n) => pl(n, 'kapitel', 'kapitel'), eps: (n) => pl(n, 'avsnitt', 'avsnitt'),
         Tracks: 'Kapitel',
         make: 'Gör till saga', seriesHint: 'Ingen, eller en serie som Conni',
-        emptyTitle: 'Inga sagor än', emptyText: 'Skapa en saga och lägg till dess filer. Den syns här och på GPi.',
+        emptyTitle: 'Inga sagor än', emptyText: 'Skapa en saga och lägg till dess filer. Den syns här och på Helma.',
         newThing: 'Ny saga', newIn: (s) => `Ny saga i ${q(s)}`, deleteEmpty: 'Ta bort den tomma sagan',
-        seriesExplain: 'GPi visar en serie som en hög med omslag som öppnas och visar avsnitten.',
-        deleteText: (files) => (files ? 'Sagan tas bort från GPi med alla kapitel.' : 'Sagan tas bort från GPi.'),
-        seriesSub: 'En serie. GPi visar den med första avsnittets omslag tills du ger den ett eget.',
+        seriesExplain: 'Helma visar en serie som en hög med omslag som öppnas och visar avsnitten.',
+        deleteText: (files) => (files ? 'Sagan tas bort från Helma med alla kapitel.' : 'Sagan tas bort från Helma.'),
+        seriesSub: 'En serie. Helma visar den med första avsnittets omslag tills du ger den ett eget.',
         useFirst: 'Använd första avsnittets omslag', backToFirst: 'Tillbaka till första avsnittets omslag',
         dropToSeries: 'Släpp en mapp med ljudfiler var som helst på sidan för att lägga till den i serien som en ny saga.',
         newOrOther: 'Ny saga eller nytt album', madeFrom: (n) => (n === 1 ? 'Av det här kapitlet' : 'Av de här kapitlen'),
@@ -930,92 +930,92 @@ const WORDS = {
         things: (n) => pl(n, 'album', 'album'), tracks: (n) => pl(n, 'låt', 'låtar'), eps: (n) => pl(n, 'album', 'album'),
         Tracks: 'Låtar',
         make: 'Gör till musik', seriesHint: 'Ingen, eller en artist eller samling',
-        emptyTitle: 'Ingen musik än', emptyText: 'Skapa ett album och lägg till dess filer. Det syns här och på GPi.',
+        emptyTitle: 'Ingen musik än', emptyText: 'Skapa ett album och lägg till dess filer. Det syns här och på Helma.',
         newThing: 'Nytt album', newIn: (s) => `Nytt album i ${q(s)}`, deleteEmpty: 'Ta bort det tomma albumet',
-        seriesExplain: 'GPi visar en serie som en hög med omslag som öppnas och visar albumen.',
-        deleteText: (files) => (files ? 'Albumet tas bort från GPi med alla låtar.' : 'Albumet tas bort från GPi.'),
-        seriesSub: 'En serie. GPi visar den med första albumets omslag tills du ger den ett eget.',
+        seriesExplain: 'Helma visar en serie som en hög med omslag som öppnas och visar albumen.',
+        deleteText: (files) => (files ? 'Albumet tas bort från Helma med alla låtar.' : 'Albumet tas bort från Helma.'),
+        seriesSub: 'En serie. Helma visar den med första albumets omslag tills du ger den ett eget.',
         useFirst: 'Använd första albumets omslag', backToFirst: 'Tillbaka till första albumets omslag',
         dropToSeries: 'Släpp en mapp med ljudfiler var som helst på sidan för att lägga till den i serien som ett nytt album.',
         newOrOther: 'Nytt album eller ny saga', madeFrom: (n) => (n === 1 ? 'Av den här låten' : 'Av de här låtarna'),
         example: 'Till exempel: Våra favoritlåtar', seriesExample: 'Till exempel: en artist',
       },
     },
-    title: 'Hantera bibliotek', language: 'Språk', sameAsGpi: (name) => `Samma som GPi (${name})`,
+    title: 'Hantera bibliotek', language: 'Språk', sameAsGpi: (name) => `Samma som Helma (${name})`,
     selection: 'Markering',
-    unreachable: 'Får ingen kontakt med GPi. Är den på, och på samma Wi-Fi?',
-    closed: 'Öppna Inställningar → Föräldraläge → Hantera bibliotek på GPi och försök sedan igen.',
-    askCode: 'GPi vill ha koden.',
+    unreachable: 'Får ingen kontakt med Helma. Är hon på, och på samma Wi-Fi?',
+    closed: 'Öppna Inställningar → Föräldraläge → Hantera bibliotek på Helma och försök sedan igen.',
+    askCode: 'Helma vill ha koden.',
     wentWrong: (s) => `Något gick fel (${s}).`,
     errors: {
-      wrong_code: 'Det är inte koden. Titta på GPi igen.',
+      wrong_code: 'Det är inte koden. Titta på Helma igen.',
       too_many_tries: 'För många försök. Vänta en minut och försök sedan igen.',
-      full: 'GPi är full. Ta bort något först.',
-      not_audio: 'Inte en ljudfil som GPi kan spela.',
-      not_image: 'GPi kan inte läsa den bilden. Prova en JPEG eller PNG.',
+      full: 'Det finns ingen plats kvar på Helma. Ta bort något först.',
+      not_audio: 'Inte en ljudfil som Helma kan spela.',
+      not_image: 'Helma kan inte läsa den bilden. Prova en JPEG eller PNG.',
       image_too_big: 'Bilden är för stor. Prova en mindre.',
-      cover_download: 'GPi kunde inte hämta det omslaget. Prova ett annat.',
+      cover_download: 'Helma kunde inte hämta det omslaget. Prova ett annat.',
       needs_title: 'Skriv en titel.',
       empty_title: 'Titeln får inte vara tom.',
       empty_name: 'Namnet får inte vara tomt.',
       series_too_long: 'Seriens namn är för långt.',
-      not_found: 'Det finns inte på GPi längre.',
+      not_found: 'Det finns inte på Helma längre.',
       spotify_item: 'Det spelas från Spotify: det går inte att lägga till filer där.',
       bad_link: 'Det är inte en länk till ett album, en spellista eller en ljudbok på Spotify.',
       bad_kind: 'Välj en hylla: Sagor eller Musik.',
       bad_type: 'Bara album, spellistor och ljudböcker kan sparas.',
-      already_saved: 'Det finns redan på GPi.',
-      busy: 'GPi lägger fortfarande till något annat. Försök igen om en stund.',
-      unavailable: 'Spotify är inte redo på GPi. Kolla att GPi är ansluten till internet.',
+      already_saved: 'Det finns redan på Helma.',
+      busy: 'Helma lägger fortfarande till något annat. Försök igen om en stund.',
+      unavailable: 'Spotify är inte redo på Helma. Kolla att Helma är ansluten till internet.',
       not_loaded: 'Spotify laddade inte det. Kolla länken eller försök igen om en stund.',
-      nothing_playing: 'Spotify spelar inte längre något på GPi.',
+      nothing_playing: 'Spotify spelar inte längre något på Helma.',
       bad_key: 'Det ser inte ut som en API-nyckel. Kopiera den igen från Spotifys sida.',
-      download: 'GPi kunde inte hämta Spotifys spelare. Kolla att den är ansluten till internet och försök igen.',
-      failed: 'Spotifys spelare på GPi tog inte emot nyckeln. Kolla den och försök igen.',
+      download: 'Helma kunde inte hämta Spotifys spelare. Kolla att hon är ansluten till internet och försök igen.',
+      failed: 'Spotifys spelare på Helma tog inte emot nyckeln. Kolla den och försök igen.',
     },
     fromSpotify: 'Från Spotify', newFromFiles: 'Från ljudfiler',
     spotifyTracks: 'Den spelas från Spotify över Wi-Fi. Spåren är Spotifys: här finns inget att lägga till eller sortera.',
-    deleteSpotifyText: (n) => (n === 1 ? 'Den tas bort från GPi. På Spotify finns den kvar.' : 'De tas bort från GPi. På Spotify finns de kvar.'),
-    spPlaying: (t) => `Spotify spelar ${q(t)} på GPi.`, spSaveIt: 'Lägg på en hylla',
+    deleteSpotifyText: (n) => (n === 1 ? 'Den tas bort från Helma. På Spotify finns den kvar.' : 'De tas bort från Helma. På Spotify finns de kvar.'),
+    spPlaying: (t) => `Spotify spelar ${q(t)} på Helma.`, spSaveIt: 'Lägg på en hylla',
     spSetupTitle: 'Ställ in Spotify',
-    spSetupIntro: 'GPi kan spela album, spellistor och ljudböcker från Spotify. Det här behövs en gång:',
+    spSetupIntro: 'Helma kan spela album, spellistor och ljudböcker från Spotify. Det här behövs en gång:',
     spStep1: 'Ett Spotify Premium-konto.',
     spStep2: ['Logga in med det på ', ' och skapa en ”Soloist API key”.'],
     spStep3: 'Klistra in nyckeln här.',
-    spKey: 'API-nyckel', spKeyStays: 'Nyckeln sparas bara på GPi.', spSaveKey: 'Spara nyckeln',
+    spKey: 'API-nyckel', spKeyStays: 'Nyckeln sparas bara på Helma.', spSaveKey: 'Spara nyckeln',
     spSettingUp: 'Ställer in …',
-    spFirstTime: 'Första gången hämtar GPi Spotifys spelare. Det kan ta en minut. Låt sidan vara öppen.',
+    spFirstTime: 'Första gången hämtar Helma Spotifys spelare. Det kan ta en minut. Låt sidan vara öppen.',
     spLoginTitle: 'Logga in på Spotify',
-    spLogin1: 'Öppna Spotify-appen på en telefon som är på samma Wi-Fi som GPi.',
+    spLogin1: 'Öppna Spotify-appen på en telefon som är på samma Wi-Fi som Helma.',
     spLogin2: 'Spela något och tryck på högtalarsymbolen.',
-    spLogin3: 'Välj ”GPi”.',
-    spWaitingLogin: 'Väntar på att du väljer GPi i Spotify …',
-    spStarting: 'Startar Spotifys spelare på GPi …',
-    spNotStarted: 'Spotifys spelare på GPi har inte startat. Nyckeln kan vara fel.',
+    spLogin3: 'Välj ”Helma”.',
+    spWaitingLogin: 'Väntar på att du väljer Helma i Spotify …',
+    spStarting: 'Startar Spotifys spelare på Helma …',
+    spNotStarted: 'Spotifys spelare på Helma har inte startat. Nyckeln kan vara fel.',
     spKeyAgain: 'Ange nyckeln igen', spChangeKey: 'Byt API-nyckel',
-    spAddTitle: 'Lägg till från Spotify', spPlayingNow: 'Spelas på GPi nu',
+    spAddTitle: 'Lägg till från Spotify', spPlayingNow: 'Spelas på Helma nu',
     spALink: 'En Spotify-länk', spLinkSub: 'Ett album, en spellista eller en ljudbok',
     spLink: 'Spotify-länk', spLinkHint: 'I Spotify: Dela, sedan Kopiera länk. Klistra in den här.',
-    spOrCast: 'Eller spela det i Spotify-appen med ”GPi” som högtalare: då visas det här och kan sparas.',
-    spSavedAlready: (t) => `${q(t)} spelas på GPi och står redan på en hylla. `,
-    spNotSaveable: 'Det Spotify spelar på GPi nu är en enstaka låt eller en radio. Album, spellistor och ljudböcker kan sparas.',
+    spOrCast: 'Eller spela det i Spotify-appen med ”Helma” som högtalare: då visas det här och kan sparas.',
+    spSavedAlready: (t) => `${q(t)} spelas på Helma och står redan på en hylla. `,
+    spNotSaveable: 'Det Spotify spelar på Helma nu är en enstaka låt eller en radio. Album, spellistor och ljudböcker kan sparas.',
     spTitleHint: 'Som på Spotify',
-    spPause: 'Spotify på GPi pausas några sekunder medan det läggs till.',
+    spPause: 'Spotify på Helma pausas några sekunder medan det läggs till.',
     spAdd: 'Lägg till', spAdding: 'Lägger till …', spAdded: (t) => `Lade till ${q(t)}`,
     stoppedDeleted: (d, t) => `Tog bort ${d} av ${t}.`, stoppedMoved: (d, t) => `Flyttade ${d} av ${t}.`,
-    pairTitle: 'Hantera biblioteket på GPi',
-    pairText: 'Skriv den fyrsiffriga koden som visas på GPi. Du hittar den under Inställningar → Föräldraläge → Hantera bibliotek.',
+    pairTitle: 'Hantera biblioteket på Helma',
+    pairText: 'Skriv den fyrsiffriga koden som visas på Helma. Du hittar den under Inställningar → Föräldraläge → Hantera bibliotek.',
     continue: 'Fortsätt', codeDigits: 'Koden har fyra siffror.',
-    closedTitle: 'GPi har stängt den här sidan', noAnswer: 'Inget svar från GPi', tryAgain: 'Försök igen',
+    closedTitle: 'Helma har stängt den här sidan', noAnswer: 'Inget svar från Helma', tryAgain: 'Försök igen',
     selectOne: (t) => `Markera ${t}`, noFiles: 'Inga filer än', series: (n) => pl(n, 'serie', 'serier'),
     selected: (what) => `Markerade: ${what}`, tapToSelect: () => 'Tryck för att markera',
     selectAll: 'Markera alla', selectNone: 'Avmarkera alla', select: 'Markera', done: 'Klar',
     moveTo: 'Flytta till …', delete: 'Ta bort', moveToSeries: 'Flytta till serie',
     deleteWhat: (w) => `Ta bort ${w}?`,
-    deleteItemsText: (n, w) => `${capital(w)} tas bort från GPi med alla filer.`,
+    deleteItemsText: (n, w) => `${capital(w)} tas bort från Helma med alla filer.`,
     wholeSeries: (n, names) => ` Hela ${n === 1 ? 'serien' : 'serierna'} ${names} ingår.`,
     deleteButton: (w) => `Ta bort ${w}`, deleting: (i, n) => `Tar bort ${i} av ${n} …`, deleted: (w) => `Tog bort ${w}`,
-    deleteTracksText: (n) => (n === 1 ? 'Filen tas bort från GPi.' : 'Filerna tas bort från GPi.'),
+    deleteTracksText: (n) => (n === 1 ? 'Filen tas bort från Helma.' : 'Filerna tas bort från Helma.'),
     onShelfNow: (what, n, shelf) => (what ? `${capital(what)} ligger nu under ${shelf}` : `Ligger nu under ${shelf}`),
     mergeTitle: (names) => (names.length === 1 ? `Slå ihop med ${q(names[0])}?` : 'Slå ihop serierna?'),
     mergeText: (shelf, names) => `Under ${shelf} finns redan ${names.length === 1 ? `en serie som heter ${q(names[0])}` : `serier som heter ${list(names.map(q))}`}. Där slås de ihop till en.`,
@@ -1026,9 +1026,9 @@ const WORDS = {
     moveShelfButton: (n, shelf) => (n === 1 ? `Flytta till ${shelf}` : `Flytta ${n} till ${shelf}`),
     moving: (i, n) => `Flyttar ${i} av ${n} …`, show: (shelf) => `Visa ${shelf}`,
     new: 'Ny', shelves: 'Hyllor', shelfField: 'Hylla',
-    orderTip: 'I samma ordning som på GPi: det som spelades senast först, resten efter titel.',
+    orderTip: 'I samma ordning som på Helma: det som spelades senast först, resten efter titel.',
     dropTip: 'Släpp en mapp med ljudfiler var som helst på sidan för att skapa något nytt av den. Skift-klicka på omslag för att markera flera.',
-    seriesOnGpi: 'Serier på GPi', none: 'Ingen', seriesField: 'Serie',
+    seriesOnGpi: 'Serier på Helma', none: 'Ingen', seriesField: 'Serie',
     pageTitle: (name) => `${name} – Hantera bibliotek`, renamed: 'Namnet är ändrat',
     nowIn: (s) => `Nu i ${q(s)}`, notInSeries: 'Inte längre i någon serie',
     gripTitle: 'Dra för att flytta, eller klicka för fler val',
@@ -1036,28 +1036,28 @@ const WORDS = {
     nameLabel: (name) => `${name}. Ändra namnet.`, titleField: 'Titel',
     movedTo: (what) => [`${capital(what)} flyttades till `, '.'],
     close: 'Stäng',
-    dragHint: 'Dra i ett handtag för att ändra spelordningen, eller tryck på det för fler val. Tryck på ett namn för att ändra vad GPi visar.',
-    tapHint: 'Tryck på namnet för att ändra vad GPi visar.',
+    dragHint: 'Dra i ett handtag för att ändra spelordningen, eller tryck på det för fler val. Tryck på ett namn för att ändra vad Helma visar.',
+    tapHint: 'Tryck på namnet för att ändra vad Helma visar.',
     noFilesAdd: 'Inga filer än. Lägg till några nedan.',
     addFiles: 'Lägg till ljudfiler', addFolder: 'Lägg till en mapp',
     orDrop: 'Eller släpp filer eller en mapp var som helst på sidan.',
     newFilesEnd: 'Nya filer hamnar sist, i namnordning: 01, 02, 03 …',
-    inSeries: (eps) => `${capital(eps)} på GPi under ett omslag. `, openSeries: 'Öppna serien',
-    deleteFromGpi: 'Ta bort från GPi',
+    inSeries: (eps) => `${capital(eps)} på Helma under ett omslag. `, openSeries: 'Öppna serien',
+    deleteFromGpi: 'Ta bort från Helma',
     changeCover: 'Byt omslag', choosePhoto: 'Välj en bild', findCover: 'Hitta ett omslag',
     moveTop: 'Flytta överst', moveUp: 'Flytta upp', moveDown: 'Flytta ner', moveBottom: 'Flytta nederst',
     deleteItemTitle: (t) => `Ta bort ${q(t)}?`, deletedItem: (t) => `Tog bort ${q(t)}`,
-    nameInFile: 'Namnet i filen', trackNameLabel: (f) => `Namn på ${f} på GPi`,
+    nameInFile: 'Namnet i filen', trackNameLabel: (f) => `Namn på ${f} på Helma`,
     backToFileName: 'Tillbaka till namnet i filen',
     trackHint: (f) => `Filen heter ${f}. Lämna fältet tomt för att använda namnet i filen igen.`,
     nowAt: (name, i, n) => `${name}, nu ${i} av ${n}`,
     mergeOne: (v) => `Slå ihop med ${q(v)}?`,
     mergeOneText: (eps) => `Det finns redan en serie med det namnet, med ${eps}. De två blir en.`,
     nowPartOf: (v) => `Nu en del av ${q(v)}`,
-    seriesName: 'Seriens namn', seriesOwn: 'En serie. GPi visar den med det här omslaget.',
+    seriesName: 'Seriens namn', seriesOwn: 'En serie. Helma visar den med det här omslaget.',
     titleOrderTip: 'De står i titelordning, och siffror räknas: ”Del 2” kommer före ”Del 10”.',
     ungroupTitle: (s) => `Dela upp ${q(s)}?`,
-    ungroupText: (n, eps, shelf, own) => `${capital(eps)} finns kvar på GPi och hamnar var för sig under ${shelf}.${own ? ' Seriens omslag tas bort.' : ''}`,
+    ungroupText: (n, eps, shelf, own) => `${capital(eps)} finns kvar på Helma och hamnar var för sig under ${shelf}.${own ? ' Seriens omslag tas bort.' : ''}`,
     ungroup: 'Dela upp', ungrouped: (s) => `Delade upp ${q(s)}`,
     cancel: 'Avbryt', keep: 'Behåll', create: 'Skapa',
     droppedFiles: (n) => (n === 1 ? '1 släppt fil läggs till.' : `${n} släppta filer läggs till.`),
@@ -1068,24 +1068,24 @@ const WORDS = {
     notInSeriesWhat: (w) => `${capital(w)} ingår inte längre i någon serie`,
     moveToSeriesTitle: (w) => `Flytta ${w} till en serie`,
     findItem: 'Hitta en saga eller ett album',
-    nothingCalled: (s) => `Inget på GPi heter ${q(s)}. Du kan skapa något nytt ovanför.`,
+    nothingCalled: (s) => `Inget på Helma heter ${q(s)}. Du kan skapa något nytt ovanför.`,
     movingDots: 'Flyttar …', moveFrom: (t) => `Från ${q(t)} till slutet av något annat, eller till något nytt.`,
     coverSaved: 'Omslaget är sparat', searchCover: 'Sök efter ett omslag', coverQuery: 'Titel, artist eller författare',
     allCovers: 'Alla omslag som hittades', prevCover: 'Föregående omslag', nextCover: 'Nästa omslag', useCover: 'Använd det här omslaget',
     search: 'Sök', coverAlt: 'Omslag', coverN: (i) => `Omslag ${i}`,
     coverOf: (i, n, src) => `${i} av ${n}${src ? `, från ${src}` : ''}`,
     searching: 'Söker …', searchFailed: 'Sökningen fungerade inte. Försök igen om en stund.',
-    noCovers: 'Inga omslag hittades. Prova andra ord, som artisten eller författaren. Sökningen kräver att GPi är ansluten till internet.',
+    noCovers: 'Inga omslag hittades. Prova andra ord, som artisten eller författaren. Sökningen kräver att Helma är ansluten till internet.',
     saving: 'Sparar …',
-    skipped: (n, types) => `${n === 1 ? '1 fil' : `${n} filer`} hoppades över: GPi spelar ${types}.`,
-    codeAgain: 'GPi vill ha koden igen.',
-    notThrough: 'Kom inte fram. Kolla Wi-Fi, och att GPi inte är full.',
+    skipped: (n, types) => `${n === 1 ? '1 fil' : `${n} filer`} hoppades över: Helma spelar ${types}.`,
+    codeAgain: 'Helma vill ha koden igen.',
+    notThrough: 'Kom inte fram. Kolla Wi-Fi, och att det finns plats kvar på Helma.',
     retryAll: 'Försök igen med alla', allFiles: 'Alla filer', filesAdding: 'Filer som läggs till', retry: 'Försök igen',
     added: 'Tillagd', tryingAgain: 'Försöker igen …',
     adding: (i, n) => `Lägger till ${i} av ${n} …`, failedOf: (f, n) => `${f} av ${n} kom inte fram`,
     allAdded: (n) => `Alla ${n} tillagda`,
-    keepOpen: 'Låt sidan vara öppen tills det är klart.', showsSoon: 'GPi visar dem om några sekunder.',
-    pill: (title, p) => `Lägger till filer ${title ? `i ${q(title)}` : 'på GPi'}: ${p} %. Låt sidan vara öppen.`,
+    keepOpen: 'Låt sidan vara öppen tills det är klart.', showsSoon: 'Helma visar dem om några sekunder.',
+    pill: (title, p) => `Lägger till filer ${title ? `i ${q(title)}` : 'på Helma'}: ${p} %. Låt sidan vara öppen.`,
     pct: (p) => `${p} %`,
     min: (m) => `${m} min`, hmin: (h, m) => `${h} tim ${m} min`,
   },
@@ -1098,11 +1098,11 @@ const WORDS = {
         things: (n) => pl(n, 'Geschichte', 'Geschichten'), tracks: (n) => pl(n, 'Kapitel', 'Kapitel'), eps: (n) => pl(n, 'Folge', 'Folgen'),
         Tracks: 'Kapitel',
         make: 'Zu Geschichten', seriesHint: 'Keine oder eine Serie wie Conni',
-        emptyTitle: 'Noch keine Geschichten', emptyText: 'Leg eine Geschichte an und füg ihre Dateien hinzu. Sie erscheint hier und auf dem GPi.',
+        emptyTitle: 'Noch keine Geschichten', emptyText: 'Leg eine Geschichte an und füg ihre Dateien hinzu. Sie erscheint hier und auf Helma.',
         newThing: 'Neue Geschichte', newIn: (s) => `Neue Geschichte in ${q(s)}`, deleteEmpty: 'Leere Geschichte löschen',
-        seriesExplain: 'Der GPi zeigt eine Serie als Stapel von Covern, der sich zu ihren Folgen öffnet.',
-        deleteText: (files) => (files ? 'Die Geschichte wird mit allen Kapiteln vom GPi gelöscht.' : 'Die Geschichte wird vom GPi gelöscht.'),
-        seriesSub: 'Eine Serie. Der GPi zeigt sie mit dem Cover der ersten Folge, bis du ihr ein eigenes gibst.',
+        seriesExplain: 'Helma zeigt eine Serie als Stapel von Covern, der sich zu ihren Folgen öffnet.',
+        deleteText: (files) => (files ? 'Die Geschichte wird mit allen Kapiteln von Helma gelöscht.' : 'Die Geschichte wird von Helma gelöscht.'),
+        seriesSub: 'Eine Serie. Helma zeigt sie mit dem Cover der ersten Folge, bis du ihr ein eigenes gibst.',
         useFirst: 'Cover der ersten Folge nehmen', backToFirst: 'Wieder das Cover der ersten Folge',
         dropToSeries: 'Zieh einen Ordner mit Audiodateien irgendwo auf diese Seite, um ihn dieser Serie als neue Geschichte hinzuzufügen.',
         newOrOther: 'Neue Geschichte oder neues Album', madeFrom: (n) => (n === 1 ? 'Aus diesem Kapitel' : 'Aus diesen Kapiteln'),
@@ -1113,92 +1113,92 @@ const WORDS = {
         things: (n) => pl(n, 'Album', 'Alben'), tracks: (n) => pl(n, 'Lied', 'Lieder'), eps: (n) => pl(n, 'Album', 'Alben'),
         Tracks: 'Lieder',
         make: 'Zu Musik', seriesHint: 'Keine, ein Künstler oder eine Sammlung',
-        emptyTitle: 'Noch keine Musik', emptyText: 'Leg ein Album an und füg seine Dateien hinzu. Es erscheint hier und auf dem GPi.',
+        emptyTitle: 'Noch keine Musik', emptyText: 'Leg ein Album an und füg seine Dateien hinzu. Es erscheint hier und auf Helma.',
         newThing: 'Neues Album', newIn: (s) => `Neues Album in ${q(s)}`, deleteEmpty: 'Leeres Album löschen',
-        seriesExplain: 'Der GPi zeigt eine Serie als Stapel von Covern, der sich zu ihren Alben öffnet.',
-        deleteText: (files) => (files ? 'Das Album wird mit allen Liedern vom GPi gelöscht.' : 'Das Album wird vom GPi gelöscht.'),
-        seriesSub: 'Eine Serie. Der GPi zeigt sie mit dem Cover des ersten Albums, bis du ihr ein eigenes gibst.',
+        seriesExplain: 'Helma zeigt eine Serie als Stapel von Covern, der sich zu ihren Alben öffnet.',
+        deleteText: (files) => (files ? 'Das Album wird mit allen Liedern von Helma gelöscht.' : 'Das Album wird von Helma gelöscht.'),
+        seriesSub: 'Eine Serie. Helma zeigt sie mit dem Cover des ersten Albums, bis du ihr ein eigenes gibst.',
         useFirst: 'Cover des ersten Albums nehmen', backToFirst: 'Wieder das Cover des ersten Albums',
         dropToSeries: 'Zieh einen Ordner mit Audiodateien irgendwo auf diese Seite, um ihn dieser Serie als neues Album hinzuzufügen.',
         newOrOther: 'Neues Album oder neue Geschichte', madeFrom: (n) => (n === 1 ? 'Aus diesem Lied' : 'Aus diesen Liedern'),
         example: 'Zum Beispiel: Unsere Lieblingslieder', seriesExample: 'Zum Beispiel: eine Band',
       },
     },
-    title: 'Mediathek verwalten', language: 'Sprache', sameAsGpi: (name) => `Wie auf dem GPi (${name})`,
+    title: 'Mediathek verwalten', language: 'Sprache', sameAsGpi: (name) => `Wie auf Helma (${name})`,
     selection: 'Auswahl',
-    unreachable: 'Der GPi ist nicht erreichbar. Ist er an und im selben WLAN?',
-    closed: 'Öffne Einstellungen → Elternmodus → Mediathek verwalten auf dem GPi und versuch es dann noch mal.',
-    askCode: 'Der GPi fragt nach dem Code.',
+    unreachable: 'Helma ist nicht erreichbar. Ist sie an und im selben WLAN?',
+    closed: 'Öffne Einstellungen → Elternmodus → Mediathek verwalten auf Helma und versuch es dann noch mal.',
+    askCode: 'Helma fragt nach dem Code.',
     wentWrong: (s) => `Etwas ist schiefgelaufen (${s}).`,
     errors: {
-      wrong_code: 'Das ist nicht der Code. Schau noch mal auf den GPi.',
+      wrong_code: 'Das ist nicht der Code. Schau noch mal auf Helma.',
       too_many_tries: 'Zu viele Versuche. Warte eine Minute und versuch es dann noch mal.',
-      full: 'Der GPi ist voll. Lösch zuerst etwas.',
-      not_audio: 'Keine Audiodatei, die der GPi abspielen kann.',
-      not_image: 'Der GPi kann dieses Bild nicht lesen. Versuch es mit JPEG oder PNG.',
+      full: 'Auf Helma ist kein Platz mehr. Lösch zuerst etwas.',
+      not_audio: 'Keine Audiodatei, die Helma abspielen kann.',
+      not_image: 'Helma kann dieses Bild nicht lesen. Versuch es mit JPEG oder PNG.',
       image_too_big: 'Das Bild ist zu groß. Versuch ein kleineres.',
-      cover_download: 'Der GPi konnte dieses Cover nicht laden. Versuch ein anderes.',
+      cover_download: 'Helma konnte dieses Cover nicht laden. Versuch ein anderes.',
       needs_title: 'Gib einen Titel ein.',
       empty_title: 'Der Titel darf nicht leer sein.',
       empty_name: 'Der Name darf nicht leer sein.',
       series_too_long: 'Der Name der Serie ist zu lang.',
-      not_found: 'Das ist nicht mehr auf dem GPi.',
+      not_found: 'Das ist nicht mehr auf Helma.',
       spotify_item: 'Das kommt von Spotify: Dateien lassen sich dort nicht hinzufügen.',
       bad_link: 'Das ist kein Link zu einem Album, einer Playlist oder einem Hörbuch bei Spotify.',
       bad_kind: 'Wähle ein Regal: Geschichten oder Musik.',
       bad_type: 'Nur Alben, Playlists und Hörbücher lassen sich speichern.',
-      already_saved: 'Das ist schon auf dem GPi.',
-      busy: 'Der GPi fügt gerade noch etwas anderes hinzu. Versuch es gleich noch mal.',
-      unavailable: 'Spotify ist auf dem GPi nicht bereit. Prüf, ob der GPi online ist.',
+      already_saved: 'Das ist schon auf Helma.',
+      busy: 'Helma fügt gerade noch etwas anderes hinzu. Versuch es gleich noch mal.',
+      unavailable: 'Spotify ist auf Helma nicht bereit. Prüf, ob Helma online ist.',
       not_loaded: 'Spotify hat es nicht geladen. Prüf den Link oder versuch es gleich noch mal.',
-      nothing_playing: 'Spotify spielt auf dem GPi nichts mehr.',
+      nothing_playing: 'Spotify spielt auf Helma nichts mehr.',
       bad_key: 'Das sieht nicht nach einem API-Schlüssel aus. Kopier ihn noch mal von der Spotify-Seite.',
-      download: 'Der GPi konnte den Player von Spotify nicht herunterladen. Prüf, ob er online ist, und versuch es noch mal.',
-      failed: 'Der Player von Spotify auf dem GPi hat den Schlüssel nicht angenommen. Prüf ihn und versuch es noch mal.',
+      download: 'Helma konnte den Player von Spotify nicht herunterladen. Prüf, ob sie online ist, und versuch es noch mal.',
+      failed: 'Der Player von Spotify auf Helma hat den Schlüssel nicht angenommen. Prüf ihn und versuch es noch mal.',
     },
     fromSpotify: 'Von Spotify', newFromFiles: 'Aus Audiodateien',
     spotifyTracks: 'Es wird über WLAN von Spotify abgespielt. Die Titel kommen von Spotify: Hier gibt es nichts hinzuzufügen oder zu sortieren.',
-    deleteSpotifyText: (n) => (n === 1 ? 'Es wird vom GPi gelöscht. Bei Spotify bleibt es.' : 'Sie werden vom GPi gelöscht. Bei Spotify bleiben sie.'),
-    spPlaying: (t) => `Spotify spielt ${q(t)} auf dem GPi.`, spSaveIt: 'Ins Regal stellen',
+    deleteSpotifyText: (n) => (n === 1 ? 'Es wird von Helma gelöscht. Bei Spotify bleibt es.' : 'Sie werden von Helma gelöscht. Bei Spotify bleiben sie.'),
+    spPlaying: (t) => `Spotify spielt ${q(t)} auf Helma.`, spSaveIt: 'Ins Regal stellen',
     spSetupTitle: 'Spotify einrichten',
-    spSetupIntro: 'Der GPi kann Alben, Playlists und Hörbücher von Spotify abspielen. Einmal braucht es dafür:',
+    spSetupIntro: 'Helma kann Alben, Playlists und Hörbücher von Spotify abspielen. Einmal braucht es dafür:',
     spStep1: 'Ein Spotify-Premium-Konto.',
     spStep2: ['Melde dich damit auf ', ' an und erstelle einen „Soloist API key“.'],
     spStep3: 'Füg den Schlüssel hier ein.',
-    spKey: 'API-Schlüssel', spKeyStays: 'Der Schlüssel wird nur auf dem GPi gespeichert.', spSaveKey: 'Schlüssel speichern',
+    spKey: 'API-Schlüssel', spKeyStays: 'Der Schlüssel wird nur auf Helma gespeichert.', spSaveKey: 'Schlüssel speichern',
     spSettingUp: 'Wird eingerichtet …',
-    spFirstTime: 'Beim ersten Mal lädt der GPi den Player von Spotify herunter. Das kann eine Minute dauern. Lass diese Seite offen.',
+    spFirstTime: 'Beim ersten Mal lädt Helma den Player von Spotify herunter. Das kann eine Minute dauern. Lass diese Seite offen.',
     spLoginTitle: 'Bei Spotify anmelden',
-    spLogin1: 'Öffne die Spotify-App auf einem Handy, das im selben WLAN ist wie der GPi.',
+    spLogin1: 'Öffne die Spotify-App auf einem Handy, das im selben WLAN ist wie Helma.',
     spLogin2: 'Spiel etwas ab und tipp auf das Lautsprecher-Symbol.',
-    spLogin3: 'Wähle „GPi“.',
-    spWaitingLogin: 'Warte darauf, dass du in Spotify den GPi wählst …',
-    spStarting: 'Der Player von Spotify startet auf dem GPi …',
-    spNotStarted: 'Der Player von Spotify auf dem GPi ist nicht gestartet. Vielleicht stimmt der Schlüssel nicht.',
+    spLogin3: 'Wähle „Helma“.',
+    spWaitingLogin: 'Warte darauf, dass du in Spotify Helma wählst …',
+    spStarting: 'Der Player von Spotify startet auf Helma …',
+    spNotStarted: 'Der Player von Spotify auf Helma ist nicht gestartet. Vielleicht stimmt der Schlüssel nicht.',
     spKeyAgain: 'Schlüssel noch mal eingeben', spChangeKey: 'API-Schlüssel ändern',
-    spAddTitle: 'Von Spotify hinzufügen', spPlayingNow: 'Läuft gerade auf dem GPi',
+    spAddTitle: 'Von Spotify hinzufügen', spPlayingNow: 'Läuft gerade auf Helma',
     spALink: 'Ein Spotify-Link', spLinkSub: 'Ein Album, eine Playlist oder ein Hörbuch',
     spLink: 'Spotify-Link', spLinkHint: 'In Spotify: Teilen, dann Link kopieren. Füg ihn hier ein.',
-    spOrCast: 'Oder spiel es in der Spotify-App mit „GPi“ als Lautsprecher ab: Dann erscheint es hier zum Speichern.',
-    spSavedAlready: (t) => `${q(t)} läuft gerade auf dem GPi und steht schon im Regal. `,
-    spNotSaveable: 'Was Spotify gerade auf dem GPi spielt, ist ein einzelnes Lied oder ein Radio. Speichern lassen sich Alben, Playlists und Hörbücher.',
+    spOrCast: 'Oder spiel es in der Spotify-App mit „Helma“ als Lautsprecher ab: Dann erscheint es hier zum Speichern.',
+    spSavedAlready: (t) => `${q(t)} läuft gerade auf Helma und steht schon im Regal. `,
+    spNotSaveable: 'Was Spotify gerade auf Helma spielt, ist ein einzelnes Lied oder ein Radio. Speichern lassen sich Alben, Playlists und Hörbücher.',
     spTitleHint: 'Wie bei Spotify',
-    spPause: 'Spotify auf dem GPi pausiert ein paar Sekunden, während es hinzugefügt wird.',
+    spPause: 'Spotify auf Helma pausiert ein paar Sekunden, während es hinzugefügt wird.',
     spAdd: 'Hinzufügen', spAdding: 'Wird hinzugefügt …', spAdded: (t) => `${q(t)} hinzugefügt`,
     stoppedDeleted: (d, t) => `${d} von ${t} gelöscht.`, stoppedMoved: (d, t) => `${d} von ${t} verschoben.`,
-    pairTitle: 'Die Mediathek des GPi verwalten',
-    pairText: 'Gib den 4-stelligen Code ein, den der GPi anzeigt. Du findest ihn unter Einstellungen → Elternmodus → Mediathek verwalten.',
+    pairTitle: 'Die Mediathek von Helma verwalten',
+    pairText: 'Gib den 4-stelligen Code ein, den Helma anzeigt. Du findest ihn unter Einstellungen → Elternmodus → Mediathek verwalten.',
     continue: 'Weiter', codeDigits: 'Der Code hat 4 Ziffern.',
-    closedTitle: 'Der GPi hat diese Seite geschlossen', noAnswer: 'Keine Antwort vom GPi', tryAgain: 'Noch mal versuchen',
+    closedTitle: 'Helma hat diese Seite geschlossen', noAnswer: 'Keine Antwort von Helma', tryAgain: 'Noch mal versuchen',
     selectOne: (t) => `${t} auswählen`, noFiles: 'Noch keine Dateien', series: (n) => pl(n, 'Serie', 'Serien'),
     selected: (what) => `${what} ausgewählt`, tapToSelect: () => 'Zum Auswählen antippen',
     selectAll: 'Alle auswählen', selectNone: 'Keine auswählen', select: 'Auswählen', done: 'Fertig',
     moveTo: 'Verschieben …', delete: 'Löschen', moveToSeries: 'In eine Serie',
     deleteWhat: (w) => `${w} löschen?`,
-    deleteItemsText: (n, w) => `${w} ${n === 1 ? 'wird' : 'werden'} mit allen Dateien vom GPi gelöscht.`,
+    deleteItemsText: (n, w) => `${w} ${n === 1 ? 'wird' : 'werden'} mit allen Dateien von Helma gelöscht.`,
     wholeSeries: (n, names) => ` Darunter ${n === 1 ? 'die ganze Serie' : 'die ganzen Serien'} ${names}.`,
     deleteButton: (w) => `${w} löschen`, deleting: (i, n) => `Lösche ${i} von ${n} …`, deleted: (w) => `${w} gelöscht`,
-    deleteTracksText: (n) => (n === 1 ? 'Die Datei wird vom GPi gelöscht.' : 'Die Dateien werden vom GPi gelöscht.'),
+    deleteTracksText: (n) => (n === 1 ? 'Die Datei wird von Helma gelöscht.' : 'Die Dateien werden von Helma gelöscht.'),
     onShelfNow: (what, n, shelf) => (what ? `${what} ${n === 1 ? 'steht' : 'stehen'} jetzt unter ${shelf}` : `Steht jetzt unter ${shelf}`),
     mergeTitle: (names) => (names.length === 1 ? `Mit ${q(names[0])} zusammenlegen?` : 'Serien zusammenlegen?'),
     mergeText: (shelf, names) => `Unter ${shelf} gibt es schon ${names.length === 1 ? `eine Serie ${q(names[0])}` : `Serien namens ${list(names.map(q))}`}. Dort werden sie zusammengelegt.`,
@@ -1209,9 +1209,9 @@ const WORDS = {
     moveShelfButton: (n, shelf) => (n === 1 ? `Zu ${shelf} verschieben` : `${n} zu ${shelf} verschieben`),
     moving: (i, n) => `Verschiebe ${i} von ${n} …`, show: (shelf) => `${shelf} zeigen`,
     new: 'Neu', shelves: 'Regale', shelfField: 'Regal',
-    orderTip: 'In der Reihenfolge des GPi: zuletzt Gehörtes zuerst, der Rest nach Titel.',
+    orderTip: 'In der Reihenfolge von Helma: zuletzt Gehörtes zuerst, der Rest nach Titel.',
     dropTip: 'Zieh einen Ordner mit Audiodateien irgendwo auf diese Seite, um daraus etwas Neues anzulegen. Mit Umschalt-Klick wählst du mehrere Cover aus.',
-    seriesOnGpi: 'Serien auf dem GPi', none: 'Keine', seriesField: 'Serie',
+    seriesOnGpi: 'Serien auf Helma', none: 'Keine', seriesField: 'Serie',
     pageTitle: (name) => `${name} – Mediathek verwalten`, renamed: 'Umbenannt',
     nowIn: (s) => `Jetzt in ${q(s)}`, notInSeries: 'Nicht mehr in einer Serie',
     gripTitle: 'Ziehen zum Verschieben, klicken für mehr',
@@ -1219,28 +1219,28 @@ const WORDS = {
     nameLabel: (name) => `${name}. Namen ändern.`, titleField: 'Titel',
     movedTo: (what, n) => [`${what} ${n === 1 ? 'wurde' : 'wurden'} nach `, ' verschoben.'],
     close: 'Schließen',
-    dragHint: 'Zieh an einem Griff, um die Reihenfolge zu ändern, oder tipp ihn an für mehr. Tipp einen Namen an, um zu ändern, was der GPi anzeigt.',
-    tapHint: 'Tipp den Namen an, um zu ändern, was der GPi anzeigt.',
+    dragHint: 'Zieh an einem Griff, um die Reihenfolge zu ändern, oder tipp ihn an für mehr. Tipp einen Namen an, um zu ändern, was Helma anzeigt.',
+    tapHint: 'Tipp den Namen an, um zu ändern, was Helma anzeigt.',
     noFilesAdd: 'Noch keine Dateien. Füg unten welche hinzu.',
     addFiles: 'Audiodateien hinzufügen', addFolder: 'Ordner hinzufügen',
     orDrop: 'Oder zieh Dateien oder einen Ordner irgendwo auf diese Seite.',
     newFilesEnd: 'Neue Dateien kommen ans Ende, nach Namen sortiert: 01, 02, 03 …',
-    inSeries: (eps) => `${eps} auf dem GPi unter einem Cover. `, openSeries: 'Serie öffnen',
-    deleteFromGpi: 'Vom GPi löschen',
+    inSeries: (eps) => `${eps} auf Helma unter einem Cover. `, openSeries: 'Serie öffnen',
+    deleteFromGpi: 'Von Helma löschen',
     changeCover: 'Cover ändern', choosePhoto: 'Foto auswählen', findCover: 'Cover suchen',
     moveTop: 'Ganz nach oben', moveUp: 'Nach oben', moveDown: 'Nach unten', moveBottom: 'Ganz nach unten',
     deleteItemTitle: (t) => `${q(t)} löschen?`, deletedItem: (t) => `${q(t)} gelöscht`,
-    nameInFile: 'Der Name aus der Datei', trackNameLabel: (f) => `Name von ${f} auf dem GPi`,
+    nameInFile: 'Der Name aus der Datei', trackNameLabel: (f) => `Name von ${f} auf Helma`,
     backToFileName: 'Wieder der Name aus der Datei',
     trackHint: (f) => `Die Datei heißt ${f}. Lass das Feld leer, um wieder den Namen aus der Datei zu nehmen.`,
     nowAt: (name, i, n) => `${name}, jetzt ${i} von ${n}`,
     mergeOne: (v) => `Mit ${q(v)} zusammenlegen?`,
     mergeOneText: (eps) => `Es gibt schon eine Serie mit diesem Namen, mit ${eps}. Die beiden werden zu einer.`,
     nowPartOf: (v) => `Jetzt Teil von ${q(v)}`,
-    seriesName: 'Name der Serie', seriesOwn: 'Eine Serie. Der GPi zeigt sie mit diesem Cover.',
+    seriesName: 'Name der Serie', seriesOwn: 'Eine Serie. Helma zeigt sie mit diesem Cover.',
     titleOrderTip: 'Sie stehen in der Reihenfolge ihrer Titel, und Zahlen zählen: „Folge 2“ kommt vor „Folge 10“.',
     ungroupTitle: (s) => `${q(s)} auflösen?`,
-    ungroupText: (n, eps, shelf, own) => `${eps} ${n === 1 ? 'bleibt' : 'bleiben'} auf dem GPi und ${n === 1 ? 'steht' : 'stehen'} dann einzeln unter ${shelf}.${own ? ' Das Cover der Serie wird gelöscht.' : ''}`,
+    ungroupText: (n, eps, shelf, own) => `${eps} ${n === 1 ? 'bleibt' : 'bleiben'} auf Helma und ${n === 1 ? 'steht' : 'stehen'} dann einzeln unter ${shelf}.${own ? ' Das Cover der Serie wird gelöscht.' : ''}`,
     ungroup: 'Auflösen', ungrouped: (s) => `${q(s)} aufgelöst`,
     cancel: 'Abbrechen', keep: 'Behalten', create: 'Anlegen',
     droppedFiles: (n) => (n === 1 ? '1 abgelegte Datei wird hinzugefügt.' : `${n} abgelegte Dateien werden hinzugefügt.`),
@@ -1251,24 +1251,24 @@ const WORDS = {
     notInSeriesWhat: (w, n) => `${w} ${n === 1 ? 'ist' : 'sind'} nicht mehr in einer Serie`,
     moveToSeriesTitle: (w) => `${w} in eine Serie verschieben`,
     findItem: 'Geschichte oder Album suchen',
-    nothingCalled: (s) => `Auf dem GPi heißt nichts ${q(s)}. Oben kannst du etwas Neues anlegen.`,
+    nothingCalled: (s) => `Auf Helma heißt nichts ${q(s)}. Oben kannst du etwas Neues anlegen.`,
     movingDots: 'Wird verschoben …', moveFrom: (t) => `Aus ${q(t)} ans Ende von etwas anderem oder in etwas Neues.`,
     coverSaved: 'Cover gespeichert', searchCover: 'Nach einem Cover suchen', coverQuery: 'Titel, Künstler oder Autor',
     allCovers: 'Alle gefundenen Cover', prevCover: 'Vorheriges Cover', nextCover: 'Nächstes Cover', useCover: 'Dieses Cover nehmen',
     search: 'Suchen', coverAlt: 'Cover', coverN: (i) => `Cover ${i}`,
     coverOf: (i, n, src) => `${i} von ${n}${src ? ` · ${src}` : ''}`,
     searching: 'Suche läuft …', searchFailed: 'Die Suche hat nicht geklappt. Versuch es gleich noch mal.',
-    noCovers: 'Keine Cover gefunden. Versuch es mit anderen Wörtern, etwa dem Künstler oder der Autorin. Für die Suche muss der GPi online sein.',
+    noCovers: 'Keine Cover gefunden. Versuch es mit anderen Wörtern, etwa dem Künstler oder der Autorin. Für die Suche muss Helma online sein.',
     saving: 'Wird gespeichert …',
-    skipped: (n, types) => `${n === 1 ? '1 Datei wurde' : `${n} Dateien wurden`} ausgelassen: Der GPi spielt ${types}.`,
-    codeAgain: 'Der GPi fragt wieder nach dem Code.',
-    notThrough: 'Kam nicht durch. Prüf das WLAN und ob der GPi voll ist.',
+    skipped: (n, types) => `${n === 1 ? '1 Datei wurde' : `${n} Dateien wurden`} ausgelassen: Helma spielt ${types}.`,
+    codeAgain: 'Helma fragt wieder nach dem Code.',
+    notThrough: 'Kam nicht durch. Prüf das WLAN und ob auf Helma noch Platz ist.',
     retryAll: 'Alle wiederholen', allFiles: 'Alle Dateien', filesAdding: 'Dateien, die hinzugefügt werden', retry: 'Wiederholen',
     added: 'Hinzugefügt', tryingAgain: 'Neuer Versuch …',
     adding: (i, n) => `Füge ${i} von ${n} hinzu …`, failedOf: (f, n) => `${f} von ${n} ${f === 1 ? 'kam' : 'kamen'} nicht durch`,
     allAdded: (n) => `Alle ${n} hinzugefügt`,
-    keepOpen: 'Lass diese Seite offen, bis alles fertig ist.', showsSoon: 'Der GPi zeigt sie in ein paar Sekunden.',
-    pill: (title, p) => `Dateien für ${title ? q(title) : 'den GPi'}: ${p} %. Lass diese Seite offen.`,
+    keepOpen: 'Lass diese Seite offen, bis alles fertig ist.', showsSoon: 'Helma zeigt sie in ein paar Sekunden.',
+    pill: (title, p) => `Dateien für ${title ? q(title) : 'Helma'}: ${p} %. Lass diese Seite offen.`,
     pct: (p) => `${p} %`,
     min: (m) => `${m} Min.`, hmin: (h, m) => `${h} Std. ${m} Min.`,
   },
@@ -1283,7 +1283,7 @@ function errorText(status, data) {
   return sentence(data && data.error) || W.wentWrong(status);
 }
 
-/** Takes the language there is now (the picker's, else the GPi's). */
+/** Takes the language there is now (the picker's, else Helma's). */
 function useLanguage() {
   const own = kept.get('lang', null);
   lang = LANGS[own] ? own : gpiLang;
@@ -1305,7 +1305,7 @@ function about(seconds) {
 function megabytes(bytes) {
   return bytes < 1e6 ? `${num(Math.max(1, Math.round(bytes / 1e3)))} kB` : `${num(bytes / 1e6, bytes < 1e7 ? 1 : 0)} MB`;
 }
-/** The same placeholder colours as the GPi (service_backend.dart). */
+/** The same placeholder colours as Helma (service_backend.dart). */
 function colorFor(id) {
   const colors = ['#e07a5f', '#3d7a5c', '#d1495b', '#3d405b', '#81b29a', '#4a6fa5'];
   let sum = 0;
@@ -1346,7 +1346,7 @@ function sentence(text) {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) + (/[.!?)]$/.test(text) ? '' : '.') : '';
 }
 
-/** One request per thing, one after the other (the GPi is small). Stops at
+/** One request per thing, one after the other (Helma is small). Stops at
  *  the first that fails: { done, error }. `step(done)` before each. */
 async function each(list, request, step) {
   let done = 0;
@@ -1369,7 +1369,7 @@ function stopped(result, total, verb) {
 }
 
 /** The series the items name, by name, each with its items in episode
- *  order. `known`: the GPi's list, for the covers. */
+ *  order. `known`: Helma's list, for the covers. */
 function groupSeries(items, known) {
   const groups = new Map();
   for (const item of items) {
@@ -1387,7 +1387,7 @@ function groupSeries(items, known) {
   }).sort((a, b) => byTitle(a.name, b.name));
 }
 
-/** A play order that isn't saved yet stays on screen whatever the GPi says
+/** A play order that isn't saved yet stays on screen whatever Helma says
  *  in the meantime. */
 function applyOrder(items) {
   const item = ui.order && items.find((i) => i.id === ui.order.id);
@@ -1406,7 +1406,7 @@ async function refresh() {
     api('GET', '/api/items'),
     // Without the list of series their covers are their first episode's.
     api('GET', '/api/series').catch((err) => { if (err.status === 401) throw err; return []; }),
-    // A GPi without Spotify: the page is as it was before there was any.
+    // Without Spotify: the page is as it was before there was any.
     api('GET', '/api/spotify').catch((err) => { if (err.status === 401) throw err; return null; }),
   ]);
   if (mine !== loads) return false;
@@ -1420,7 +1420,7 @@ async function refresh() {
 async function load(nav) {
   if (await refresh()) render(nav);
 }
-/** Covers, titles and durations come from the GPi's rescan a moment after
+/** Covers, titles and durations come from Helma's rescan a moment after
  *  a change, so look again when it should be done. */
 let soon = [];
 function loadSoon() {
@@ -1463,7 +1463,7 @@ function render(nav) {
     location.replace(KINDS[r.kind] ? KINDS[r.kind].href : '#/');
     return;
   }
-  // A redraw (after a save, or the GPi's rescan) keeps what is being typed
+  // A redraw (after a save, or Helma's rescan) keeps what is being typed
   // and where the keyboard is.
   const page = location.hash;
   const active = app.dataset.page === page && app.contains(document.activeElement) ? document.activeElement : null;
@@ -1580,7 +1580,7 @@ function fatal(err) {
     h('button', { class: 'btn', text: W.tryAgain, onclick: () => { fatalError = null; load(true).catch(fatal); } })));
 }
 
-// Shown instead of the GPi's cover until it reports the new one. Keys: an
+// Shown instead of Helma's cover until it reports the new one. Keys: an
 // item's id, or a series' coverKey.
 const chosenCovers = new Map(); // key -> { src, was }
 const coverKey = (series) => `series/${series.kind}/${series.name}`;
@@ -1632,7 +1632,7 @@ function seriesCover(series) {
   if (series.items.every(isSpotify)) box.append(spotifyBadge());
   return box;
 }
-/** A series as the GPi draws it: its cover on a pile of two more. */
+/** A series as Helma draws it: its cover on a pile of two more. */
 const pile = (series) => h('div', { class: 'pile' }, h('i'), h('i'), seriesCover(series));
 
 // --- Picking several ------------------------------------------------------
@@ -1880,7 +1880,7 @@ function renderLibrary(kind) {
   const k = KINDS[kind];
   document.title = W.title;
   kept.set('shelf', kind);
-  // As on the GPi: the series and what stands alone, side by side.
+  // As on Helma: the series and what stands alone, side by side.
   const series = state.series.filter((s) => s.kind === kind);
   const alone = state.items.filter((i) => kindKey(i) === kind && !i.series);
   ui.entries = [...series.map(seriesEntry), ...alone.map(itemEntry)].sort(byShelf);
@@ -1899,7 +1899,7 @@ function renderLibrary(kind) {
       ui.entries.length > 0 && h('div', { class: 'shelf-bar' },
         h('p', { class: 'dim small', text: summary }),
         selectButton('items'))),
-    // Started from the Spotify app with the GPi as the speaker: one tap
+    // Started from the Spotify app with Helma as the speaker: one tap
     // from here to a shelf.
     casting && !ui.sel && h('div', { class: 'notice', role: 'status', style: 'margin: 16px 0 0' },
       h('div', null,
@@ -2191,7 +2191,7 @@ async function deleteItem(item, empty) {
   } catch (err) { fail(err); }
 }
 
-/** A track's name as the GPi shows it. */
+/** A track's name as Helma shows it. */
 const trackName = (f) => f.title || f.name.replace(/\.[^.]+$/, '');
 
 /** The name of a track, being typed. Saved when the field is left, with
@@ -2353,7 +2353,7 @@ function leaveOnEnter(e) {
 }
 
 /** One change after the other, so a field left by tapping a button isn't
- *  saved over by the button. Then the page shows what the GPi has;
+ *  saved over by the button. Then the page shows what Helma has;
  *  `rescan`: and again once its rescan is done. */
 let saving = Promise.resolve();
 function save(change, rescan) {
@@ -2605,7 +2605,7 @@ function openNew(preset = {}) {
   title.focus();
 }
 
-/** "New": from audio files, or, on a GPi with Spotify, from Spotify. */
+/** "New": from audio files, or, with Spotify set up, from Spotify. */
 function startNew(anchor, preset) {
   if (!spotifyOn()) return openNew(preset);
   openMenu(anchor, W.new, [
@@ -2618,10 +2618,10 @@ const SPOTIFY_KEYS = 'https://developer.spotify.com/dashboard/soloist';
 const SPOTIFY_POLL = 3000; // ms between looks at /api/spotify while the sheet is open
 const SPOTIFY_SLOW = 20000; // ms Spotify's player may take to start before the key is doubted
 
-/** Spotify, in one sheet that follows what the GPi says (GET /api/spotify,
+/** Spotify, in one sheet that follows what Helma says (GET /api/spotify,
  *  asked again every few seconds while the sheet is open): the API key,
  *  then the login from the Spotify app, then adding: what Spotify plays on
- *  the GPi now, or a link. `preset`: { kind, series } to start from.
+ *  Helma now, or a link. `preset`: { kind, series } to start from.
  *  The API key only ever goes into the body of one POST: never into an
  *  address, the browser's storage or a message. */
 function openSpotify(preset = {}) {
@@ -2730,7 +2730,7 @@ function openSpotify(preset = {}) {
         key.value = '';
         busy = rekey = false;
         since = Date.now();
-        // What the GPi will say next, should it be slow to answer.
+        // What Helma will say next, should it be slow to answer.
         info = { ...info, setup: { keySet: true, running: false, loggedIn: false } };
         update();
         poll();
@@ -3116,7 +3116,7 @@ function openMoveTracks(item, names) {
 
 // --- Covers --------------------------------------------------------------
 
-/** Phone photos are several MB and may be HEIC, which the GPi can't always
+/** Phone photos are several MB and may be HEIC, which Helma can't always
  *  read: send a JPEG of at most 1000 px when the browser can make one,
  *  else the file as it is. */
 async function smallerImage(file) {
@@ -3125,7 +3125,7 @@ async function smallerImage(file) {
     const img = new Image();
     img.src = url;
     await img.decode();
-    // Always a fresh JPEG: what the browser shows, the GPi reads. A file
+    // Always a fresh JPEG: what the browser shows, Helma reads. A file
     // named .jpeg can be AVIF or WebP inside (saved from a web page).
     const scale = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
     const canvas = h('canvas', { width: Math.round(img.naturalWidth * scale), height: Math.round(img.naturalHeight * scale) });
@@ -3140,7 +3140,7 @@ async function smallerImage(file) {
 }
 
 /** What a cover is set on: an item or a series. key: for chosenCovers;
- *  path: the API's; now(): the cover the GPi reports at the moment. */
+ *  path: the API's; now(): the cover Helma reports at the moment. */
 function itemCover(item) {
   return {
     key: item.id, title: item.title, path: `/api/items/${enc(item.id)}/cover`,
@@ -3154,7 +3154,7 @@ function seriesCoverTarget(series) {
   };
 }
 
-/** Shows `src` as the cover until the GPi reports the new one. */
+/** Shows `src` as the cover until Helma reports the new one. */
 function showChosenCover(target, src) {
   chosenCovers.set(target.key, { src, was: target.now() });
   render();
@@ -3305,7 +3305,7 @@ function openCoverSearch(target) {
 
 // --- Adding files --------------------------------------------------------
 
-// Two at a time: a little faster over Wi-Fi than one, without the GPi's
+// Two at a time: a little faster over Wi-Fi than one, without Helma's
 // card falling behind.
 const AT_ONCE = 2;
 const TRIES = 3;
@@ -3352,7 +3352,7 @@ function addFiles(itemId, files) {
     .map((file, i) => ({ itemId, file, name: names[i], size: file.size, loaded: 0, status: 'waiting', error: null, tries: 0 }))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
     .forEach((job) => {
-      // The same name again replaces the earlier one, as on the GPi.
+      // The same name again replaces the earlier one, as on Helma.
       const same = jobs.find((j) => j.itemId === itemId && j.name === job.name);
       if (same) removeJob(same);
       jobs.push(job);
@@ -3437,7 +3437,7 @@ function sent(job, status, data) {
   paint();
   pump();
   if (!busy()) {
-    // The new files show up with their titles once the GPi has rescanned.
+    // The new files show up with their titles once Helma has rescanned.
     load().catch(() => {});
     loadSoon();
   }
@@ -3619,7 +3619,7 @@ window.addEventListener('beforeunload', (e) => {
   e.returnValue = '';
 });
 // Back on this page (the phone was unlocked, the tab chosen): show what is
-// on the GPi now.
+// on Helma now.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   checkGpiLanguage();
@@ -3628,8 +3628,8 @@ document.addEventListener('visibilitychange', () => {
 
 // --- Language --------------------------------------------------------------
 
-/** The picker under the page: the GPi's language, or one for this browser
- *  only (the GPi's own setting stays as it is). */
+/** The picker under the page: Helma's language, or one for this browser
+ *  only (Helma's own setting stays as it is). */
 const langSelect = h('select', {
   id: 'lang-select',
   onchange() {
@@ -3667,7 +3667,7 @@ function relabel() {
   syncQueue();
 }
 
-/** The GPi's language may have changed while the page was away. */
+/** Helma's language may have changed while the page was away. */
 async function checkGpiLanguage() {
   try {
     const res = await fetch('/api/language', { credentials: 'same-origin' });

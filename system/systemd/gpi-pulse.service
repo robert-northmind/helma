@@ -1,5 +1,5 @@
 [Unit]
-Description=GPi player: PulseAudio for Spotify (Soloist plays through it)
+Description=Helma: PulseAudio for Spotify (Soloist plays through it)
 After=sound.target
 RequiresMountsFor=/opt/gpi
 

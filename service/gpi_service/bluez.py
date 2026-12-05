@@ -215,7 +215,7 @@ class SystemBus:
 def _agent(listener: Listener):
     """BlueZ's Agent1: asked during pairing. Says yes only to the pairing
     this service started (listener.may_pair), so nothing nearby can pair
-    with the GPi on its own. No string annotations module-wide: dbus-fast
+    with Helma on its own. No string annotations module-wide: dbus-fast
     reads the D-Bus types from them."""
     from dbus_fast import DBusError
     from dbus_fast.service import ServiceInterface, method

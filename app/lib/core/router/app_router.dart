@@ -56,7 +56,7 @@ abstract final class Routes {
   static const timer = '/home/settings/parent/timer';
 
   /// The listening timer ran out: over everything until dismissed, or
-  /// while the GPi is locked.
+  /// while Helma is locked.
   static const timeUp = '/time-up';
 
   /// Add network nearby [ssid] from a phone, over the Wi-Fi list.

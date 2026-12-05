@@ -15,7 +15,7 @@ play order, as Spotify listed them when it was saved. Title, kind, series
 and cover work as for local items.
 
 kind: "album" is music, "audiobook" a story ("playlist" from before reads
-as album). series: groups items of one kind on the GPi; a series exists
+as album). series: groups items of one kind on Helma; a series exists
 while an item names it.
 
 Folders are copied over SSH or managed from the upload page (upload.py).

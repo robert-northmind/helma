@@ -297,7 +297,7 @@ class FakeBackend implements PlayerBackend {
     artist: 'The Acorns',
   );
 
-  /// A phone picks the GPi as its speaker in Spotify and starts [album],
+  /// A phone picks Helma as its speaker in Spotify and starts [album],
   /// which isn't saved: it plays with no item loaded. With
   /// `--dart-define=GPI_FAKE_CAST=true` the Mac app starts like this.
   void castFromPhone([SpotifyPlaying album = castAlbum]) {
@@ -698,7 +698,7 @@ class FakeBackend implements PlayerBackend {
         : target.id == 'grandma'
         ? WifiError.wrongPassword
         : null;
-    // A failed try leaves the GPi offline (NetworkManager would go back to
+    // A failed try leaves Helma offline (NetworkManager would go back to
     // another saved network after a while).
     _setWifi(
       WifiInfo(
@@ -783,7 +783,7 @@ class FakeBackend implements PlayerBackend {
       _networkBeforeHotspot = w.network;
       _adding = _withHotspot(
         adding!,
-        const Hotspot(ssid: 'GPi-1A2B', password: '48151623'),
+        const Hotspot(ssid: 'Helma-1A2B', password: '48151623'),
       );
       _setWifi(
         WifiInfo(

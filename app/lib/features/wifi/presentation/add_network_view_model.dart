@@ -7,7 +7,7 @@ import '../../../core/backend/models.dart';
 import '../../../core/backend/upload_site.dart';
 import 'wifi_view_model.dart';
 
-/// Hotspot mode shows two QR codes in turn: join the GPi's Wi-Fi, then the
+/// Hotspot mode shows two QR codes in turn: join Helma's Wi-Fi, then the
 /// password page.
 enum HotspotStep { join, page }
 
@@ -62,7 +62,7 @@ class AddNetworkUiState extends Equatable {
 }
 
 abstract interface class AddNetworkActions {
-  /// Y: the GPi's own Wi-Fi on or off.
+  /// Y: Helma's own Wi-Fi on or off.
   Future<void> toggleHotspot();
 
   /// Left/right with the hotspot on: the other QR code.
@@ -92,7 +92,7 @@ final addNetworkViewModelProvider = NotifierProvider.autoDispose
 
 /// Parent mode → Wi-Fi → a network nearby with a password: a QR code opens
 /// the upload site's Wi-Fi page on a phone, where only the password is
-/// typed. Offline, the GPi opens its own Wi-Fi for the phone first (Y
+/// typed. Offline, Helma opens its own Wi-Fi for the phone first (Y
 /// switches between the two). The service joins and says how it went.
 class AddNetworkViewModel extends Notifier<AddNetworkUiState>
     implements AddNetworkActions {

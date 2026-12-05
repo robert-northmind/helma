@@ -1,5 +1,5 @@
 [Unit]
-Description=GPi player: device service (playback, library, buttons, API)
+Description=Helma: device service (playback, library, buttons, API)
 # Not ordered after MPD: the API answers from the saved library at once and
 # the service connects to MPD when it's up.
 Wants=gpi-mpd.service

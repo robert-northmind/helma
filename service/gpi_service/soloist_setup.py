@@ -6,7 +6,7 @@ Soloist needs two things from a parent, once (docs/poc/spotify.md):
    on stdin, which stores it in Soloist's data directory. It never goes on
    a command line or into a log.
 2. A login: in the Spotify app on a phone on the same network, picking the
-   GPi as the speaker. Soloist keeps that session in its data directory.
+   Helma as the speaker. Soloist keeps that session in its data directory.
 
 Soloist itself is downloaded by system/soloist/fetch (Spotify doesn't allow
 passing its builds on) and run by gpi-soloist.service, which only starts

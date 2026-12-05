@@ -1,4 +1,4 @@
-# GPi music player
+# Helma
 
 A kids' music and audiobook player built from a Retroflag GPi Case 2W and a Raspberry Pi Zero 2 W.
 

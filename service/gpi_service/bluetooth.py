@@ -1,8 +1,8 @@
 """Bluetooth for Settings -> Parent mode -> Bluetooth: headphones and
-speakers the GPi plays to. On/off, searching, pairing and connecting,
+speakers Helma plays to. On/off, searching, pairing and connecting,
 disconnecting and forgetting, through BlueZ (bluez.py).
 
-Only the GPi starts a pairing: it isn't discoverable, its agent (bluez.py)
+Only Helma starts a pairing: it isn't discoverable, its agent (bluez.py)
 refuses any pairing it didn't start, and it is pairable only while it pairs.
 Paired devices are trusted, so headphones that come back on connect by
 themselves. One device is connected at a time: connecting one disconnects
@@ -43,7 +43,7 @@ AUDIO_SINK = "0000110b-0000-1000-8000-00805f9b34fb"  # A2DP: plays sound
 
 # The name headphones and phones nearby see (not the hostname, which may be
 # a child's name).
-NAME = "GPi"
+NAME = "Helma"
 # A search ends by itself after this long: it slows Wi-Fi and connecting.
 SCAN_S = 30
 MAX_NEARBY = 8
@@ -88,7 +88,7 @@ def _minor(props: dict) -> int | None:
 
 
 def plays_sound(props: dict) -> bool:
-    """Whether a device can play what the GPi sends: it says it takes A2DP,
+    """Whether a device can play what Helma sends: it says it takes A2DP,
     or its icon or class say audio (devices nearby often don't list their
     services until paired)."""
     if AUDIO_SINK in (u.lower() for u in props.get("UUIDs", [])):
@@ -119,7 +119,7 @@ def name(props: dict) -> str | None:
 def reason(err: BluezError, pairing: bool) -> str:
     """Why pairing or connecting failed, for the UI: not_found (off or out
     of range), pairing_mode (it didn't take the pairing: not in pairing
-    mode), paired_elsewhere (its pairing with the GPi is gone, e.g. it was
+    mode), paired_elsewhere (its pairing with Helma is gone, e.g. it was
     reset), not_audio, failed."""
     text = f"{err.name} {err.text}".lower()
     if "key-missing" in text or (not pairing and "authentication" in text):

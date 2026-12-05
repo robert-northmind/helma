@@ -525,7 +525,7 @@ async def test_spotify_api(shelf_env, aiohttp_client, tmp_path):
     library_json = await (await client.get("/api/library")).json()
     assert next(i for i in library_json if i["id"] == "other")["source"] == "spotify"
     resp = await client.post("/api/spotify/save", json={"kind": "album"})
-    assert resp.status == 409 and await resp.json() == {"error": "already on the GPi", "code": "already_saved", "id": "other"}
+    assert resp.status == 409 and await resp.json() == {"error": "already on Helma", "code": "already_saved", "id": "other"}
     assert (await client.post("/api/spotify/add", json={"link": MIX})).status == 404, "links only on the upload site"
 
     upload_app = make_upload_app(shelf.uploads)
@@ -635,7 +635,7 @@ async def test_soloist_restarted_while_stuck_logged_out(tmp_path):
             await asyncio.sleep(0)
 
     await at(100)
-    assert restarts == [], "no session seen yet: a phone may still have to pick the GPi"
+    assert restarts == [], "no session seen yet: a phone may still have to pick Helma"
     soloist.logged_in = True
     await at(101)
     assert (tmp_path / "soloist" / "had-session").exists()

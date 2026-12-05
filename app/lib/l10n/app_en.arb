@@ -128,7 +128,7 @@
   "@somethingWentWrong": {
     "description": "Manage library failed"
   },
-  "connectWifi": "Connect the GPi to Wi-Fi to manage the library",
+  "connectWifi": "Connect Helma to Wi-Fi to manage the library",
   "@connectWifi": {
     "description": "Manage library without Wi-Fi"
   },
@@ -144,7 +144,7 @@
   "@scanWithPhone": {
     "description": "Next to the QR code"
   },
-  "sameWifiNote": "The phone or computer must be on the same Wi-Fi as the GPi. There you add, rename, move and delete stories and music.",
+  "sameWifiNote": "The phone or computer must be on the same Wi-Fi as Helma. There you add, rename, move and delete stories and music.",
   "@sameWifiNote": {
     "description": "Manage library: what the upload site is for"
   },
@@ -304,7 +304,7 @@
   },
   "powerWasLow": "Weak since start",
   "@powerWasLow": {
-    "description": "Device info: under-voltage earlier since the GPi started, fine now"
+    "description": "Device info: under-voltage earlier since Helma started, fine now"
   },
   "notConnected": "Not connected",
   "@notConnected": {
@@ -320,7 +320,7 @@
   },
   "runningFor": "Running for",
   "@runningFor": {
-    "description": "Device info: time since the GPi started"
+    "description": "Device info: time since Helma started"
   },
   "uptimeDays": "{days} d {hours} h",
   "@uptimeDays": {
@@ -426,7 +426,7 @@
   },
   "connected": "Connected",
   "@connected": {
-    "description": "Wi-Fi: the network the GPi is on"
+    "description": "Wi-Fi: the network Helma is on"
   },
   "connecting": "Connecting…",
   "@connecting": {
@@ -458,7 +458,7 @@
   },
   "notSupported": "Not supported",
   "@notSupported": {
-    "description": "Wi-Fi: a company network the GPi can't join"
+    "description": "Wi-Fi: a company network Helma can't join"
   },
   "wifiConnectedTo": "Connected to {name}",
   "@wifiConnectedTo": {
@@ -515,15 +515,15 @@
       }
     }
   },
-  "forgetCurrentNote": "The GPi goes offline until it joins another network.",
+  "forgetCurrentNote": "Helma goes offline until it joins another network.",
   "@forgetCurrentNote": {
-    "description": "Under 'Forget …?' for the network the GPi is on"
+    "description": "Under 'Forget …?' for the network Helma is on"
   },
   "forgetForgetNote": "To join it again, it has to be added again.",
   "@forgetForgetNote": {
     "description": "Under 'Forget …?'"
   },
-  "enterpriseNote": "The GPi can't join this kind of network.",
+  "enterpriseNote": "Helma can't join this kind of network.",
   "@enterpriseNote": {
     "description": "Wi-Fi: picked a company (802.1X) or old WEP network"
   },
@@ -531,7 +531,7 @@
   "@turnWifiOnFirst": {
     "description": "Wi-Fi: tried to connect while Wi-Fi is off"
   },
-  "only24GhzNote": "The GPi sees only 2.4 GHz networks.",
+  "only24GhzNote": "Helma sees only 2.4 GHz networks.",
   "@only24GhzNote": {
     "description": "Wi-Fi: after 'Not found'"
   },
@@ -557,7 +557,7 @@
       }
     }
   },
-  "addSameWifiNote": "The phone must be on the same Wi-Fi as the GPi.",
+  "addSameWifiNote": "The phone must be on the same Wi-Fi as Helma.",
   "@addSameWifiNote": {
     "description": "Add network: note at the bottom"
   },
@@ -569,7 +569,7 @@
   "@passwordDidntWork": {
     "description": "Add network: wrong password"
   },
-  "addNotFound": "The GPi can't find the network any more. It sees only 2.4 GHz networks.",
+  "addNotFound": "Helma can't find the network any more. It sees only 2.4 GHz networks.",
   "@addNotFound": {
     "description": "Add network: the network went out of range"
   },
@@ -577,23 +577,23 @@
   "@addFailed": {
     "description": "Add network: joining failed for another reason"
   },
-  "addNeedsWifi": "The GPi isn't on Wi-Fi. Y starts its own Wi-Fi for the phone.",
+  "addNeedsWifi": "Helma isn't on Wi-Fi. Y starts its own Wi-Fi for the phone.",
   "@addNeedsWifi": {
-    "description": "Add network: the GPi is offline"
+    "description": "Add network: Helma is offline"
   },
   "cantAddNetwork": "This network can't be added right now.",
   "@cantAddNetwork": {
     "description": "Add network: Wi-Fi went off or the network is gone"
   },
-  "hotspot": "GPi's own Wi-Fi",
+  "hotspot": "Helma's own Wi-Fi",
   "@hotspot": {
     "description": "Parent mode: Wi-Fi row while the hotspot is on"
   },
-  "hotspotIsOn": "The GPi's own Wi-Fi is on",
+  "hotspotIsOn": "Helma's own Wi-Fi is on",
   "@hotspotIsOn": {
     "description": "Wi-Fi screen status while the hotspot is on"
   },
-  "joinGpiWifi": "1. Scan to join the GPi's Wi-Fi",
+  "joinGpiWifi": "1. Scan to join Helma's Wi-Fi",
   "@joinGpiWifi": {
     "description": "Add network via hotspot, first QR code"
   },
@@ -623,23 +623,23 @@
   "@otherStep": {
     "description": "Hint for left/right: show the other QR code"
   },
-  "useGpiWifi": "GPi's Wi-Fi",
+  "useGpiWifi": "Helma's Wi-Fi",
   "@useGpiWifi": {
-    "description": "Y hint: let the phone join the GPi's own Wi-Fi"
+    "description": "Y hint: let the phone join Helma's own Wi-Fi"
   },
   "useSameWifi": "Same Wi-Fi",
   "@useSameWifi": {
-    "description": "Y hint: the phone uses the same Wi-Fi as the GPi"
+    "description": "Y hint: the phone uses the same Wi-Fi as Helma"
   },
-  "startingHotspot": "Starting the GPi's Wi-Fi…",
+  "startingHotspot": "Starting Helma's Wi-Fi…",
   "@startingHotspot": {
     "description": "Add network: the hotspot is starting"
   },
-  "hotspotFailed": "The GPi couldn't start its own Wi-Fi. Y tries again.",
+  "hotspotFailed": "Helma couldn't start its own Wi-Fi. Y tries again.",
   "@hotspotFailed": {
     "description": "Add network: the hotspot didn't start"
   },
-  "hotspotTimeNote": "The GPi's Wi-Fi closes after 10 minutes.",
+  "hotspotTimeNote": "Helma's Wi-Fi closes after 10 minutes.",
   "@hotspotTimeNote": {
     "description": "Add network via hotspot: note at the bottom"
   },
@@ -752,7 +752,7 @@
   "@timerAlarm": {
     "description": "Timer mode: stop and play a jingle"
   },
-  "timerLock": "Lock the GPi",
+  "timerLock": "Lock Helma",
   "@timerLock": {
     "description": "Timer mode: stop and lock until the parent PIN"
   },
@@ -778,7 +778,7 @@
   },
   "timeUpLocked": "A grown-up can unlock it",
   "@timeUpLocked": {
-    "description": "Under Time's up when the GPi is locked"
+    "description": "Under Time's up when Helma is locked"
   },
   "unlock": "Unlock",
   "@unlock": {
@@ -823,7 +823,7 @@
       }
     }
   },
-  "soundOnGpi": "Sound plays on the GPi",
+  "soundOnGpi": "Sound plays on Helma",
   "@soundOnGpi": {
     "description": "Bluetooth screen: status line, on but nothing connected"
   },
@@ -916,7 +916,7 @@
   "@forgetDeviceNote": {
     "description": "Bluetooth: under Forget …?"
   },
-  "forgetPlayingNote": "The sound goes back to the GPi. To use it again, pair it again.",
+  "forgetPlayingNote": "The sound goes back to Helma. To use it again, pair it again.",
   "@forgetPlayingNote": {
     "description": "Bluetooth: under Forget …? when it plays now"
   },

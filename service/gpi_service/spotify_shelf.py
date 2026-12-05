@@ -1,12 +1,12 @@
-"""Putting Spotify albums, playlists and audiobooks on the GPi's shelves.
+"""Putting Spotify albums, playlists and audiobooks on Helma's shelves.
 
 A saved one is a library folder like any other (library.py): its item.json
 names the Spotify URI and lists the tracks; title, kind, series and cover
 are edited like a local item's. Nothing is downloaded but the cover.
 
 Two ways in, both for parents:
-- save what Spotify is playing on the GPi (started from a phone, with the
-  GPi picked as the speaker): from the GPi's now-playing screen or from the
+- save what Spotify is playing on Helma (started from a phone, with the
+  Helma picked as the speaker): from Helma's now-playing screen or from the
   Manage library page
 - a Spotify link pasted on the Manage library page
 
@@ -125,7 +125,7 @@ class SpotifyShelf:
         s = self.soloist
         uri = s.context_uri
         if not s.available or not uri or s.status == "idle":
-            raise ShelfError("nothing_playing", "Spotify isn't playing anything on the GPi")
+            raise ShelfError("nothing_playing", "Spotify isn't playing anything on Helma")
         was = (s.item_uri, s.position(), s.status in PLAYING)
         cover = cover_of(s.context) or cover_of(s.playback.get("item"))
         item_id, tracks = await self._save(uri, kind, series, title or name_of(s.context), cover)
@@ -143,7 +143,7 @@ class SpotifyShelf:
         if uri is None:
             raise ShelfError("bad_link", "not a link to a Spotify album, playlist or audiobook")
         if not self.soloist.available:
-            raise ShelfError("unavailable", "Spotify isn't available on the GPi")
+            raise ShelfError("unavailable", "Spotify isn't available on Helma")
         resume = self.player.item_id if self.player.playing else None
         item_id, _ = await self._save(uri, kind, series, title, None)
         if resume is not None:
@@ -158,7 +158,7 @@ class SpotifyShelf:
             raise ShelfError("bad_type", "only albums, playlists and audiobooks can be saved")
         saved = self.store.item_by_uri(uri)
         if saved is not None:
-            raise ShelfError("already_saved", "already on the GPi", saved.id)
+            raise ShelfError("already_saved", "already on Helma", saved.id)
         if self._busy:
             raise ShelfError("busy", "another one is being saved")
         self._busy = True

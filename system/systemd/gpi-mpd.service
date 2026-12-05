@@ -1,5 +1,5 @@
 [Unit]
-Description=GPi player: MPD
+Description=Helma: MPD
 After=sound.target
 
 [Service]

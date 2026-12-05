@@ -112,7 +112,7 @@ class FakeSoloist(Soloist):
         self._report()
 
     def cast(self, uri: str):
-        """A phone starts something on the GPi."""
+        """A phone starts something on Helma."""
         self.context_now, self.index, self.ms, self.state = uri, 0, 0, "playing"
         self._report()
 

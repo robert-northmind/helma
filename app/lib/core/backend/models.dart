@@ -502,7 +502,7 @@ class ParentPinState extends Equatable {
 }
 
 /// Wi-Fi as Parent mode → Wi-Fi shows it (`GET /api/wifi`).
-/// hotspot: the GPi's own Wi-Fi is on (Add network, without a shared
+/// hotspot: Helma's own Wi-Fi is on (Add network, without a shared
 /// network for the phone).
 enum WifiLink { connected, connecting, disconnected, hotspot, off, unavailable }
 
@@ -526,7 +526,7 @@ class SavedNetwork extends Equatable {
   final String id;
   final String name;
 
-  /// The GPi is on it now.
+  /// Helma is on it now.
   final bool current;
   final bool connecting;
   final bool inRange;
@@ -564,7 +564,7 @@ class NearbyNetwork extends Equatable {
   final int bars;
   final bool secure;
 
-  /// A company network (802.1X) or an old WEP one: the GPi can't join it.
+  /// A company network (802.1X) or an old WEP one: Helma can't join it.
   final bool enterprise;
 
   @override
@@ -574,7 +574,7 @@ class NearbyNetwork extends Equatable {
 /// How adding a network from a phone goes.
 enum AddingState { waiting, connecting, connected, failed }
 
-/// A network nearby being added: the GPi waits for a phone to send its
+/// A network nearby being added: Helma waits for a phone to send its
 /// password.
 class AddingNetwork extends Equatable {
   const AddingNetwork({
@@ -590,14 +590,14 @@ class AddingNetwork extends Equatable {
   /// Why the last password didn't work ([AddingState.failed]).
   final WifiError? error;
 
-  /// The GPi's own Wi-Fi, while it's on for the phone.
+  /// Helma's own Wi-Fi, while it's on for the phone.
   final Hotspot? hotspot;
 
   @override
   List<Object?> get props => [ssid, state, error, hotspot];
 }
 
-/// The GPi's own Wi-Fi for adding a network without any other: a phone
+/// Helma's own Wi-Fi for adding a network without any other: a phone
 /// joins it, then opens the upload site through it.
 class Hotspot extends Equatable {
   const Hotspot({
@@ -770,7 +770,7 @@ enum TimerMode {
   /// The sound stops and a jingle plays; "Time's up" until a button.
   alarm,
 
-  /// The same, then the GPi stays locked until the parent PIN.
+  /// The same, then Helma stays locked until the parent PIN.
   lock,
 }
 

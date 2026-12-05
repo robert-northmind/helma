@@ -206,12 +206,12 @@ def test_reasons():
     assert r("org.bluez.Error.Failed", "br-connection-unknown") == "failed"
 
 
-async def test_start_applies_the_setting_and_names_the_gpi(make):
+async def test_start_applies_the_setting_and_names_helma(make):
     env = make(enabled=True)
     env.bus.fail_start = 3  # the system bus comes up after the service
     await env.bt.start()
     adapter = env.bus.tree[HCI][ADAPTER]
-    assert adapter["Powered"] and adapter["Alias"] == "GPi" and not adapter["Discoverable"] and not adapter["Pairable"]
+    assert adapter["Powered"] and adapter["Alias"] == "Helma" and not adapter["Discoverable"] and not adapter["Pairable"]
     state = env.bt.state()
     assert state | {"devices": [], "nearby": []} == {
         "enabled": True, "available": True, "scanning": False, "audio": "speaker", "devices": [], "nearby": []

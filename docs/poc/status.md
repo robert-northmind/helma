@@ -38,17 +38,17 @@ Stage 3 (boot, robustness, battery) in progress ([results](stage3-results.md)):
 
 Open for stage 4 (Wi-Fi settings): the status bar's Wi-Fi states other than connected (searching, not connected, off) and the hidden clock after a boot without Wi-Fi are only covered by tests; check them on the device.
 
-Stage 7 (Spotify): installed on the device (2026-11-26) with Spotify's official client Soloist: casting from a phone, saving from the GPi and starting saved albums and playlists work; audiobooks are open; Spotify follows the sound to Bluetooth ([findings](spotify.md)).
+Stage 7 (Spotify): installed on the device (2026-11-26) with Spotify's official client Soloist: casting from a phone, saving from Helma and starting saved albums and playlists work; audiobooks are open; Spotify follows the sound to Bluetooth ([findings](spotify.md)).
 
-Managing the library from a phone or Mac (web page, QR code on the GPi; Stories/Music, series): on the GPi. Still to try: uploading from an iPhone.
+Managing the library from a phone or Mac (web page, QR code on Helma; Stories/Music, series): on Helma. Still to try: uploading from an iPhone.
 
-Learning games (Learn on the home screen): eight spoken games for numbers, the clock and letters, in German, Swedish and English (Y on the Learn screen goes to the next language), on the GPi since 2026-11-26 ([what they are](../../app/README.md#learn)).
+Learning games (Learn on the home screen): eight spoken games for numbers, the clock and letters, in German, Swedish and English (Y on the Learn screen goes to the next language), on Helma since 2026-11-26 ([what they are](../../app/README.md#learn)).
 
 Next:
 
 - [x] The games' voice through Bluetooth headphones: clips follow the sound to Bluetooth (`service/gpi_service/audio.py`)
 - [x] Swedish and English: each with its own letter order, words, clock phrases and recorded clips, not a translation of the German
-- [ ] Swedish and English are on the GPi; play them through there with the child, and listen to the German letter prompts on the device (re-recorded and checked by ear on the Mac, see `--listen` in [the app's README](../../app/README.md#learn))
+- [ ] Swedish and English are on Helma; play them through there with the child, and listen to the German letter prompts on the device (re-recorded and checked by ear on the Mac, see `--listen` in [the app's README](../../app/README.md#learn))
 
 Later:
 

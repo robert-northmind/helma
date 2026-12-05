@@ -1,5 +1,5 @@
 [Unit]
-Description=GPi player: power log (under-voltage, throttling, load) on /data
+Description=Helma: power log (under-voltage, throttling, load) on /data
 Documentation=file:///opt/gpi/current/service/gpi_service/powerlog.py
 # Early and independent of the player: a crash there doesn't stop the log.
 DefaultDependencies=no

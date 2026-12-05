@@ -4,9 +4,9 @@ A parent starts it from the UI's Parent mode → Timer with a length and what
 happens at the end (`mode`):
 
 - `alarm`: the sound fades out and stops, a jingle and "Time's up!" play,
-  and the UI shows "Time's up" until a button is pressed. Then the GPi
+  and the UI shows "Time's up" until a button is pressed. Then Helma
   works as before; the jingle is for the grown-ups to hear.
-- `lock`: the same, and then the GPi stays locked: nothing plays (not from
+- `lock`: the same, and then Helma stays locked: nothing plays (not from
   the Spotify app either, nor the learning games' speech) and the UI shows
   a lock screen until the parent PIN is entered there. That cancels the
   timer, or starts another one ("10 more minutes").
@@ -16,7 +16,7 @@ Two minutes before the end (when the timer is longer than that) a chime and
 
 The timer counts on the monotonic clock: the Pi has no clock battery, so
 the wall clock can jump when it syncs. A service restart within the same
-boot carries on with the time left. Switching the GPi off doesn't stop
+boot carries on with the time left. Switching Helma off doesn't stop
 the timer: a lock timer that ran across a boot locks at start, and an
 alarm one ends without the alarm.
 

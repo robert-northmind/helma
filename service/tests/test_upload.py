@@ -123,7 +123,7 @@ async def _code(resp) -> str:
     return body["code"]
 
 
-async def test_page_speaks_the_gpis_language(env, monkeypatch):
+async def test_page_speaks_helmas_language(env, monkeypatch):
     client, uploads, store, *_ = env
     assert '<html lang="en">' in await (await client.get("/")).text()
     store.set_setting("language", "sv")

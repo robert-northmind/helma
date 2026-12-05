@@ -84,7 +84,7 @@ void main() {
   ) async {
     final backend = _fake();
     await _open(tester, backend);
-    expect(_status('Sound plays on the GPi'), findsOneWidget);
+    expect(_status('Sound plays on Helma'), findsOneWidget);
     expect(find.text('My devices'), findsOneWidget);
     expect(find.text('Kids headphones'), findsOneWidget);
     expect(find.text('Kitchen speaker'), findsOneWidget);
@@ -145,7 +145,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 40)); // and is read
     expect(find.text('Disconnecting…'), findsOneWidget);
     await _settle(tester);
-    expect(_status('Sound plays on the GPi'), findsOneWidget);
+    expect(_status('Sound plays on Helma'), findsOneWidget);
     expect(backend.status.value.audio, AudioRoute.speaker);
     expect(find.byKey(const ValueKey('bluetooth-mark')), findsNothing);
     await _end(tester);

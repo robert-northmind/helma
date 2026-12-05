@@ -148,7 +148,7 @@ abstract class PlayerBackend {
   /// hotspot).
   Future<void> stopAddingWifi();
 
-  /// The GPi's own Wi-Fi on or off while adding a network
+  /// Helma's own Wi-Fi on or off while adding a network
   /// ([AddingNetwork.hotspot]; [UploadInfo.wifiUrl] then goes through it).
   /// False when it couldn't.
   Future<bool> setWifiHotspot(bool on);

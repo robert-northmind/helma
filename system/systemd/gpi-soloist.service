@@ -1,5 +1,5 @@
 [Unit]
-Description=GPi player: Spotify (Soloist, Spotify's headless client)
+Description=Helma: Spotify (Soloist, Spotify's headless client)
 # Soloist restores its Spotify session only once, at start, so it waits for
 # Wi-Fi (at most 60 s; offline it starts anyway). Through the wait unit, not
 # network-online.target, so nothing else waits at boot (setup_device.sh
@@ -20,7 +20,7 @@ Environment=PULSE_SERVER=unix:/run/gpi-pulse/native HOME=/var/lib/gpi/soloist
 ExecStartPre=/opt/gpi/current/system/soloist/fetch
 # The WebSocket API has no authentication: loopback only. The device
 # service talks to it (service/gpi_service/soloist.py) and sets the volume.
-ExecStart=/var/lib/gpi/soloist/bin/soloist --device-name GPi \
+ExecStart=/var/lib/gpi/soloist/bin/soloist --device-name Helma \
   --data-dir /var/lib/gpi/soloist/data \
   --cache-dir /var/lib/gpi/cache/soloist --cache-size 100 \
   --initial-volume 40 --ws 127.0.0.1:8766

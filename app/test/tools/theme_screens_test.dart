@@ -331,7 +331,7 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       unawaited(backend.phoneSendsPassword('wrong'));
       await tester.pump(const Duration(seconds: 3));
       await shot('9k-add-network-wrong-password');
-      await _press(tester, LogicalKeyboardKey.keyY); // the GPi's own Wi-Fi
+      await _press(tester, LogicalKeyboardKey.keyY); // Helma's own Wi-Fi
       await tester.pump(const Duration(milliseconds: 300));
       await shot('9l-add-network-hotspot');
       backend.phoneJoinsHotspot();
@@ -454,7 +454,7 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       );
       await tester.pump(const Duration(milliseconds: 100));
 
-      backend.castFromPhone(); // a phone starts an album on the GPi
+      backend.castFromPhone(); // a phone starts an album on Helma
       await tester.pump(const Duration(milliseconds: 100));
       await _press(tester, LogicalKeyboardKey.keyX);
       await tester.pump(const Duration(seconds: 3));

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Device setup for the GPi player. Run on the Pi as root from a copy of this
+# Device setup for Helma. Run on the Pi as root from a copy of this
 # repo's scripts/, system/, config/ and app/assets/ folders:
 #   sudo sh scripts/setup_device.sh
 # on a card prepared with scripts/prepare_card.sh, then reboot and install
@@ -129,7 +129,7 @@ echo "== data partition and its bind mounts"
 mkdir -p /data
 if ! grep -q '^LABEL=gpidata' /etc/fstab; then
   cat >> /etc/fstab <<'EOF'
-# GPi player: data partition, and the writable paths kept on it
+# Helma: data partition, and the writable paths kept on it
 LABEL=gpidata   /data                      ext4  defaults,noatime  0  2
 /data/gpi       /var/lib/gpi               none  bind  0  0
 /data/opt-gpi   /opt/gpi                   none  bind  0  0

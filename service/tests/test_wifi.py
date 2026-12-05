@@ -253,7 +253,7 @@ async def test_add_through_the_sites(tmp_path, aiohttp_client):
     gpi = await aiohttp_client(make_app(Player(None, store, lambda m: None), store, tmp_path, wifi=wifi))
     phone = await aiohttp_client(make_upload_app(uploads, wifi))
 
-    # Closed until the GPi shows a screen for it.
+    # Closed until Helma shows a screen for it.
     resp = await phone.get("/wifi")
     assert resp.status == 200 and "Parent mode → Wi-Fi" in await resp.text()
     uploads.set_screen(True)
@@ -286,7 +286,7 @@ def _hotspot_wifi(tmp_path, nm, told=None):
 
     nm.neigh = ""
     return Wifi(Store(tmp_path / "gpi.db"), (lambda: told.append(1)) if told is not None else (lambda: None),
-                nm, neigh, lambda: "GPi-1A2B")
+                nm, neigh, lambda: "Helma-1A2B")
 
 
 async def test_hotspot_while_adding(tmp_path):
@@ -307,7 +307,7 @@ async def test_hotspot_while_adding(tmp_path):
     assert not any(password in arg for call in nm.calls for arg in call)
     s = await wifi.state()
     assert s["state"] == "hotspot" and s["network"] is None
-    assert s["adding"]["hotspot"] == {"ssid": "GPi-1A2B", "password": password, "joined": False}
+    assert s["adding"]["hotspot"] == {"ssid": "Helma-1A2B", "password": password, "joined": False}
     nm.neigh = "10.42.0.57 lladdr 36:df:c5:00:00:01 REACHABLE\n10.42.0.99  FAILED\n"
     assert (await wifi.state())["adding"]["hotspot"]["joined"]
 
@@ -352,7 +352,7 @@ async def test_hotspot_closes_by_itself(tmp_path, monkeypatch):
 async def test_upload_links_follow_the_hotspot(tmp_path, aiohttp_client):
     nm = FakeNM()
     store = Store(tmp_path / "gpi.db")
-    wifi = Wifi(store, lambda: None, nm, lambda: _empty(), lambda: "GPi-1A2B")
+    wifi = Wifi(store, lambda: None, nm, lambda: _empty(), lambda: "Helma-1A2B")
 
     async def rescan():
         pass

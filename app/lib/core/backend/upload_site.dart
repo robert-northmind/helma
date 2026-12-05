@@ -5,7 +5,7 @@ import 'backend_providers.dart';
 import 'models.dart';
 
 /// The upload site's links and code; asked again when Wi-Fi comes or goes
-/// (the links need the GPi's address). For Manage library and Add network.
+/// (the links need Helma's address). For Manage library and Add network.
 final uploadInfoProvider = FutureProvider.autoDispose<UploadInfo>((ref) {
   ref.watch(deviceStatusProvider.select((s) => s.wifi));
   return ref.watch(playerBackendProvider).uploadInfo();

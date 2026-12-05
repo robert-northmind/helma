@@ -71,7 +71,7 @@ HTTP
                             takes its password (see upload.py); 404 not
                             nearby; 409 {"error": "off"}. DELETE: stop
                             waiting for it (the screen closed)
-    POST /api/wifi/hotspot  {"on": bool} -> 204: the GPi's own Wi-Fi while
+    POST /api/wifi/hotspot  {"on": bool} -> 204: Helma's own Wi-Fi while
                             adding, for a phone without a shared network
                             (see wifi.py, "Hotspot"; /api/upload's links
                             then point at it); 409 {"error": not_adding |
@@ -98,7 +98,7 @@ HTTP
     POST /api/bluetooth/disconnect {"id"} -> 202; 404
     DELETE /api/bluetooth/devices/<id>   forget a paired one -> 204; 404
     GET /api/spotify        {enabled, available, playing}: what Spotify has
-                            loaded on the GPi; POST /api/spotify/save
+                            loaded on Helma; POST /api/spotify/save
                             {"kind", "series"?, "title"?} puts it on a shelf
                             (see spotify_shelf.py)
     GET /api/device         storage, memory, temperature, power, Wi-Fi,
@@ -117,7 +117,7 @@ HTTP
                             language. 400 for a name that isn't a-z, 0-9,
                             _ or a language that isn't two letters; a clip
                             without a file is skipped (see speech.py);
-                            while the GPi is locked nothing is said
+                            while Helma is locked nothing is said
     GET /api/timer          {state, mode, left, minutes, lastMode}: the
                             listening timer (see listen_timer.py). state:
                             off | running | done (the alarm went off, the

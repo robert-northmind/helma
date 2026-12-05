@@ -11,7 +11,7 @@ import '../../../core/widgets/themed_page.dart';
 import 'manage_library_view_model.dart';
 import '../../../core/widgets/qr_code.dart';
 
-/// For a parent: how to open the upload site the GPi runs on the home
+/// For a parent: how to open the upload site Helma runs on the home
 /// network. A phone scans the QR code; a computer types the address and
 /// the code.
 class ManageLibraryScreen extends ConsumerWidget {

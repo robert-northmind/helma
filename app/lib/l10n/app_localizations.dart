@@ -295,7 +295,7 @@ abstract class AppLocalizations {
   /// Manage library without Wi-Fi
   ///
   /// In en, this message translates to:
-  /// **'Connect the GPi to Wi-Fi to manage the library'**
+  /// **'Connect Helma to Wi-Fi to manage the library'**
   String get connectWifi;
 
   /// Button hint: Y makes a new link and code
@@ -319,7 +319,7 @@ abstract class AppLocalizations {
   /// Manage library: what the upload site is for
   ///
   /// In en, this message translates to:
-  /// **'The phone or computer must be on the same Wi-Fi as the GPi. There you add, rename, move and delete stories and music.'**
+  /// **'The phone or computer must be on the same Wi-Fi as Helma. There you add, rename, move and delete stories and music.'**
   String get sameWifiNote;
 
   /// Semantics label of the QR code
@@ -454,7 +454,7 @@ abstract class AppLocalizations {
   /// **'Weak'**
   String get powerLow;
 
-  /// Device info: under-voltage earlier since the GPi started, fine now
+  /// Device info: under-voltage earlier since Helma started, fine now
   ///
   /// In en, this message translates to:
   /// **'Weak since start'**
@@ -478,7 +478,7 @@ abstract class AppLocalizations {
   /// **'Library'**
   String get library;
 
-  /// Device info: time since the GPi started
+  /// Device info: time since Helma started
   ///
   /// In en, this message translates to:
   /// **'Running for'**
@@ -598,7 +598,7 @@ abstract class AppLocalizations {
   /// **'Other networks nearby'**
   String get otherNetworks;
 
-  /// Wi-Fi: the network the GPi is on
+  /// Wi-Fi: the network Helma is on
   ///
   /// In en, this message translates to:
   /// **'Connected'**
@@ -646,7 +646,7 @@ abstract class AppLocalizations {
   /// **'Password'**
   String get needsPassword;
 
-  /// Wi-Fi: a company network the GPi can't join
+  /// Wi-Fi: a company network Helma can't join
   ///
   /// In en, this message translates to:
   /// **'Not supported'**
@@ -712,10 +712,10 @@ abstract class AppLocalizations {
   /// **'Forget {name}?'**
   String forgetNetwork(String name);
 
-  /// Under 'Forget …?' for the network the GPi is on
+  /// Under 'Forget …?' for the network Helma is on
   ///
   /// In en, this message translates to:
-  /// **'The GPi goes offline until it joins another network.'**
+  /// **'Helma goes offline until it joins another network.'**
   String get forgetCurrentNote;
 
   /// Under 'Forget …?'
@@ -727,7 +727,7 @@ abstract class AppLocalizations {
   /// Wi-Fi: picked a company (802.1X) or old WEP network
   ///
   /// In en, this message translates to:
-  /// **'The GPi can\'t join this kind of network.'**
+  /// **'Helma can\'t join this kind of network.'**
   String get enterpriseNote;
 
   /// Wi-Fi: tried to connect while Wi-Fi is off
@@ -739,7 +739,7 @@ abstract class AppLocalizations {
   /// Wi-Fi: after 'Not found'
   ///
   /// In en, this message translates to:
-  /// **'The GPi sees only 2.4 GHz networks.'**
+  /// **'Helma sees only 2.4 GHz networks.'**
   String get only24GhzNote;
 
   /// Title of the screen where a phone sends a network's password
@@ -763,7 +763,7 @@ abstract class AppLocalizations {
   /// Add network: note at the bottom
   ///
   /// In en, this message translates to:
-  /// **'The phone must be on the same Wi-Fi as the GPi.'**
+  /// **'The phone must be on the same Wi-Fi as Helma.'**
   String get addSameWifiNote;
 
   /// Add network: before the phone sent a password
@@ -781,7 +781,7 @@ abstract class AppLocalizations {
   /// Add network: the network went out of range
   ///
   /// In en, this message translates to:
-  /// **'The GPi can\'t find the network any more. It sees only 2.4 GHz networks.'**
+  /// **'Helma can\'t find the network any more. It sees only 2.4 GHz networks.'**
   String get addNotFound;
 
   /// Add network: joining failed for another reason
@@ -790,10 +790,10 @@ abstract class AppLocalizations {
   /// **'Couldn\'t join it. Try again on the phone.'**
   String get addFailed;
 
-  /// Add network: the GPi is offline
+  /// Add network: Helma is offline
   ///
   /// In en, this message translates to:
-  /// **'The GPi isn\'t on Wi-Fi. Y starts its own Wi-Fi for the phone.'**
+  /// **'Helma isn\'t on Wi-Fi. Y starts its own Wi-Fi for the phone.'**
   String get addNeedsWifi;
 
   /// Add network: Wi-Fi went off or the network is gone
@@ -805,19 +805,19 @@ abstract class AppLocalizations {
   /// Parent mode: Wi-Fi row while the hotspot is on
   ///
   /// In en, this message translates to:
-  /// **'GPi\'s own Wi-Fi'**
+  /// **'Helma\'s own Wi-Fi'**
   String get hotspot;
 
   /// Wi-Fi screen status while the hotspot is on
   ///
   /// In en, this message translates to:
-  /// **'The GPi\'s own Wi-Fi is on'**
+  /// **'Helma\'s own Wi-Fi is on'**
   String get hotspotIsOn;
 
   /// Add network via hotspot, first QR code
   ///
   /// In en, this message translates to:
-  /// **'1. Scan to join the GPi\'s Wi-Fi'**
+  /// **'1. Scan to join Helma\'s Wi-Fi'**
   String get joinGpiWifi;
 
   /// Add network via hotspot: the hotspot's name
@@ -844,13 +844,13 @@ abstract class AppLocalizations {
   /// **'Other step'**
   String get otherStep;
 
-  /// Y hint: let the phone join the GPi's own Wi-Fi
+  /// Y hint: let the phone join Helma's own Wi-Fi
   ///
   /// In en, this message translates to:
-  /// **'GPi\'s Wi-Fi'**
+  /// **'Helma\'s Wi-Fi'**
   String get useGpiWifi;
 
-  /// Y hint: the phone uses the same Wi-Fi as the GPi
+  /// Y hint: the phone uses the same Wi-Fi as Helma
   ///
   /// In en, this message translates to:
   /// **'Same Wi-Fi'**
@@ -859,19 +859,19 @@ abstract class AppLocalizations {
   /// Add network: the hotspot is starting
   ///
   /// In en, this message translates to:
-  /// **'Starting the GPi\'s Wi-Fi…'**
+  /// **'Starting Helma\'s Wi-Fi…'**
   String get startingHotspot;
 
   /// Add network: the hotspot didn't start
   ///
   /// In en, this message translates to:
-  /// **'The GPi couldn\'t start its own Wi-Fi. Y tries again.'**
+  /// **'Helma couldn\'t start its own Wi-Fi. Y tries again.'**
   String get hotspotFailed;
 
   /// Add network via hotspot: note at the bottom
   ///
   /// In en, this message translates to:
-  /// **'The GPi\'s Wi-Fi closes after 10 minutes.'**
+  /// **'Helma\'s Wi-Fi closes after 10 minutes.'**
   String get hotspotTimeNote;
 
   /// Button hint and screen title: put what Spotify plays on a shelf
@@ -1021,7 +1021,7 @@ abstract class AppLocalizations {
   /// Timer mode: stop and lock until the parent PIN
   ///
   /// In en, this message translates to:
-  /// **'Lock the GPi'**
+  /// **'Lock Helma'**
   String get timerLock;
 
   /// Timer row: start the timer
@@ -1054,7 +1054,7 @@ abstract class AppLocalizations {
   /// **'Press any button'**
   String get timeUpPress;
 
-  /// Under Time's up when the GPi is locked
+  /// Under Time's up when Helma is locked
   ///
   /// In en, this message translates to:
   /// **'A grown-up can unlock it'**
@@ -1105,7 +1105,7 @@ abstract class AppLocalizations {
   /// Bluetooth screen: status line, on but nothing connected
   ///
   /// In en, this message translates to:
-  /// **'Sound plays on the GPi'**
+  /// **'Sound plays on Helma'**
   String get soundOnGpi;
 
   /// Bluetooth screen: header over paired devices
@@ -1237,7 +1237,7 @@ abstract class AppLocalizations {
   /// Bluetooth: under Forget …? when it plays now
   ///
   /// In en, this message translates to:
-  /// **'The sound goes back to the GPi. To use it again, pair it again.'**
+  /// **'The sound goes back to Helma. To use it again, pair it again.'**
   String get forgetPlayingNote;
 
   /// Max volume: a Bluetooth device plays now

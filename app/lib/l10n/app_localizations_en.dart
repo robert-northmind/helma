@@ -107,7 +107,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something went wrong. Try again in a moment.';
 
   @override
-  String get connectWifi => 'Connect the GPi to Wi-Fi to manage the library';
+  String get connectWifi => 'Connect Helma to Wi-Fi to manage the library';
 
   @override
   String get newCode => 'New code';
@@ -120,7 +120,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sameWifiNote =>
-      'The phone or computer must be on the same Wi-Fi as the GPi. There you add, rename, move and delete stories and music.';
+      'The phone or computer must be on the same Wi-Fi as Helma. There you add, rename, move and delete stories and music.';
 
   @override
   String get qrCode => 'QR code';
@@ -382,19 +382,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forgetCurrentNote =>
-      'The GPi goes offline until it joins another network.';
+      'Helma goes offline until it joins another network.';
 
   @override
   String get forgetForgetNote => 'To join it again, it has to be added again.';
 
   @override
-  String get enterpriseNote => 'The GPi can\'t join this kind of network.';
+  String get enterpriseNote => 'Helma can\'t join this kind of network.';
 
   @override
   String get turnWifiOnFirst => 'Turn Wi-Fi on first.';
 
   @override
-  String get only24GhzNote => 'The GPi sees only 2.4 GHz networks.';
+  String get only24GhzNote => 'Helma sees only 2.4 GHz networks.';
 
   @override
   String get addNetwork => 'Add network';
@@ -410,8 +410,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get addSameWifiNote =>
-      'The phone must be on the same Wi-Fi as the GPi.';
+  String get addSameWifiNote => 'The phone must be on the same Wi-Fi as Helma.';
 
   @override
   String get waitingForPassword => 'Waiting for the password…';
@@ -422,26 +421,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addNotFound =>
-      'The GPi can\'t find the network any more. It sees only 2.4 GHz networks.';
+      'Helma can\'t find the network any more. It sees only 2.4 GHz networks.';
 
   @override
   String get addFailed => 'Couldn\'t join it. Try again on the phone.';
 
   @override
   String get addNeedsWifi =>
-      'The GPi isn\'t on Wi-Fi. Y starts its own Wi-Fi for the phone.';
+      'Helma isn\'t on Wi-Fi. Y starts its own Wi-Fi for the phone.';
 
   @override
   String get cantAddNetwork => 'This network can\'t be added right now.';
 
   @override
-  String get hotspot => 'GPi\'s own Wi-Fi';
+  String get hotspot => 'Helma\'s own Wi-Fi';
 
   @override
-  String get hotspotIsOn => 'The GPi\'s own Wi-Fi is on';
+  String get hotspotIsOn => 'Helma\'s own Wi-Fi is on';
 
   @override
-  String get joinGpiWifi => '1. Scan to join the GPi\'s Wi-Fi';
+  String get joinGpiWifi => '1. Scan to join Helma\'s Wi-Fi';
 
   @override
   String hotspotNetwork(String name) {
@@ -460,20 +459,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get otherStep => 'Other step';
 
   @override
-  String get useGpiWifi => 'GPi\'s Wi-Fi';
+  String get useGpiWifi => 'Helma\'s Wi-Fi';
 
   @override
   String get useSameWifi => 'Same Wi-Fi';
 
   @override
-  String get startingHotspot => 'Starting the GPi\'s Wi-Fi…';
+  String get startingHotspot => 'Starting Helma\'s Wi-Fi…';
 
   @override
   String get hotspotFailed =>
-      'The GPi couldn\'t start its own Wi-Fi. Y tries again.';
+      'Helma couldn\'t start its own Wi-Fi. Y tries again.';
 
   @override
-  String get hotspotTimeNote => 'The GPi\'s Wi-Fi closes after 10 minutes.';
+  String get hotspotTimeNote => 'Helma\'s Wi-Fi closes after 10 minutes.';
 
   @override
   String get save => 'Save';
@@ -557,7 +556,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timerAlarm => 'Play a sound';
 
   @override
-  String get timerLock => 'Lock the GPi';
+  String get timerLock => 'Lock Helma';
 
   @override
   String get timerStart => 'Start';
@@ -606,7 +605,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get soundOnGpi => 'Sound plays on the GPi';
+  String get soundOnGpi => 'Sound plays on Helma';
 
   @override
   String get myDevices => 'My devices';
@@ -679,7 +678,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forgetPlayingNote =>
-      'The sound goes back to the GPi. To use it again, pair it again.';
+      'The sound goes back to Helma. To use it again, pair it again.';
 
   @override
   String get bluetoothVolumeNote =>

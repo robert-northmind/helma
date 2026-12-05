@@ -19,7 +19,7 @@ final addNetworkDoneDelayProvider = Provider<Duration>(
 
 /// Add network: a QR code for a phone, which sends [ssid]'s password; how
 /// joining goes underneath. Back to the Wi-Fi list once joined. Y switches
-/// between the same Wi-Fi and the GPi's own (offline it starts with its
+/// between the same Wi-Fi and Helma's own (offline it starts with its
 /// own: two QR codes, left/right switch them). B goes back.
 class AddNetworkScreen extends ConsumerWidget {
   const AddNetworkScreen({super.key, required this.ssid});
@@ -90,7 +90,7 @@ class AddNetworkScreen extends ConsumerWidget {
                     l10n.hotspotFailed,
                   ),
                   AddNetworkUiState(hotspot: _?) => _HowTo(state: state),
-                  // Offline, unless the GPi is away joining the new one.
+                  // Offline, unless Helma is away joining the new one.
                   _
                       when site!.wifiUrl == null &&
                           state.adding?.state != AddingState.connecting &&

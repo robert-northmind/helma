@@ -1,10 +1,10 @@
 # Spotify
 
-Stage 7. **In progress: Spotify plays on the GPi through Spotify's own headless client, Soloist.** Installed on the device since 2026-11-26: casting from an iPhone, saving from the GPi and starting saved albums and playlists work there. The open-source receivers don't play any more (see [What was tried first](#what-was-tried-first)).
+Stage 7. **In progress: Spotify plays on Helma through Spotify's own headless client, Soloist.** Installed on the device since 2026-11-26: casting from an iPhone, saving from Helma and starting saved albums and playlists work there. The open-source receivers don't play any more (see [What was tried first](#what-was-tried-first)).
 
 ## Goal
 
-A list of saved albums, playlists and audiobooks on the GPi that a kid scrolls and starts, streamed over Wi-Fi. No phone needed to play, only to add items.
+A list of saved albums, playlists and audiobooks on Helma that a kid scrolls and starts, streamed over Wi-Fi. No phone needed to play, only to add items.
 
 ## Spotify Soloist
 
@@ -12,7 +12,7 @@ A list of saved albums, playlists and audiobooks on the GPi that a kid scrolls a
 
 | | |
 |---|---|
-| Build | Linux aarch64, "primarily tested on Raspberry Pi 3 Model A+ running the Debian Trixie-based Raspberry Pi OS": the same 512 MB class and OS as the GPi |
+| Build | Linux aarch64, "primarily tested on Raspberry Pi 3 Model A+ running the Debian Trixie-based Raspberry Pi OS": the same 512 MB class and OS as Helma |
 | Login | Pair once from the Spotify app on a phone on the same network; the session is restored at start from its data directory |
 | Needs | A Soloist API key from the Spotify developer dashboard, made by a Premium account. The key is personal: never in the repo |
 | Start playback without a phone | Yes: the local WebSocket API's `play` takes a `uri` (track, album, playlist or episode) |
@@ -28,7 +28,7 @@ Measured on 2026-11-25 with Soloist 1.4.0.15, run by hand from the data partitio
 | Check | Result |
 |---|---|
 | Runs on the Pi Zero 2 W | Yes; needs only glibc, plus libpulse and libavcodec, which the image has |
-| Login from an iPhone | Yes: GPi shows up in the Spotify app's speaker list |
+| Login from an iPhone | Yes: Helma shows up in the Spotify app's speaker list |
 | Start an album by URI with no phone | Yes, playing within about a second |
 | After a Soloist restart | Session restored by itself; plays again with no phone |
 | End of an album | Goes back to its first track, paused. No autoplay of other music |
@@ -47,32 +47,32 @@ Soloist's volume follows PulseAudio's scale, which is steep: 40 is −24 dB and 
 - **Soloist:** `gpi-soloist.service`. The device downloads the build itself to the data partition ([system/soloist/fetch](../../system/soloist/fetch)), replaces it every 30 days (a build stops working after 90), and starts it only once an API key is stored. Soloist restores its Spotify session only once, at start, and stays logged out if the internet wasn't there yet (it logs a misleading "login failed: make sure the API key is valid"): the unit waits for Wi-Fi at boot (at most 60 s), and the service restarts Soloist when it stays logged out with the internet there (`gpi.spotify.soloist.restarts`), less often each time. Its WebSocket API listens on loopback.
 - **Service:** [soloist.py](../../service/gpi_service/soloist.py) talks to it, [spotify.py](../../service/gpi_service/spotify.py) plays Spotify items with the same rules as local ones (never autoplay, resume points, volume cap), and [players.py](../../service/gpi_service/players.py) makes sure only one of MPD and Soloist plays.
 - **Items:** a saved album, playlist or audiobook is a library folder whose `item.json` names the Spotify URI and lists the tracks ([library.py](../../service/gpi_service/library.py)). It sits on the shelves and in series like a local item, with a Spotify mark on its cover.
-- **Without Wi-Fi:** Spotify covers turn grey under a "no Wi-Fi" badge, and starting one shows "Spotify needs Wi-Fi" without trying. If Spotify doesn't load an item within 10 s the GPi says "Spotify can't play right now".
-- **Adding** ([spotify_shelf.py](../../service/gpi_service/spotify_shelf.py)): cast from the Spotify app to the GPi and save what plays (from the GPi's now-playing screen or the Manage library page), or paste a Spotify link on the Manage library page.
-- **Setup by a parent**, on the Manage library page: paste the API key, then pick GPi in the Spotify app once ([soloist_setup.py](../../service/gpi_service/soloist_setup.py)).
+- **Without Wi-Fi:** Spotify covers turn grey under a "no Wi-Fi" badge, and starting one shows "Spotify needs Wi-Fi" without trying. If Spotify doesn't load an item within 10 s Helma says "Spotify can't play right now".
+- **Adding** ([spotify_shelf.py](../../service/gpi_service/spotify_shelf.py)): cast from the Spotify app to Helma and save what plays (from Helma's now-playing screen or the Manage library page), or paste a Spotify link on the Manage library page.
+- **Setup by a parent**, on the Manage library page: paste the API key, then pick Helma in the Spotify app once ([soloist_setup.py](../../service/gpi_service/soloist_setup.py)).
 
 ### Still open
 
 - **Audiobooks:** whether `play` takes an audiobook's link (a "show" URI) is untested.
 - **Bluetooth headphones:** Spotify follows the sound to a connected Bluetooth device: the service makes the device's sink PulseAudio's default and moves Spotify's stream there (`service/gpi_service/audio.py`).
-- **More than about 80 tracks:** later tracks play, but the GPi doesn't know their names or number.
+- **More than about 80 tracks:** later tracks play, but Helma doesn't know their names or number.
 - **Seeking:** Spotify refused the seek when continuing 10 s into a one-minute intro track ("seek_to_restricted"); it started from the track's beginning instead.
 - **Pairing:** how long a stored session lasts is not documented.
 
 ### Limits that don't depend on the device
 
-- **One stream per account:** playing on the paired account elsewhere stops the GPi. A Family plan member account for the GPi avoids that.
+- **One stream per account:** playing on the paired account elsewhere stops Helma. A Family plan member account for Helma avoids that.
 - **Spotify's [Developer Policy](https://developer.spotify.com/policy):** "Do not build products and services which are targeted to children", and playback has to show cover art and metadata. Soloist binaries must not be redistributed: the device downloads its own.
 
 ## What was tried first
 
-The idea, like the NODI kids' player but without a parent app: a parent casts from Spotify on a phone to the GPi, presses Y to save the album or playlist as a cover, and kids start saved covers themselves.
+The idea, like the NODI kids' player but without a parent app: a parent casts from Spotify on a phone to Helma, presses Y to save the album or playlist as a cover, and kids start saved covers themselves.
 
 The receiver was [go-librespot](https://github.com/devgianlu/go-librespot) v0.10.7, an open-source Spotify Connect receiver, run on the device as a test (2026-11-23):
 
 | Check | Result |
 |---|---|
-| GPi shows up as a speaker in Spotify on an iPhone | Yes (zeroconf) |
+| Helma shows up as a speaker in Spotify on an iPhone | Yes (zeroconf) |
 | Login from the phone, no typing on the device | Yes |
 | Reports what playback was started from (album URI and name) | Yes: everything saving needs |
 | Memory | About 25 MB while trying to play |

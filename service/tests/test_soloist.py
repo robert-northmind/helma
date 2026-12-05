@@ -31,7 +31,7 @@ async def _server(aiohttp_server, script):
     async def handler(request):
         ws = web.WebSocketResponse()
         await ws.prepare(request)
-        await ws.send_json({"type": "auth_state", "logged_in": True, "is_active": False, "device_name": "GPi"})
+        await ws.send_json({"type": "auth_state", "logged_in": True, "is_active": False, "device_name": "Helma"})
         await ws.send_json(playback())
         async for msg in ws:
             received.append(msg.json())

@@ -153,7 +153,7 @@ async def main(port: int):
         return web.Response(body=out.getvalue(), content_type="image/jpeg")
 
     async def cast(request: web.Request) -> web.Response:
-        """A phone starts something on the GPi."""
+        """A phone starts something on Helma."""
         body = await request.json() if request.can_read_body else {}
         uri = body.get("uri", CAST)
         if uri not in SPOTIFY:

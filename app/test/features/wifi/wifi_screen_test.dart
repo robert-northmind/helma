@@ -161,7 +161,7 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets('offline, the GPi opens its own Wi-Fi for the phone', (
+  testWidgets('offline, Helma opens its own Wi-Fi for the phone', (
     tester,
   ) async {
     final backend = await _open(tester);
@@ -175,8 +175,8 @@ void main() {
     }
     await _press(tester, LogicalKeyboardKey.enter);
     await _settle(tester);
-    expect(find.text("1. Scan to join the GPi's Wi-Fi"), findsOneWidget);
-    expect(find.textContaining('GPi-1A2B'), findsOneWidget);
+    expect(find.text("1. Scan to join Helma's Wi-Fi"), findsOneWidget);
+    expect(find.textContaining('Helma-1A2B'), findsOneWidget);
     expect(find.textContaining('48151623'), findsOneWidget);
     expect(find.text('Same Wi-Fi'), findsOneWidget); // Y
 
@@ -185,7 +185,7 @@ void main() {
     await _settle(tester);
     expect(find.text('2. Scan again'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(find.text("1. Scan to join the GPi's Wi-Fi"), findsOneWidget);
+    expect(find.text("1. Scan to join Helma's Wi-Fi"), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowRight);
     expect(find.text('2. Scan again'), findsOneWidget);
 
@@ -205,7 +205,7 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets('Y switches between the same Wi-Fi and the GPi\'s', (
+  testWidgets('Y switches between the same Wi-Fi and Helma\'s', (
     tester,
   ) async {
     final backend = await _open(tester);
@@ -217,7 +217,7 @@ void main() {
     expect(find.text('Scan with a phone'), findsOneWidget); // online
     await _press(tester, LogicalKeyboardKey.keyY);
     await _settle(tester);
-    expect(find.text("1. Scan to join the GPi's Wi-Fi"), findsOneWidget);
+    expect(find.text("1. Scan to join Helma's Wi-Fi"), findsOneWidget);
     expect(backend.wifiInfo.link, WifiLink.hotspot);
     await _press(tester, LogicalKeyboardKey.keyY);
     await _settle(tester);

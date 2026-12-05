@@ -142,7 +142,7 @@ void main() {
       const {},
       save: (
         409,
-        {'error': 'already on the GPi', 'code': 'already_saved', 'id': 'fox'},
+        {'error': 'already on Helma', 'code': 'already_saved', 'id': 'fox'},
       ),
     );
     expect(await backend.saveSpotify(kind: ItemKind.album), 'fox');

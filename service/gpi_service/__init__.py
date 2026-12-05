@@ -1,1 +1,1 @@
-"""GPi player device service: playback, library, buttons, local API."""
+"""Helma device service: playback, library, buttons, local API."""

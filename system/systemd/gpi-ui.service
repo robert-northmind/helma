@@ -1,5 +1,5 @@
 [Unit]
-Description=GPi player: Flutter UI (flutter-pi)
+Description=Helma: Flutter UI (flutter-pi)
 # Starts as early as possible: when the display (vc4 GPU driver) appears;
 # not after swap, /boot, basic.target, the network or the service. The UI
 # shows its splash until the service answers.
