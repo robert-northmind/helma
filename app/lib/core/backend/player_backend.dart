@@ -180,6 +180,28 @@ abstract class PlayerBackend {
   /// Forgets (unpairs) [id], disconnecting it first.
   Future<ForgetResult> forgetBluetooth(String id);
 
+  /// Software update for Parent mode → Software update: what runs, what
+  /// was found, and how far an install is.
+  Future<UpdateInfo> update();
+
+  /// Fires when [update] changed (a check ended, a download moved on, an
+  /// install ended): ask it again.
+  Stream<void> get updateChanges;
+
+  /// Looks for a newer release; [updateChanges] fires as it goes. False
+  /// while an install runs.
+  Future<bool> checkForUpdate();
+
+  /// Downloads the release found and installs it. The service and the UI
+  /// restart at the end. False when none is available.
+  Future<bool> installUpdate();
+
+  /// Stops a download. Nothing once the install itself has started.
+  Future<void> cancelUpdate();
+
+  /// [UpdateInfo.notice] was shown.
+  Future<void> updateSeen();
+
   /// The listening timer; updates on changes (started, ran out, locked,
   /// cancelled). Count down from [ListenTimer.endsAt].
   ValueListenable<ListenTimer> get timer;

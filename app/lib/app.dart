@@ -8,6 +8,7 @@ import 'core/theme/app_theme.dart';
 import 'core/widgets/play_notice.dart';
 import 'core/widgets/status_bar.dart';
 import 'features/splash/domain/app_ready_provider.dart';
+import 'features/update/presentation/update_notice.dart';
 import 'l10n/app_localizations.dart';
 
 /// Root widget; expects a `ProviderScope` above it.
@@ -60,6 +61,8 @@ class _WithStatusBar extends ConsumerWidget {
         child,
         if (ready)
           const Positioned.fill(child: IgnorePointer(child: PlayNotice())),
+        if (ready)
+          const Positioned.fill(child: IgnorePointer(child: UpdateNoticeBox())),
         if (ready)
           Positioned(
             top: 0,

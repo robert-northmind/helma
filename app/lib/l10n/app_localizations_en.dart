@@ -683,4 +683,102 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bluetoothVolumeNote =>
       'A Bluetooth device is playing, so the Bluetooth max applies.';
+
+  @override
+  String updateInstalled(String version) {
+    return 'Installed version: $version';
+  }
+
+  @override
+  String get updateChecking => 'Looking for a new version…';
+
+  @override
+  String get updateUpToDate => 'Helma is up to date.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Version $version is available.';
+  }
+
+  @override
+  String updateSize(String size) {
+    return 'Download: $size';
+  }
+
+  @override
+  String get updateInstall => 'Install';
+
+  @override
+  String get updateCheck => 'Look again';
+
+  @override
+  String updateConfirm(String version) {
+    return 'Install version $version?';
+  }
+
+  @override
+  String get updateConfirmNote =>
+      'Helma restarts, and what plays stops. Don\'t switch it off until it is back.';
+
+  @override
+  String updateDownloading(String percent) {
+    return 'Downloading… $percent';
+  }
+
+  @override
+  String get updateInstalling => 'Installing…';
+
+  @override
+  String get updateRestarting => 'Restarting…';
+
+  @override
+  String get updateDontSwitchOff => 'Don\'t switch Helma off.';
+
+  @override
+  String updateDone(String version) {
+    return 'Helma now has version $version.';
+  }
+
+  @override
+  String updateRolledBack(String version) {
+    return 'Version $version didn\'t start properly. Helma runs the version from before.';
+  }
+
+  @override
+  String get updateFailed => 'The update wasn\'t installed.';
+
+  @override
+  String updateNeedsSetup(String version) {
+    return 'Version $version can\'t be installed from here. Helma has to be set up from a computer again first.';
+  }
+
+  @override
+  String get updateOffline =>
+      'No internet. Connect Helma to Wi-Fi and try again.';
+
+  @override
+  String get updateUnreachable => 'Helma couldn\'t get the list of versions.';
+
+  @override
+  String get updateSignature =>
+      'The new version isn\'t signed with a key Helma trusts, so it wasn\'t installed.';
+
+  @override
+  String get updatePower =>
+      'The battery is too low. Charge Helma and try again.';
+
+  @override
+  String get updateDisk =>
+      'No space left for the update. Remove a few stories or some music first.';
+
+  @override
+  String get updateChecksum => 'The download was damaged. Try again.';
+
+  @override
+  String get updateSetupFirst =>
+      'Updates aren\'t set up on this Helma. It has to be set up from a computer again.';
+
+  @override
+  String get updateInterrupted =>
+      'Helma was switched off during the update. Nothing was changed.';
 }

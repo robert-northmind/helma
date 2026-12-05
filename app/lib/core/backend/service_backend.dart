@@ -23,6 +23,7 @@ class ServiceBackend implements PlayerBackend {
   final _libraryChanges = StreamController<void>.broadcast();
   final _wifiChanges = StreamController<void>.broadcast();
   final _bluetoothChanges = StreamController<void>.broadcast();
+  final _updateChanges = StreamController<void>.broadcast();
   final _spotifyChanges = StreamController<void>.broadcast();
   final _playFailures = StreamController<PlayFailure>.broadcast();
   final _screenOn = ValueNotifier(true);
@@ -95,6 +96,8 @@ class ServiceBackend implements PlayerBackend {
         _wifiChanges.add(null);
       case 'bluetooth':
         _bluetoothChanges.add(null);
+      case 'update':
+        _updateChanges.add(null);
       case 'spotify':
         _spotifyChanges.add(null);
       case 'playFailed':
@@ -581,6 +584,75 @@ class ServiceBackend implements PlayerBackend {
     return resp.statusCode == 204 ? ForgetResult.done : ForgetResult.failed;
   }
 
+  @override
+  Stream<void> get updateChanges => _updateChanges.stream;
+
+  @override
+  Future<UpdateInfo> update() async {
+    final j = await _getJson('/api/update');
+    // A service without it: nothing to update with.
+    if (j == null) {
+      return const UpdateInfo(
+        phase: UpdatePhase.failed,
+        error: UpdateError.needsSetup,
+      );
+    }
+    final available = j['available'] as Map<String, Object?>?;
+    final notice = j['notice'] as Map<String, Object?>?;
+    final phase =
+        UpdatePhase.values.asNameMap()[j['state']] ?? UpdatePhase.idle;
+    return UpdateInfo(
+      phase: phase,
+      version: j['version'] as String?,
+      available: available?['version'] is String
+          ? AvailableUpdate(
+              version: available!['version']! as String,
+              size: available['size'] as int?,
+              notes: available['notes'] as String? ?? '',
+            )
+          : null,
+      progress: (j['progress'] as num?)?.toDouble(),
+      error: phase == UpdatePhase.failed ? _updateError(j['error']) : null,
+      notice: notice == null
+          ? null
+          : UpdateNotice(
+              result:
+                  UpdateResult.values.asNameMap()[notice['result']] ??
+                  UpdateResult.failed,
+              version: notice['version'] as String?,
+              error: notice['error'] == null
+                  ? null
+                  : _updateError(notice['error']),
+            ),
+    );
+  }
+
+  static UpdateError _updateError(Object? code) => switch (code) {
+    'offline' => UpdateError.offline,
+    'unreachable' => UpdateError.unreachable,
+    'signature' => UpdateError.signature,
+    'power' => UpdateError.power,
+    'disk' => UpdateError.disk,
+    'checksum' => UpdateError.checksum,
+    'needs_setup' => UpdateError.needsSetup,
+    'interrupted' => UpdateError.interrupted,
+    'unhealthy' => UpdateError.unhealthy,
+    // bad_package, older, missing: nothing a parent can do about them.
+    _ => UpdateError.failed,
+  };
+
+  @override
+  Future<bool> checkForUpdate() => _postOk('/api/update/check', const {});
+
+  @override
+  Future<bool> installUpdate() => _postOk('/api/update/install', const {});
+
+  @override
+  Future<void> cancelUpdate() => _post('/api/update/cancel', const {});
+
+  @override
+  Future<void> updateSeen() => _post('/api/update/seen', const {});
+
   /// POSTs [body]; false when the service says no (404, 409).
   Future<bool> _postOk(String path, Map<String, Object?> body) async {
     final req = await _http.postUrl(base.replace(path: path));
@@ -754,6 +826,7 @@ class ServiceBackend implements PlayerBackend {
     _libraryChanges.close();
     _wifiChanges.close();
     _bluetoothChanges.close();
+    _updateChanges.close();
     _spotifyChanges.close();
     _playFailures.close();
     _state.dispose();

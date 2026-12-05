@@ -583,6 +583,114 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await _end(tester, backend);
     });
 
+    testWidgets('$tag: Software update lays out', (tester) async {
+      final backend = FakeBackend()
+        ..parentPinValue = '1234'
+        ..updateCheckTime = const Duration(milliseconds: 200);
+      final key = await _start(tester, backend, look, language);
+      Future<void> shot(String name) =>
+          _shot(tester, key, look, language, name);
+      // What the service would say next.
+      Future<void> show(
+        UpdatePhase phase, {
+        double? progress,
+        UpdateError? error,
+        UpdateNotice? notice,
+        String notes = '',
+      }) async {
+        backend.tellUpdate(
+          UpdateInfo(
+            phase: phase,
+            version: '0.1.0+77',
+            available: AvailableUpdate(
+              version: '0.2.0+124',
+              size: 187000000,
+              notes: notes,
+            ),
+            progress: progress,
+            error: error,
+            notice: notice,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      await _openParent(tester, Routes.update);
+      await tester.pump(const Duration(milliseconds: 400)); // it looked
+      await show(UpdatePhase.checking);
+      expect(find.text(l10n.updateChecking), findsOneWidget);
+      await shot('17-update-checking');
+      await show(UpdatePhase.available, notes: backend.updateFound!.notes);
+      expect(find.text(l10n.updateAvailable('0.2.0 (124)')), findsOneWidget);
+      await shot('17a-update-available');
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(find.text(l10n.updateConfirmNote), findsOneWidget);
+      await shot('17b-update-confirm');
+      await _press(tester, LogicalKeyboardKey.escape);
+      await show(
+        UpdatePhase.available,
+        notes: List.filled(
+          12,
+          'A long line about what is new in it.',
+        ).join('\n'),
+      );
+      await shot('17c-update-long-notes');
+      await show(UpdatePhase.downloading, progress: 0.42);
+      expect(find.text(l10n.updateDownloading('42 %')), findsOneWidget);
+      await shot('17d-update-downloading');
+      await show(UpdatePhase.installing);
+      expect(find.text(l10n.updateDontSwitchOff), findsOneWidget);
+      await shot('17e-update-installing');
+      await show(UpdatePhase.restarting);
+      await shot('17f-update-restarting');
+      await show(UpdatePhase.needsSetup);
+      await shot('17g-update-needs-setup');
+      for (final error in UpdateError.values) {
+        await show(UpdatePhase.failed, error: error);
+        await shot('17h-update-failed-${error.name}');
+      }
+      await show(UpdatePhase.upToDate);
+      expect(find.text(l10n.updateUpToDate), findsOneWidget);
+      await shot('17i-update-up-to-date');
+      const done = UpdateNotice(
+        result: UpdateResult.done,
+        version: '0.2.0+124',
+      );
+      const back = UpdateNotice(
+        result: UpdateResult.rolledBack,
+        version: '0.2.0+124',
+        error: UpdateError.unhealthy,
+      );
+      await show(UpdatePhase.idle, notice: done);
+      await shot('17j-update-done');
+      await show(UpdatePhase.idle, notice: back);
+      await shot('17k-update-rolled-back');
+      for (final error in UpdateError.values) {
+        await show(
+          UpdatePhase.idle,
+          notice: UpdateNotice(
+            result: UpdateResult.failed,
+            version: '0.2.0+124',
+            error: error,
+          ),
+        );
+        await shot('17l-update-not-installed-${error.name}');
+      }
+
+      // After the restart: over whatever screen shows.
+      await show(UpdatePhase.idle);
+      await _press(tester, LogicalKeyboardKey.home);
+      for (final (name, notice) in [('done', done), ('rolled-back', back)]) {
+        await show(UpdatePhase.idle, notice: notice);
+        expect(find.byKey(const ValueKey('update-notice')), findsOneWidget);
+        await shot('17m-update-notice-$name');
+        await tester.pump(const Duration(seconds: 9)); // it goes away
+        expect(find.byKey(const ValueKey('update-notice')), findsNothing);
+      }
+      await _end(tester, backend);
+    });
+
     testWidgets('$tag: a cast album with long names is cut', (tester) async {
       final backend = _LongNames();
       await _start(tester, backend, look, language);

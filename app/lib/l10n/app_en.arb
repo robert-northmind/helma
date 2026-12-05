@@ -923,5 +923,145 @@
   "bluetoothVolumeNote": "A Bluetooth device is playing, so the Bluetooth max applies.",
   "@bluetoothVolumeNote": {
     "description": "Max volume: a Bluetooth device plays now"
+  },
+  "updateInstalled": "Installed version: {version}",
+  "@updateInstalled": {
+    "description": "Software update: the version that runs, e.g. 0.2.0 (123)",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateChecking": "Looking for a new version…",
+  "@updateChecking": {
+    "description": "Software update: a check runs"
+  },
+  "updateUpToDate": "Helma is up to date.",
+  "@updateUpToDate": {
+    "description": "Software update: nothing newer was found"
+  },
+  "updateAvailable": "Version {version} is available.",
+  "@updateAvailable": {
+    "description": "Software update: a newer version was found",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateSize": "Download: {size}",
+  "@updateSize": {
+    "description": "Software update: how big the download is, e.g. 187 MB",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "updateInstall": "Install",
+  "@updateInstall": {
+    "description": "Button hint: install the new version"
+  },
+  "updateCheck": "Look again",
+  "@updateCheck": {
+    "description": "Button hint: look for a new version again"
+  },
+  "updateConfirm": "Install version {version}?",
+  "@updateConfirm": {
+    "description": "Software update: asks before installing",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateConfirmNote": "Helma restarts, and what plays stops. Don't switch it off until it is back.",
+  "@updateConfirmNote": {
+    "description": "Software update: under Install version …?"
+  },
+  "updateDownloading": "Downloading… {percent}",
+  "@updateDownloading": {
+    "description": "Software update: downloading, with how far, e.g. 42 %",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "updateInstalling": "Installing…",
+  "@updateInstalling": {
+    "description": "Software update: the new version is checked and unpacked"
+  },
+  "updateRestarting": "Restarting…",
+  "@updateRestarting": {
+    "description": "Software update: the player restarts into the new version"
+  },
+  "updateDontSwitchOff": "Don't switch Helma off.",
+  "@updateDontSwitchOff": {
+    "description": "Software update: while installing"
+  },
+  "updateDone": "Helma now has version {version}.",
+  "@updateDone": {
+    "description": "Software update: the new version runs",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateRolledBack": "Version {version} didn't start properly. Helma runs the version from before.",
+  "@updateRolledBack": {
+    "description": "Software update: the new version didn't come up and the old one runs again",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateFailed": "The update wasn't installed.",
+  "@updateFailed": {
+    "description": "Software update: the install was refused or interrupted"
+  },
+  "updateNeedsSetup": "Version {version} can't be installed from here. Helma has to be set up from a computer again first.",
+  "@updateNeedsSetup": {
+    "description": "Software update: the new version needs the device set up again from a computer",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateOffline": "No internet. Connect Helma to Wi-Fi and try again.",
+  "@updateOffline": {
+    "description": "Software update: no internet"
+  },
+  "updateUnreachable": "Helma couldn't get the list of versions.",
+  "@updateUnreachable": {
+    "description": "Software update: the list of releases couldn't be read"
+  },
+  "updateSignature": "The new version isn't signed with a key Helma trusts, so it wasn't installed.",
+  "@updateSignature": {
+    "description": "Software update: the release isn't signed by an accepted key"
+  },
+  "updatePower": "The battery is too low. Charge Helma and try again.",
+  "@updatePower": {
+    "description": "Software update: under-voltage"
+  },
+  "updateDisk": "No space left for the update. Remove a few stories or some music first.",
+  "@updateDisk": {
+    "description": "Software update: not enough free space"
+  },
+  "updateChecksum": "The download was damaged. Try again.",
+  "@updateChecksum": {
+    "description": "Software update: the download was damaged"
+  },
+  "updateSetupFirst": "Updates aren't set up on this Helma. It has to be set up from a computer again.",
+  "@updateSetupFirst": {
+    "description": "Software update: this device was never set up for updates"
+  },
+  "updateInterrupted": "Helma was switched off during the update. Nothing was changed.",
+  "@updateInterrupted": {
+    "description": "Software update: the device was switched off while installing"
   }
 }

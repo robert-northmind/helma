@@ -19,6 +19,7 @@ import '../../features/library/presentation/library_screen.dart';
 import '../../features/now_playing/presentation/now_playing_screen.dart';
 import '../../features/save_spotify/presentation/save_spotify_screen.dart';
 import '../../features/parent_mode/domain/parent_lock.dart';
+import '../../features/update/presentation/update_screen.dart';
 import '../../features/parent_mode/presentation/max_volume_screen.dart';
 import '../../features/parent_mode/presentation/parent_mode_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
@@ -54,6 +55,7 @@ abstract final class Routes {
   static const learning = '/home/settings/parent/learning';
   static const maxVolume = '/home/settings/parent/max-volume';
   static const timer = '/home/settings/parent/timer';
+  static const update = '/home/settings/parent/update';
 
   /// The listening timer ran out: over everything until dismissed, or
   /// while Helma is locked.
@@ -298,6 +300,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'max-volume',
                     redirect: needsParent,
                     pageBuilder: slide((_) => const MaxVolumeScreen()),
+                  ),
+                  GoRoute(
+                    path: 'update',
+                    redirect: needsParent,
+                    pageBuilder: slide((_) => const UpdateScreen()),
                   ),
                   GoRoute(
                     path: 'change-pin',

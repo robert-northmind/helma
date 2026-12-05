@@ -112,7 +112,7 @@ class SettingsViewModel extends Notifier<SettingsUiState>
 }
 
 /// Parent mode, once its PIN is entered. Timer first: used most, in the
-/// evening. Software update is a placeholder until it is built.
+/// evening.
 final parentModeViewModelProvider =
     NotifierProvider<ParentModeViewModel, SettingsUiState>(
       ParentModeViewModel.new,
@@ -149,7 +149,11 @@ class ParentModeViewModel extends Notifier<SettingsUiState>
         SettingsTopic.maxVolume,
         route: Routes.maxVolume,
       ),
-      SettingsRow(Icons.system_update_rounded, SettingsTopic.softwareUpdate),
+      SettingsRow(
+        Icons.system_update_rounded,
+        SettingsTopic.softwareUpdate,
+        route: Routes.update,
+      ),
       SettingsRow(
         Icons.password_rounded,
         SettingsTopic.changePin,

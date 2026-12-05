@@ -1245,6 +1245,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A Bluetooth device is playing, so the Bluetooth max applies.'**
   String get bluetoothVolumeNote;
+
+  /// Software update: the version that runs, e.g. 0.2.0 (123)
+  ///
+  /// In en, this message translates to:
+  /// **'Installed version: {version}'**
+  String updateInstalled(String version);
+
+  /// Software update: a check runs
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a new version…'**
+  String get updateChecking;
+
+  /// Software update: nothing newer was found
+  ///
+  /// In en, this message translates to:
+  /// **'Helma is up to date.'**
+  String get updateUpToDate;
+
+  /// Software update: a newer version was found
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is available.'**
+  String updateAvailable(String version);
+
+  /// Software update: how big the download is, e.g. 187 MB
+  ///
+  /// In en, this message translates to:
+  /// **'Download: {size}'**
+  String updateSize(String size);
+
+  /// Button hint: install the new version
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get updateInstall;
+
+  /// Button hint: look for a new version again
+  ///
+  /// In en, this message translates to:
+  /// **'Look again'**
+  String get updateCheck;
+
+  /// Software update: asks before installing
+  ///
+  /// In en, this message translates to:
+  /// **'Install version {version}?'**
+  String updateConfirm(String version);
+
+  /// Software update: under Install version …?
+  ///
+  /// In en, this message translates to:
+  /// **'Helma restarts, and what plays stops. Don\'t switch it off until it is back.'**
+  String get updateConfirmNote;
+
+  /// Software update: downloading, with how far, e.g. 42 %
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent}'**
+  String updateDownloading(String percent);
+
+  /// Software update: the new version is checked and unpacked
+  ///
+  /// In en, this message translates to:
+  /// **'Installing…'**
+  String get updateInstalling;
+
+  /// Software update: the player restarts into the new version
+  ///
+  /// In en, this message translates to:
+  /// **'Restarting…'**
+  String get updateRestarting;
+
+  /// Software update: while installing
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t switch Helma off.'**
+  String get updateDontSwitchOff;
+
+  /// Software update: the new version runs
+  ///
+  /// In en, this message translates to:
+  /// **'Helma now has version {version}.'**
+  String updateDone(String version);
+
+  /// Software update: the new version didn't come up and the old one runs again
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} didn\'t start properly. Helma runs the version from before.'**
+  String updateRolledBack(String version);
+
+  /// Software update: the install was refused or interrupted
+  ///
+  /// In en, this message translates to:
+  /// **'The update wasn\'t installed.'**
+  String get updateFailed;
+
+  /// Software update: the new version needs the device set up again from a computer
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} can\'t be installed from here. Helma has to be set up from a computer again first.'**
+  String updateNeedsSetup(String version);
+
+  /// Software update: no internet
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Connect Helma to Wi-Fi and try again.'**
+  String get updateOffline;
+
+  /// Software update: the list of releases couldn't be read
+  ///
+  /// In en, this message translates to:
+  /// **'Helma couldn\'t get the list of versions.'**
+  String get updateUnreachable;
+
+  /// Software update: the release isn't signed by an accepted key
+  ///
+  /// In en, this message translates to:
+  /// **'The new version isn\'t signed with a key Helma trusts, so it wasn\'t installed.'**
+  String get updateSignature;
+
+  /// Software update: under-voltage
+  ///
+  /// In en, this message translates to:
+  /// **'The battery is too low. Charge Helma and try again.'**
+  String get updatePower;
+
+  /// Software update: not enough free space
+  ///
+  /// In en, this message translates to:
+  /// **'No space left for the update. Remove a few stories or some music first.'**
+  String get updateDisk;
+
+  /// Software update: the download was damaged
+  ///
+  /// In en, this message translates to:
+  /// **'The download was damaged. Try again.'**
+  String get updateChecksum;
+
+  /// Software update: this device was never set up for updates
+  ///
+  /// In en, this message translates to:
+  /// **'Updates aren\'t set up on this Helma. It has to be set up from a computer again.'**
+  String get updateSetupFirst;
+
+  /// Software update: the device was switched off while installing
+  ///
+  /// In en, this message translates to:
+  /// **'Helma was switched off during the update. Nothing was changed.'**
+  String get updateInterrupted;
 }
 
 class _AppLocalizationsDelegate

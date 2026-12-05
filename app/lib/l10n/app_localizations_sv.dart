@@ -687,4 +687,103 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get bluetoothVolumeNote =>
       'En Bluetooth-enhet spelar, så Bluetooth-gränsen gäller.';
+
+  @override
+  String updateInstalled(String version) {
+    return 'Installerad version: $version';
+  }
+
+  @override
+  String get updateChecking => 'Söker efter en ny version…';
+
+  @override
+  String get updateUpToDate => 'Helma har den senaste versionen.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Version $version finns.';
+  }
+
+  @override
+  String updateSize(String size) {
+    return 'Nedladdning: $size';
+  }
+
+  @override
+  String get updateInstall => 'Installera';
+
+  @override
+  String get updateCheck => 'Sök igen';
+
+  @override
+  String updateConfirm(String version) {
+    return 'Installera version $version?';
+  }
+
+  @override
+  String get updateConfirmNote =>
+      'Helma startar om och det som spelas stannar. Stäng inte av henne förrän hon är tillbaka.';
+
+  @override
+  String updateDownloading(String percent) {
+    return 'Laddar ner… $percent';
+  }
+
+  @override
+  String get updateInstalling => 'Installerar…';
+
+  @override
+  String get updateRestarting => 'Startar om…';
+
+  @override
+  String get updateDontSwitchOff => 'Stäng inte av Helma.';
+
+  @override
+  String updateDone(String version) {
+    return 'Helma har nu version $version.';
+  }
+
+  @override
+  String updateRolledBack(String version) {
+    return 'Version $version startade inte som den skulle. Helma kör versionen från förut.';
+  }
+
+  @override
+  String get updateFailed => 'Uppdateringen installerades inte.';
+
+  @override
+  String updateNeedsSetup(String version) {
+    return 'Version $version kan inte installeras härifrån. Helma måste först ställas in på nytt från en dator.';
+  }
+
+  @override
+  String get updateOffline =>
+      'Inget internet. Anslut Helma till Wi-Fi och försök igen.';
+
+  @override
+  String get updateUnreachable =>
+      'Helma kunde inte hämta listan över versioner.';
+
+  @override
+  String get updateSignature =>
+      'Den nya versionen är inte signerad med en nyckel som Helma litar på. Den installerades inte.';
+
+  @override
+  String get updatePower =>
+      'Batteriet är för svagt. Ladda Helma och försök igen.';
+
+  @override
+  String get updateDisk =>
+      'Ingen plats kvar för uppdateringen. Ta bort några sagor eller lite musik först.';
+
+  @override
+  String get updateChecksum => 'Nedladdningen var skadad. Försök igen.';
+
+  @override
+  String get updateSetupFirst =>
+      'Uppdateringar är inte inställda på den här Helma. Hon måste ställas in på nytt från en dator.';
+
+  @override
+  String get updateInterrupted =>
+      'Helma stängdes av under uppdateringen. Inget ändrades.';
 }

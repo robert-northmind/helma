@@ -1199,6 +1199,8 @@ class FakeBackend implements PlayerBackend {
     _disposed = true;
     _wifiChanges.close();
     _bluetoothChanges.close();
+    _updateChanges.close();
+    _updateStep?.cancel();
     _scanFound?.cancel();
     _scanEnd?.cancel();
     _libraryChanges.close();
@@ -1210,6 +1212,181 @@ class FakeBackend implements PlayerBackend {
     screenOn.dispose();
     status.dispose();
     timer.dispose();
+  }
+
+  // Software update.
+
+  final _updateChanges = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get updateChanges => _updateChanges.stream;
+
+  /// What [update] answers. Tests change it (then call [tellUpdate]).
+  UpdateInfo updateInfo = const UpdateInfo(version: '0.1.0+77');
+
+  /// What a check finds; null: up to date.
+  AvailableUpdate? updateFound = const AvailableUpdate(
+    version: '0.2.0+124',
+    size: 187000000,
+    notes: 'New learning games for letters.\nBluetooth reconnects faster.',
+  );
+
+  /// A check fails with this instead.
+  UpdateError? updateCheckError;
+
+  /// A check finds [updateFound], but it needs a setup from a computer.
+  bool updateNeedsSetup = false;
+
+  /// How an install ends. [UpdateResult.failed] ends with [updateFailsWith]
+  /// before anything restarts.
+  UpdateResult updateOutcome = UpdateResult.done;
+  UpdateError updateFailsWith = UpdateError.signature;
+
+  /// How long a check takes, a tenth of a download, and each step of the
+  /// install after it.
+  Duration updateCheckTime = const Duration(milliseconds: 1200);
+  Duration updateDownloadStep = const Duration(milliseconds: 400);
+  Duration updateInstallStep = const Duration(seconds: 2);
+
+  Timer? _updateStep;
+
+  /// [updateInfo] changed.
+  void tellUpdate([UpdateInfo? info]) {
+    if (_disposed) return;
+    if (info != null) updateInfo = info;
+    if (!_updateChanges.isClosed) _updateChanges.add(null);
+  }
+
+  UpdateInfo _update(
+    UpdatePhase phase, {
+    double? progress,
+    UpdateError? error,
+    UpdateNotice? notice,
+    bool keepFound = true,
+    String? version,
+  }) => UpdateInfo(
+    phase: phase,
+    version: version ?? updateInfo.version,
+    available: keepFound ? updateInfo.available : null,
+    progress: progress,
+    error: error,
+    notice: notice ?? updateInfo.notice,
+  );
+
+  @override
+  Future<UpdateInfo> update() async {
+    await Future<void>.delayed(latency);
+    return updateInfo;
+  }
+
+  @override
+  Future<bool> checkForUpdate() async {
+    await Future<void>.delayed(latency);
+    final phase = updateInfo.phase;
+    if (phase.locked || phase == UpdatePhase.downloading) return false;
+    _updateStep?.cancel();
+    tellUpdate(_update(UpdatePhase.checking, keepFound: false));
+    _updateStep = Timer(updateCheckTime, () {
+      final found = updateFound;
+      if (updateCheckError case final error?) {
+        tellUpdate(_update(UpdatePhase.failed, error: error));
+      } else if (found == null) {
+        tellUpdate(_update(UpdatePhase.upToDate));
+      } else {
+        tellUpdate(
+          UpdateInfo(
+            phase: updateNeedsSetup
+                ? UpdatePhase.needsSetup
+                : UpdatePhase.available,
+            version: updateInfo.version,
+            available: found,
+            notice: updateInfo.notice,
+          ),
+        );
+      }
+    });
+    return true;
+  }
+
+  @override
+  Future<bool> installUpdate() async {
+    await Future<void>.delayed(latency);
+    if (updateInfo.phase != UpdatePhase.available) return false;
+    var tenths = 0;
+    tellUpdate(_update(UpdatePhase.downloading, progress: 0));
+    void installStep(List<UpdatePhase> left) {
+      if (left.isEmpty) return _updateEnds();
+      tellUpdate(_update(left.first));
+      // A refused release never gets past the check.
+      final refused =
+          updateOutcome == UpdateResult.failed &&
+          left.first == UpdatePhase.verifying;
+      _updateStep = Timer(
+        updateInstallStep,
+        () => refused ? _updateEnds() : installStep(left.sublist(1)),
+      );
+    }
+
+    _updateStep?.cancel();
+    _updateStep = Timer.periodic(updateDownloadStep, (t) {
+      tenths++;
+      if (tenths < 10) {
+        tellUpdate(_update(UpdatePhase.downloading, progress: tenths / 10));
+        return;
+      }
+      t.cancel();
+      installStep(const [
+        UpdatePhase.verifying,
+        UpdatePhase.installing,
+        UpdatePhase.restarting,
+      ]);
+    });
+    return true;
+  }
+
+  void _updateEnds() {
+    final version = updateInfo.available?.version;
+    final done = updateOutcome == UpdateResult.done;
+    if (done) updateFound = null;
+    tellUpdate(
+      _update(
+        UpdatePhase.idle,
+        keepFound: false,
+        version: done ? version : null,
+        notice: UpdateNotice(
+          result: updateOutcome,
+          version: version,
+          error: switch (updateOutcome) {
+            UpdateResult.done => null,
+            UpdateResult.rolledBack => UpdateError.unhealthy,
+            UpdateResult.failed => updateFailsWith,
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<void> cancelUpdate() async {
+    await Future<void>.delayed(latency);
+    if (updateInfo.phase != UpdatePhase.downloading) return;
+    _updateStep?.cancel();
+    tellUpdate(_update(UpdatePhase.available));
+  }
+
+  @override
+  Future<void> updateSeen() async {
+    await Future<void>.delayed(latency);
+    final u = updateInfo;
+    tellUpdate(
+      UpdateInfo(
+        phase: u.phase,
+        version: u.version,
+        available: u.available,
+        progress: u.progress,
+        error: u.error,
+      ),
+    );
   }
 
   // Bluetooth.

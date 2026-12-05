@@ -818,3 +818,143 @@ class ListenTimer extends Equatable {
 
 /// What Parent mode → Timer starts from: the length and mode picked last.
 typedef TimerChoice = ({int minutes, TimerMode mode});
+
+/// Where Parent mode → Software update is (`GET /api/update`'s state).
+enum UpdatePhase {
+  /// Nothing looked for yet.
+  idle,
+  checking,
+  upToDate,
+
+  /// A newer release was found: [UpdateInfo.available].
+  available,
+
+  /// A newer release was found, but the device has to be set up from a
+  /// computer again before it can be installed.
+  needsSetup,
+  downloading,
+
+  /// From here the updater has the release; nothing stops it, and it ends
+  /// with a restart of the service and the UI.
+  verifying,
+  installing,
+  restarting,
+
+  /// [UpdateInfo.error] says why.
+  failed;
+
+  /// The updater runs: no way out of the screen until it has ended.
+  bool get locked =>
+      this == verifying || this == installing || this == restarting;
+}
+
+/// Why a check or an install failed.
+enum UpdateError {
+  /// No internet.
+  offline,
+
+  /// GitHub answered no: no such repository, or it needs a token.
+  unreachable,
+
+  /// The release isn't signed by a key this device accepts.
+  signature,
+
+  /// The battery is too low to install safely.
+  power,
+
+  /// Not enough free space.
+  disk,
+
+  /// The download wasn't the file the release names.
+  checksum,
+
+  /// The device has to be set up from a computer again first.
+  needsSetup,
+
+  /// The device was switched off while it installed.
+  interrupted,
+
+  /// The new release didn't come up; the one before runs again.
+  unhealthy,
+  failed,
+}
+
+/// How the last install ended.
+enum UpdateResult { done, rolledBack, failed }
+
+/// A newer release, as found by a check.
+class AvailableUpdate extends Equatable {
+  const AvailableUpdate({required this.version, this.size, this.notes = ''});
+
+  /// As deploy.sh's: `0.2.0+123`.
+  final String version;
+
+  /// The download, in bytes; null when not known.
+  final int? size;
+
+  /// The release's text, shortened.
+  final String notes;
+
+  @override
+  List<Object?> get props => [version, size, notes];
+}
+
+/// How the last install ended, until the UI has shown it.
+class UpdateNotice extends Equatable {
+  const UpdateNotice({required this.result, this.version, this.error});
+
+  final UpdateResult result;
+
+  /// The release that was (or wasn't) installed.
+  final String? version;
+  final UpdateError? error;
+
+  @override
+  List<Object?> get props => [result, version, error];
+}
+
+/// Software update as Parent mode → Software update shows it
+/// (`GET /api/update`).
+class UpdateInfo extends Equatable {
+  const UpdateInfo({
+    this.phase = UpdatePhase.idle,
+    this.version,
+    this.available,
+    this.progress,
+    this.error,
+    this.notice,
+  });
+
+  final UpdatePhase phase;
+
+  /// The running release (`0.2.0+123`); null when the service doesn't say.
+  final String? version;
+
+  /// The release found; also while it downloads and installs.
+  final AvailableUpdate? available;
+
+  /// 0..1 while downloading.
+  final double? progress;
+
+  /// With [UpdatePhase.failed].
+  final UpdateError? error;
+  final UpdateNotice? notice;
+
+  @override
+  List<Object?> get props => [
+    phase,
+    version,
+    available,
+    progress,
+    error,
+    notice,
+  ];
+}
+
+/// deploy.sh's `0.1.0+42` as `0.1.0 (42)`, `0.1.0+42-dirty` as
+/// `0.1.0 (42, dirty)`; anything else as it is.
+String versionLabel(String release) {
+  final m = RegExp(r'^([^+\s]+)\+(\d+)(-dirty)?$').firstMatch(release);
+  if (m == null) return release;
+  return '${m[1]} (${m[2]}${m[3] == null ? '' : ', dirty'})';
+}

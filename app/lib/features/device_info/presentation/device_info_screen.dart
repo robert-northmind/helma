@@ -202,7 +202,7 @@ List<DeviceFact> deviceFacts(
     fact(
       Icons.system_update_rounded,
       l10n.version,
-      info.version == null ? none : _version(info.version!),
+      info.version == null ? none : versionLabel(info.version!),
     ),
   ];
 }
@@ -212,11 +212,3 @@ String _uptime(Duration d, AppLocalizations l10n) => d.inDays > 0
     : d.inHours > 0
     ? l10n.uptimeHours(d.inHours, d.inMinutes % 60)
     : l10n.uptimeMinutes(d.inMinutes);
-
-/// deploy.sh's `0.1.0+42` as `0.1.0 (42)`, `0.1.0+42-dirty` as
-/// `0.1.0 (42, dirty)`; anything else as it is.
-String _version(String release) {
-  final m = RegExp(r'^([^+\s]+)\+(\d+)(-dirty)?$').firstMatch(release);
-  if (m == null) return release;
-  return '${m[1]} (${m[2]}${m[3] == null ? '' : ', dirty'})';
-}
