@@ -22,7 +22,8 @@ asks, `install` when a parent says so.
               result up (`notice`) until the UI has shown it (`seen`).
 
 Settings in <data>/update.env, all optional (config/update.env.example):
-GPI_UPDATE_REPO (another repository), GPI_UPDATE_TOKEN (a read-only token
+GPI_UPDATE_REPO (another repository), GPI_UPDATE_API (another API base,
+e.g. a local stand-in for testing), GPI_UPDATE_TOKEN (a read-only token
 while the repository is private) and GPI_UPDATE_PRERELEASE=1 (also take
 prereleases, for testing). The token is only sent to GitHub's API, never
 on to where a download redirects, and never logged.
@@ -376,7 +377,8 @@ class Updates:
             raise Failed("needs_setup", "no release keys on this device")
         repo, headers, prereleases = self._settings()
         async with self._session() as session:
-            url = f"{self.api}/repos/{repo}/releases?per_page=10"
+            api = (read_env(self.config).get("GPI_UPDATE_API") or self.api).rstrip("/")
+            url = f"{api}/repos/{repo}/releases?per_page=10"
             async with self._get(session, url, headers, "application/vnd.github+json") as response:
                 releases = await response.json()
             best, refused = None, None
