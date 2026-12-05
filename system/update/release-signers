@@ -7,3 +7,4 @@
 # its comment:
 #   helma-release namespaces="helma-release" ssh-ed25519 AAAA...
 # scripts/make_release.sh --signer prints the line for your key.
+helma-release namespaces="helma-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILQdG9UFpd2OOKMPr5c2VlXkqDYL7AGWx7H9LF8Jt/X0
