@@ -25,6 +25,7 @@ from .speech import CLIPS_DIR, Speech
 from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from .status import Status, clock_synced
 from .store import Store, volume_cap
+from .update import Updates
 from .upload import Uploads, make_upload_app
 from .wifi import Wifi
 
@@ -104,7 +105,13 @@ async def serve(args):
         lambda: switch.is_off(switch_level),
         boot_id(),
     )
-    app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env", wifi, shelf, speech, timer, bluetooth)
+
+    def installing(on: bool):
+        # The screen stays on while an update installs.
+        screen.set_sleep_after(0 if on else screen_sleep_s(store))
+
+    updates = Updates(data, lambda: send({"type": "update"}), busy=installing)
+    app = make_app(player, store, covers, screen, status, uploads, data / "library", data / "look.env", wifi, shelf, speech, timer, bluetooth, updates)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", args.port).start()
@@ -120,6 +127,7 @@ async def serve(args):
         log.info("upload page on port %d", args.upload_port)
 
     timer.resume()
+    updates.start()
 
     async def start_playback():
         player.mpd = await _connect_mpd(args.mpd_host, args.mpd_port)
@@ -174,6 +182,7 @@ async def serve(args):
     off_sound = asyncio.create_task(power_sounds.off())  # while the rest stops
     screen.close()
     await bluetooth.close()
+    await updates.close()
     await timer.close()
     await player.stop()
     await runner.cleanup()

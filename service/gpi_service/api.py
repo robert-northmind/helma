@@ -103,6 +103,20 @@ HTTP
                             (see spotify_shelf.py)
     GET /api/device         storage, memory, temperature, power, Wi-Fi,
                             address, uptime, version (see device.py)
+    GET /api/health         {version, ui}: the running release and whether
+                            a UI is connected; the updater asks after it
+                            switched releases (system/update/gpi-update)
+    GET /api/update         {state, version, available, progress, error,
+                            notice} for Parent mode -> Software update
+                            (see update.py)
+    POST /api/update/check  202: looks for a newer release; 409 while an
+                            install runs. {"type": "update"} follows
+    POST /api/update/install 202: downloads the release found and installs
+                            it (the service and the UI restart); 409
+                            {"error": "not_available"} without one
+    POST /api/update/cancel 204: stops a download; nothing once the
+                            install has started
+    POST /api/update/seen   204: the notice was shown
     GET /api/learn/progress {progress}: the learning games' progress, a
                             JSON string only the UI reads, null before the
                             first save; POST /api/learn/progress
@@ -147,6 +161,7 @@ WebSocket /api/ws (JSON messages)
                     start: no Wi-Fi (not tried), no Spotify session, or
                     Spotify didn't load it
                    {"type": "bluetooth"}   GET /api/bluetooth again
+                   {"type": "update"}   GET /api/update again
                    {"type": "wifi"}   Wi-Fi changed (a connect started or
                     ended, on/off, a scan finished): GET /api/wifi again
                    {"type": "status", "wifi": "connected"|"searching"|
@@ -184,6 +199,7 @@ from .library import item_cover_url, series_list
 from .listen_timer import MAX_MINUTES, MODES, ListenTimer
 from .store import CASE_OUTPUTS, DEFAULTS, LANGUAGES, VOLUME_OUTPUTS, Store, current_language, volume_cap, volume_output
 from .telemetry import TELEMETRY, trace_requests
+from .update import Updates
 from .upload import Uploads, info
 from .wifi import HOTSPOT_IP, Wifi
 
@@ -203,6 +219,7 @@ BLUETOOTH = web.AppKey("bluetooth", Bluetooth)
 LIBRARY = web.AppKey("library", Path)
 SPEECH = web.AppKey("speech", Speech)
 TIMER = web.AppKey("timer", ListenTimer)
+UPDATES = web.AppKey("updates", Updates)
 
 _SAFE_ID = re.compile(r"^[^/\\\x00]+$")
 
@@ -221,6 +238,7 @@ def make_app(
     speech: Speech | None = None,
     timer: ListenTimer | None = None,
     bluetooth: Bluetooth | None = None,
+    updates: Updates | None = None,
 ) -> web.Application:
     """library_dir: for series' own covers (none without it). look_file:
     kept in step with the theme setting (see write_look_file)."""
@@ -252,6 +270,13 @@ def make_app(
         app.router.add_post("/api/bluetooth/connect", _bluetooth_connect)
         app.router.add_post("/api/bluetooth/disconnect", _bluetooth_disconnect)
         app.router.add_delete("/api/bluetooth/devices/{id}", _bluetooth_forget)
+    if updates is not None:
+        app[UPDATES] = updates
+        app.router.add_get("/api/update", _update)
+        app.router.add_post("/api/update/check", _update_check)
+        app.router.add_post("/api/update/install", _update_install)
+        app.router.add_post("/api/update/cancel", _update_cancel)
+        app.router.add_post("/api/update/seen", _update_seen)
     if screen is not None:
         app[SCREEN] = screen
     if status is not None:
@@ -274,6 +299,7 @@ def make_app(
     app.router.add_post("/api/parent-pin", _set_parent_pin)
     app.router.add_post("/api/parent-pin/check", _check_parent_pin)
     app.router.add_get("/api/device", _device)
+    app.router.add_get("/api/health", _health)
     app.router.add_get("/api/learn/progress", _learn_progress)
     app.router.add_post("/api/learn/progress", _set_learn_progress)
     if speech is not None:
@@ -717,6 +743,38 @@ async def _wifi_hotspot(request: web.Request) -> web.Response:
 
 async def _device(request: web.Request) -> web.Response:
     return web.json_response(await device.info(request.app[LIBRARY]))
+
+
+async def _health(request: web.Request) -> web.Response:
+    return web.json_response({"version": os.environ.get("GPI_RELEASE") or None, "ui": bool(request.app[SOCKETS])})
+
+
+async def _update(request: web.Request) -> web.Response:
+    return web.json_response(request.app[UPDATES].state())
+
+
+async def _update_check(request: web.Request) -> web.Response:
+    updates = request.app[UPDATES]
+    if not updates.check():
+        return web.json_response({"error": "busy"}, status=409)
+    return web.json_response(updates.state(), status=202)
+
+
+async def _update_install(request: web.Request) -> web.Response:
+    updates = request.app[UPDATES]
+    if not updates.install():
+        return web.json_response({"error": "not_available"}, status=409)
+    return web.json_response(updates.state(), status=202)
+
+
+async def _update_cancel(request: web.Request) -> web.Response:
+    await request.app[UPDATES].cancel()
+    return web.Response(status=204)
+
+
+async def _update_seen(request: web.Request) -> web.Response:
+    request.app[UPDATES].seen()
+    return web.Response(status=204)
 
 
 def _site_info(request: web.Request) -> dict:
