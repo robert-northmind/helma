@@ -79,6 +79,7 @@ def pack(out: Path, version: str, commit: str, parts: dict, level: int, mtime: i
             for target, (source, skip_dirs) in sorted(parts.items()):
                 if not source.is_dir():
                     sys.exit(f"{source}: no such folder")
+                source = source.resolve()
                 above = Path(target).parts[:-1]
                 for depth in range(1, len(above) + 1):
                     parent = "/".join(above[:depth])
