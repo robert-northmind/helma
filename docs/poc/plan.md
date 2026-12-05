@@ -81,16 +81,16 @@ Options, best to worst:
 
 Stage A (now): update over SSH from the Mac, keeping a known-good SD image as backup.
 
-Stage B (OTA, later), from Settings → Update:
+Stage B (OTA), from Settings → Parent mode → Software update; how it works and how releases are made is in [../releases.md](../releases.md):
 
-1. A GitHub Actions workflow builds an arm64 release: Flutter bundle + Python service, as `gpi-player-<version>.tar.gz` with a SHA-256 checksum and a signature (e.g. minisign).
-2. The device calls the GitHub Releases API for the latest version and shows "Update available".
-3. It downloads, checks the checksum and the signature against a public key baked into the image.
-4. It unpacks to `/opt/gpi/releases/<version>` on the data partition (fsync before the switch), then switches the `/opt/gpi/current` symlink atomically and restarts the services.
-5. If the new version doesn't report healthy within a set time, it switches the symlink back.
-6. Keep the last two versions. OS packages update via `apt` inside `gpi-maint` (root writable underneath, applied on reboot), separately from app releases.
+1. `scripts/make_release.sh` builds a release on the Mac: Flutter bundle + Python service + `system/`, as `helma-<version>.tar.gz` with a manifest (version, build, SHA-256) signed with an SSH key (`ssh-keygen -Y sign`), and publishes it as a GitHub release.
+2. The device asks the GitHub Releases API when the screen opens and shows a newer, signed version.
+3. It downloads the tarball; a root updater checks the signature against the public keys on the read-only system, the checksum, and that the build is newer.
+4. It unpacks to `/opt/gpi/releases/<version>` on the data partition (synced before the switch), then switches the `/opt/gpi/current` symlink atomically and restarts the services.
+5. If the new version doesn't report healthy within two minutes, it switches the symlink back.
+6. Keeps the last two versions. OS packages and everything else `setup_device.sh` installs update via `gpi-maint` (root writable underneath, applied on reboot), separately from app releases.
 
-The signing key's private half stays out of the repo (GitHub Actions secret).
+The signing key's private half stays out of the repo and off GitHub: releases are signed on the Mac.
 
 ## Controls (initial)
 
