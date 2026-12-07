@@ -79,7 +79,7 @@ Options, best to worst:
 
 ## Updates
 
-Stage A (now): update over SSH from the Mac, keeping a known-good SD image as backup.
+Stage A (for development): update over SSH from the Mac, keeping a known-good SD image as backup.
 
 Stage B (OTA), from Settings → Parent mode → Software update; how it works and how releases are made is in [../releases.md](../releases.md):
 
@@ -130,4 +130,4 @@ Desktop UI work (stage 2's screens with a fake backend) can start before stage 1
 - `.gitignore` is an allowlist: only intended file types are committed.
 - Device config is committed as `config/*.example` with placeholders (`<wifi>`, `<user>`, `<hostname>`).
 - Never commit: Wi-Fi details, passwords, SSH keys, tokens, IPs, hostnames, serials, SD images, raw logs.
-- Before the first public push: run a secret scanner (e.g. `gitleaks detect`) over the full history and review author emails.
+- Before the first public push: run a secret scanner (e.g. `gitleaks detect`) over the full history and review author emails (done 2026-12-05; the remaining steps are in [status.md](status.md)).

@@ -40,6 +40,19 @@ Open for stage 4 (Wi-Fi settings): the status bar's Wi-Fi states other than conn
 
 Stage 7 (Spotify): installed on the device (2026-11-26) with Spotify's official client Soloist: casting from a phone, saving from Helma and starting saved albums and playlists work; audiobooks are open; Spotify follows the sound to Bluetooth ([findings](spotify.md)).
 
+Stage 5 (updates): done 2026-12-07. Parent mode → Software update installs signed GitHub releases ([how](../releases.md)). Checked on the device: install from the screen, a broken release switches back by itself, a power cut during the check switches back at the next boot, and releases with the wrong key, changed files or an older build are refused. An install takes about 2.5 min after the download on the Pi Zero 2 W. While the repository is private the device reads releases with a read-only token (`/var/lib/gpi/update.env`; its expiry date is on GitHub).
+
+Next: make the repository public.
+
+- [x] Secret and personal-data scan of the full history (gitleaks, trufflehog, manual): nothing to remove, no history rewrite
+- [x] `LICENSE` (MIT) and the assets' own licences in the README
+- [ ] Skim `docs/poc/*-results.md` once more for personal details
+- [ ] Push only `main` (never `--all`/`--mirror`: the local clone has tool checkpoint refs), then switch the repository to public
+- [ ] Delete the token's line from `/var/lib/gpi/update.env` on the device and revoke the token on GitHub; check that Software update still finds releases
+- [ ] First real release with `scripts/make_release.sh --notes-file <notes>`: a few plain lines for parents, shown before installing
+- [ ] Next time `setup_device.sh` runs on the device: it brings the updater's boot-check fix (commit "Don't mark the boot check failed…")
+- [ ] Later: the learning games' speech is about 200 MB in Git LFS; each clone downloads it
+
 Managing the library from a phone or Mac (web page, QR code on Helma; Stories/Music, series): on Helma. Still to try: uploading from an iPhone.
 
 Learning games (Learn on the home screen): eight spoken games for numbers, the clock and letters, in German, Swedish and English (Y on the Learn screen goes to the next language), on Helma since 2026-11-26 ([what they are](../../app/README.md#learn)).
