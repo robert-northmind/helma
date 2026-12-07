@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Helma: the film</title>
+<!-- The film, drawn in the browser: seek(t) puts the page in the state of
+     second t (timeline.js), render.mjs photographs each frame. Open with
+     ?play to watch it at speed, without sound. -->
+<style>
+@font-face { font-family: "Kanit"; src: url(../site/fonts/Kanit-ExtraBoldItalic.ttf); font-weight: 800; font-style: italic; }
+@font-face { font-family: "Barlow Semi Condensed"; src: url(../site/fonts/BarlowSemiCondensed-Bold.ttf); font-weight: 700; }
+@font-face { font-family: "Jersey 15"; src: url(../site/fonts/Jersey15-Regular.ttf); }
+@font-face { font-family: "Grandstander"; src: url(../site/fonts/Grandstander-Variable.ttf); font-weight: 100 900; }
+html, body { margin: 0; background: #000; }
+#film { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #14100f; --ink: #f3ebdd; --sub: #f7b32b; --sh1: #d62839; --sh2: #1a8f8a; }
+#film[data-look="night"] { background: #0e0b0a; }
+#film[data-look="cassette"] { background: radial-gradient(120% 90% at 70% 10%, #40342e 0%, #251e1b 55%, #171210 100%); }
+#film[data-look="pocket"] { background: radial-gradient(110% 90% at 70% 10%, #3a2a68 0%, #1e1433 60%, #0f0a1c 100%); --ink: #ffe07a; --sub: #f2709c; --sh1: #5b3f99; --sh2: #5b3f99; }
+#film[data-look="book"] { background: linear-gradient(#cfe4e9, #e6f1f1); --ink: #14302d; --sub: #c9314a; --sh1: transparent; --sh2: transparent; }
+#film[data-look="learn"] { background: #fdf0d2; --ink: #1c2a52; --sub: #e4572e; --sh1: transparent; --sh2: transparent; }
+.layer { position: absolute; inset: 0; }
+#hills { opacity: 0; background:
+  radial-gradient(60% 34% at 18% 108%, #1f5450 0 99.6%, transparent 100%),
+  radial-gradient(70% 30% at 82% 112%, #1f5450 0 99.6%, transparent 100%),
+  radial-gradient(75% 36% at 60% 104%, #7fae79 0 99.6%, transparent 100%),
+  radial-gradient(60% 30% at 8% 100%, #7fae79 0 99.6%, transparent 100%); }
+#film[data-look="book"] #hills { opacity: 1; }
+#scan { opacity: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 3px, transparent 3px 6px); }
+#film[data-look="pocket"] #scan { opacity: 1; }
+#dots { opacity: 0; background:
+  radial-gradient(circle at 12% 20%, #f7c9b0 0 26px, transparent 27px), radial-gradient(circle at 86% 14%, #f9d58a 0 34px, transparent 35px),
+  radial-gradient(circle at 70% 86%, #f7c9b0 0 30px, transparent 31px), radial-gradient(circle at 30% 90%, #cfe3c2 0 22px, transparent 23px),
+  radial-gradient(circle at 94% 62%, #cfe3c2 0 18px, transparent 19px), radial-gradient(circle at 48% 8%, #cfe3c2 0 16px, transparent 17px); }
+#film[data-look="learn"] #dots { opacity: 1; }
+#glow { width: 1100px; height: 900px; left: 0; top: 0; inset: auto; border-radius: 50%; filter: blur(120px); background-size: cover; background-position: center; opacity: .5; }
+#film[data-look="book"] #glow, #film[data-look="learn"] #glow { opacity: .0; }
+#bands { transform-origin: 50% 50%; }
+#bands i { position: absolute; left: -30%; width: 160%; height: 26px; }
+#device { position: absolute; left: 0; top: 0; width: 578px; height: 940px; margin: -470px 0 0 -289px; transform-origin: 50% 50%; will-change: transform; }
+#device .hd { width: 100%; height: 100%; overflow: visible; }
+.hd-brand { font: italic 800 62px "Kanit"; fill: #8d877d; letter-spacing: -1px; }
+.hd-letter { font: 700 36px "Barlow Semi Condensed"; fill: #fff; fill-opacity: .55; }
+.hd-tiny { font: 700 17px "Barlow Semi Condensed"; fill: #8d877d; letter-spacing: 1.5px; }
+.cap { position: absolute; white-space: nowrap; font: italic 800 100px/0.95 "Kanit"; color: var(--ink); letter-spacing: -0.02em; }
+.cap .line { display: block; overflow: hidden; padding: 0.12em 0.2em 0.16em 0.06em; margin: -0.12em -0.2em -0.16em -0.06em; }
+.cap .word { display: inline-block; will-change: transform; }
+.cap.plain { text-shadow: 0.035em 0.035em 0 var(--sh1), 0.07em 0.07em 0 var(--sh2); }
+.cap.title { text-shadow: 0.03em 0.03em 0 #f7b32b, 0.06em 0.06em 0 #f26b1d, 0.09em 0.09em 0 #d62839, 0.12em 0.12em 0 #1a8f8a; }
+.cap.sub { font: 700 60px/1.1 "Barlow Semi Condensed"; font-style: normal; letter-spacing: 0; color: var(--sub); text-shadow: none; }
+.cap.f-pocket { font-family: "Jersey 15"; font-style: normal; font-weight: 400; letter-spacing: 0.01em; color: #ffe07a; text-shadow: 0.05em 0.05em 0 #5b3f99; }
+.cap.f-book { font-family: "Grandstander"; font-style: normal; font-weight: 800; letter-spacing: -0.015em; text-shadow: none; }
+.cap.sub.f-book { font-weight: 700; }
+#vig { background: radial-gradient(120% 120% at 50% 50%, transparent 55%, rgba(0,0,0,.42) 100%); }
+#flash { background: #fff3d6; opacity: 0; mix-blend-mode: screen; }
+#black { background: #000; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="film" data-look="night">
+  <div class="layer" id="hills"></div>
+  <div class="layer" id="dots"></div>
+  <div class="layer" id="glow"></div>
+  <div class="layer" id="bands"><i></i><i></i><i></i><i></i></div>
+  <div class="layer" id="back"></div>
+  <div id="device"></div>
+  <div class="layer" id="front"></div>
+  <div class="layer" id="scan"></div>
+  <div class="layer" id="vig"></div>
+  <div class="layer" id="flash"></div>
+  <div class="layer" id="black"></div>
+</div>
+<script src="../site/device.js"></script>
+<script src="timeline.js"></script>
+<script>
+const T = window.TIMELINE;
+const film = document.getElementById('film');
+const dev = document.getElementById('device');
+const glow = document.getElementById('glow');
+const bands = document.getElementById('bands');
+const flash = document.getElementById('flash');
+const black = document.getElementById('black');
+const BAND = ['#f7b32b', '#f26b1d', '#d62839', '#1a8f8a'];
+[...bands.children].forEach((b, i) => { b.style.background = BAND[i]; });
+
+const url = (name) => name.startsWith('v:') ? 'screens/' + name.slice(2) + '.png' : '../site/screens/' + name + '.png';
+dev.innerHTML = window.helmaDevice({ screen: '' });
+const screen = dev.querySelector('.hd-screen');
+const led = dev.querySelector('circle[fill="#ff3b30"]');
+const halo = led.nextElementSibling;
+// A black sheet over the screen for "off" and the flicker at switch-on.
+const NS = 'http://www.w3.org/2000/svg';
+const dark = document.createElementNS(NS, 'rect');
+Object.entries({ x: 101.5, y: 150, width: 610, height: 457.5, fill: '#050506' }).forEach(([k, v]) => dark.setAttribute(k, v));
+screen.after(dark);
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const outExpo = (x) => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+const inOut = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const at = (list, t) => { let v = list[0][1]; for (const [s, x] of list) { if (s <= t) v = x; else break; } return v; };
+
+// Captions are built once; seek() only moves them.
+const caps = T.captions.map((c) => {
+  const el = document.createElement('div');
+  el.className = 'cap ' + (c.kind === 'title' ? 'title' : c.kind === 'sub' ? 'sub' : 'plain') + (c.font && c.font !== 'cassette' ? ' f-' + c.font : '');
+  el.style.fontSize = c.size + 'px';
+  const words = [];
+  c.text.split('|').forEach((line) => {
+    const l = document.createElement('span'); l.className = 'line';
+    line.split(' ').forEach((w, i) => {
+      if (i) l.append(' ');
+      const s = document.createElement('span'); s.className = 'word'; s.textContent = w; l.append(s); words.push(s);
+    });
+    el.append(l);
+  });
+  el.style.top = c.y + 'px';
+  if (c.align === 'center') { el.style.left = c.x + 'px'; el.dataset.shift = '-50%'; el.style.textAlign = 'center'; }
+  else if (c.align === 'right') { el.style.left = c.x + 'px'; el.dataset.shift = '-100%'; el.style.textAlign = 'right'; }
+  else { el.style.left = c.x + 'px'; el.dataset.shift = '0%'; }
+  (c.kind === 'title' && c.t[0] < 10 ? document.getElementById('back') : document.getElementById('front')).append(el);
+  return { c, el, words };
+});
+
+function deviceAt(t) {
+  const k = T.device;
+  let i = 0; while (i < k.length - 1 && k[i + 1][0] <= t) i++;
+  const a = k[i], b = k[Math.min(i + 1, k.length - 1)];
+  const span = b[0] - a[0];
+  // Long spans drift (linear); short ones are moves (eased).
+  const p = span ? clamp((t - a[0]) / span) : 0;
+  const e = span > 1.2 ? p : inOut(p);
+  const o = {}; for (const key in a[1]) o[key] = a[1][key] + (b[1][key] - a[1][key]) * e;
+  return o;
+}
+
+window.seek = function (t) {
+  const look = at(T.looks, t);
+  film.dataset.look = look;
+
+  // Screen, with a flicker when it is switched on at 3.5 s.
+  const name = at(T.screens, t);
+  if (name !== 'off') screen.setAttribute('href', url(name));
+  let off = name === 'off' ? 1 : 0;
+  if (t >= 3.5 && t < 3.95) { const f = Math.floor((t - 3.5) * 30); off = [0.2, 0.9, 0.4, 1, 0.1, 0.6, 0, 0.3, 0, 0.15, 0, 0, 0, 0][f] ?? 0; }
+  dark.setAttribute('opacity', off);
+  const on = t >= 3.2 ? 1 : 0;
+  led.setAttribute('opacity', on ? 1 : 0.12); halo.setAttribute('opacity', on ? 0.3 : 0);
+  glow.style.backgroundImage = name === 'off' ? 'none' : 'url(' + url(name) + ')';
+
+  // Buttons go down for a moment.
+  dev.querySelectorAll('.is-down').forEach((e) => e.classList.remove('is-down'));
+  dev.querySelectorAll('.hd-cap, .hd-cross').forEach((e) => { e.style.transform = ''; });
+  for (const [pt, key] of T.presses) {
+    if (t >= pt - 0.07 && t < pt + 0.1) {
+      const arm = ['up', 'down', 'left', 'right'].includes(key);
+      const el = arm ? dev.querySelector('.hd-cross') : dev.querySelector('[data-key="' + key + '"] .hd-cap');
+      if (el) el.style.transform = 'translateY(6px)';
+    }
+  }
+
+  // The handheld: where the timeline puts it, plus a small kick on the beat.
+  const d = deviceAt(t);
+  const beat = t >= 4 && t < 36 && !(t >= 24 && t < 32) ? Math.exp(-((t % 0.5)) * 9) * 0.012 : 0;
+  dev.style.opacity = d.o;
+  dev.style.transform = `translate(${d.x}px, ${d.y}px) perspective(2400px) rotateY(${d.ry}deg) rotateZ(${d.rz}deg) scale(${d.s * (1 + beat)})`;
+  dev.style.filter = `drop-shadow(${-d.ry * 2.5}px 50px 60px rgba(0,0,0,${look === 'book' || look === 'learn' ? 0.28 : 0.6}))`;
+  glow.style.transform = `translate(${d.x - 550}px, ${d.y - 600 * d.s * 0.6}px) scale(${d.s})`;
+
+  // Four stripes sweep across on the changes of scene.
+  const sweeps = [4.0, 8.0, 16.0, 24.0, 32.0, 36.0];
+  let band = -1;
+  for (const s of sweeps) if (t >= s - 0.25 && t < s + 0.55) band = (t - (s - 0.25)) / 0.8;
+  if (band < 0) bands.style.opacity = 0;
+  else {
+    bands.style.opacity = 1;
+    bands.style.transform = 'rotate(-12deg)';
+    [...bands.children].forEach((b, i) => {
+      const p = inOut(clamp(band * 1.25 - i * 0.07));
+      b.style.top = (-200 + p * 1700 + i * 26) + 'px';
+      b.style.height = (26 + Math.sin(p * Math.PI) * 150) + 'px';
+    });
+  }
+
+  for (const { c, el, words } of caps) {
+    const [a, b] = c.t;
+    if (t < a || t >= b) { el.style.visibility = 'hidden'; continue; }
+    el.style.visibility = 'visible';
+    const out = clamp((t - (b - 0.16)) / 0.16);
+    const fade = b >= T.length ? 1 : 1 - out;
+    el.style.opacity = fade * (c.kind === 'title' && c.t[0] < 10 ? 0.96 : 1);
+    el.style.transform = `translate(${el.dataset.shift}, -50%) translateY(${b >= T.length ? 0 : -out * 26}px)`;
+    words.forEach((w, i) => {
+      const p = outExpo(clamp((t - a - i * 0.045) / 0.42));
+      w.style.transform = `translateY(${(1 - p) * 112}%) rotate(${(1 - p) * 5}deg)`;
+    });
+  }
+
+  // A flash on the hits; black at both ends.
+  let fl = 0;
+  for (const s of [4.0, 32.0, 36.0]) if (t >= s && t < s + 0.4) fl = Math.max(fl, Math.pow(1 - (t - s) / 0.4, 2) * 0.55);
+  flash.style.opacity = fl;
+  black.style.opacity = t < 0.4 ? 1 - t / 0.4 : t > T.length - 1 ? clamp((t - (T.length - 1)) / 0.9) : 0;
+};
+
+window.ready = (async () => {
+  const names = new Set(T.screens.map((s) => s[1]).filter((n) => n !== 'off'));
+  await Promise.all([...names].map((n) => new Promise((res, rej) => { const i = new Image(); i.onload = res; i.onerror = () => rej(new Error(n)); i.src = url(n); })));
+  await Promise.all(['italic 800 80px Kanit', '700 80px "Barlow Semi Condensed"', '80px "Jersey 15"', '800 80px Grandstander'].map((f) => document.fonts.load(f)));
+  await document.fonts.ready;
+  window.seek(0);
+  return true;
+})();
+
+if (location.search.includes('play')) {
+  window.ready.then(() => { const t0 = performance.now(); (function loop() { window.seek(((performance.now() - t0) / 1000) % T.length); requestAnimationFrame(loop); })(); });
+}
+</script>
+</body>
+</html>

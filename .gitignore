@@ -62,6 +62,33 @@
 !app/assets/learn/flags/*.png
 # Generated locally by `flutter create`; see app/README.md.
 app/macos/
+# The website (site/) and the film (video/): pages, the fonts' copies, the
+# app's screens, the encoded film.
+!site/
+!site/*.html
+!site/*.css
+!site/*.js
+!site/*.svg
+!site/*.jpg
+!site/*.mp4
+!site/fonts/
+!site/fonts/*.ttf
+!site/fonts/OFL-*.txt
+!site/screens/
+!site/screens/*.png
+!video/
+!video/README.md
+!video/*.html
+!video/*.js
+!video/*.mjs
+!video/*.py
+!video/screens/
+!video/screens/*.png
+video/build/
+video/node_modules
+!.github/
+!.github/workflows/
+!.github/workflows/*.yml
 !service/
 !service/README.md
 !service/pyproject.toml

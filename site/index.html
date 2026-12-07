@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" data-look="cassette">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helma: a music player your kid runs alone</title>
+<meta name="description" content="Helma is free software that turns a Retroflag GPi Case 2W and a Raspberry Pi Zero 2 W into a player for stories and music, with learning games and a parent mode.">
+<meta property="og:title" content="Helma: a music player your kid runs alone">
+<meta property="og:description" content="Stories, music and learning games on a handheld you build yourself. No ads, no account.">
+<meta property="og:image" content="poster.jpg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/Kanit-ExtraBoldItalic.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script>
+  try { var l = localStorage.getItem('helma-look'); if (l) document.documentElement.dataset.look = l; } catch (e) {}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="backdrop" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="wordmark" href="#main">Helma</a>
+  <nav aria-label="Sections">
+    <a href="#kids">For kids</a>
+    <a href="#parents">For parents</a>
+    <a href="#film">Film</a>
+    <a href="#build">Build one</a>
+    <a href="https://github.com/robert-northmind/helma">GitHub</a>
+  </nav>
+</header>
+<div class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<main id="main">
+  <div class="stage">
+    <div class="story">
+
+      <section class="hero" data-screen="home">
+        <h1>The music player your kid runs alone.</h1>
+        <p class="lede">Helma is free software that turns a Retroflag GPi Case and a Raspberry Pi Zero 2 W into a player for stories and music. Big covers, real buttons, no ads, no account.</p>
+        <p class="actions">
+          <a class="btn primary" href="#build">Build one</a>
+          <a class="btn" href="#film">Watch the film</a>
+        </p>
+        <div class="themerow" role="group" aria-label="Theme">
+          <span class="themerow-label">Theme</span>
+          <button type="button" class="themerow-step" data-step="-1" aria-label="Previous theme">‹</button>
+          <span class="themerow-value" aria-live="polite">Cassette</span>
+          <button type="button" class="themerow-step" data-step="1" aria-label="Next theme">›</button>
+        </div>
+        <p class="hint">Helma has three looks. This page wears the one you pick, the same way Settings does on the device.</p>
+      </section>
+
+      <section id="kids" class="chapter">
+        <h2>Made for small hands</h2>
+        <p class="chapter-lede">No reading needed and nothing to break. Six buttons do everything.</p>
+
+        <article class="beat" data-screen="stories">
+          <img class="beat-shot" data-shot="stories" alt="The Stories shelf with one large cover in the middle" width="640" height="480" loading="lazy">
+          <h3>Covers, not lists</h3>
+          <p>Stories and Music each have a shelf of covers. Left and right flip through them, A opens one, B goes back. Episodes of a series pile up behind one cover.</p>
+        </article>
+
+        <article class="beat" data-screen="page">
+          <img class="beat-shot" data-shot="page" alt="A story's page offering to continue or start from the beginning" width="640" height="480" loading="lazy">
+          <h3>It remembers the place</h3>
+          <p>Every story continues where it stopped, also after Helma was switched off in the middle of a sentence. Nothing starts playing until a cover is chosen.</p>
+        </article>
+
+        <article class="beat" data-screen="now-playing">
+          <img class="beat-shot" data-shot="now-playing" alt="Now playing, with the title, the chapter and a pause button" width="640" height="480" loading="lazy">
+          <h3>One screen while it plays</h3>
+          <p>A pauses. Left and right change the chapter or the song. The wheel on the side is the volume. When the album ends, it ends: nothing else starts by itself.</p>
+        </article>
+
+        <article class="beat" data-screen="learn-menu">
+          <img class="beat-shot" src="screens/learn-menu.png" alt="The Learn screen with eight games" width="640" height="480" loading="lazy">
+          <h3>Eight games that talk</h3>
+          <p>Counting, the number path, the clock and first letters, spoken in English, German or Swedish. A wrong answer is explained, not marked. Nothing is timed or scored, and a visit ends itself after three rounds.</p>
+        </article>
+
+        <article class="beat" data-screen="learn-clock">
+          <img class="beat-shot" src="screens/learn-clock.png" alt="Three clock faces to choose from" width="640" height="480" loading="lazy">
+          <h3>Which clock shows three?</h3>
+          <p>Each game moves along a ladder of small steps and brings back what a child knew a day later, then three days later. Parents see what is known and what is in practice.</p>
+        </article>
+      </section>
+
+      <section id="parents" class="chapter">
+        <h2>Parents hold the keys</h2>
+        <p class="chapter-lede">Parent mode sits behind a four-digit PIN and locks again when the screen sleeps.</p>
+
+        <article class="beat" data-screen="timer">
+          <img class="beat-shot" data-shot="timer" alt="The timer set to 20 minutes" width="640" height="480" loading="lazy">
+          <h3>Twenty more minutes</h3>
+          <p>Set a timer from 5 to 120 minutes. Two minutes before the end Helma chimes and says so. Then the sound fades out and it plays a jingle, or locks until you type the PIN.</p>
+        </article>
+
+        <article class="beat" data-screen="max-volume">
+          <img class="beat-shot" data-shot="max-volume" alt="Max volume with separate limits for speaker, headphones and Bluetooth" width="640" height="480" loading="lazy">
+          <h3>As loud as you allow</h3>
+          <p>One limit each for the speaker, wired headphones and Bluetooth. It applies at once, to files and to Spotify.</p>
+        </article>
+
+        <article class="beat" data-screen="manage-library">
+          <img class="beat-shot" data-shot="manage-library" alt="A QR code that opens the upload page on a phone" width="640" height="480" loading="lazy">
+          <h3>Add music from your phone</h3>
+          <p>Helma shows a QR code. Scan it, and a page on your home network takes the files, the cover and the series. No app and no cloud. The page closes by itself afterwards.</p>
+        </article>
+
+        <article class="beat" data-screen="bluetooth-playing">
+          <img class="beat-shot" data-shot="bluetooth-playing" alt="Bluetooth with kids' headphones playing" width="640" height="480" loading="lazy">
+          <h3>Headphones for the car</h3>
+          <p>Pair Bluetooth headphones or a speaker from the device. When they connect or drop out, playback pauses first, so sound never jumps to the wrong place.</p>
+        </article>
+
+        <article class="beat" data-screen="wifi">
+          <img class="beat-shot" data-shot="wifi" alt="The Wi-Fi list with saved and nearby networks" width="640" height="480" loading="lazy">
+          <h3>Wi-Fi without a keyboard</h3>
+          <p>Pick a network on Helma and type its password on your phone. Away from home, Helma opens its own hotspot for that. Everything on the shelves plays without Wi-Fi.</p>
+        </article>
+
+        <article class="beat" data-screen="update-available">
+          <img class="beat-shot" data-shot="update-available" alt="Software update offering a new version" width="640" height="480" loading="lazy">
+          <h3>Updates that can't brick it</h3>
+          <p>New versions are signed releases, installed from the device when you ask. If one doesn't start properly, Helma goes back to the version before by itself.</p>
+        </article>
+
+        <article class="beat beat-plain" data-screen="music">
+          <img class="beat-shot" data-shot="music" alt="The Music shelf" width="640" height="480" loading="lazy">
+          <h3>Spotify, if you want it</h3>
+          <p>Cast an album from the Spotify app to Helma once and save it as a cover; after that your kid starts it without a phone. This needs Spotify Premium and your own Soloist API key from Spotify, which stays on your device.</p>
+        </article>
+      </section>
+    </div>
+
+    <aside class="rig" aria-label="Helma on the handheld">
+      <div class="rig-inner">
+        <div id="device"></div>
+        <p class="rig-hint">Press the buttons or use the arrow keys. These are real screens.</p>
+      </div>
+    </aside>
+  </div>
+
+  <section id="film" class="film">
+    <h2>Helma in forty seconds</h2>
+    <div class="film-frame">
+      <video controls preload="none" poster="poster.jpg" playsinline>
+        <source src="helma.mp4" type="video/mp4">
+      </video>
+    </div>
+    <p class="film-note">Sound on. The soundtrack was made in code for this film and is in the repository, like everything else.</p>
+  </section>
+
+  <section id="build" class="build">
+    <h2>Build one</h2>
+    <p class="chapter-lede">Four steps, no soldering. The screwdriver is in the box.</p>
+    <ol class="steps">
+      <li>
+        <h3>Buy the parts</h3>
+        <ul class="parts">
+          <li>Retroflag GPi Case 2W</li>
+          <li>Raspberry Pi Zero 2 W, <strong>without a soldered header</strong></li>
+          <li>microSD card, 16 GB or more</li>
+          <li>A 5 V USB charger</li>
+        </ul>
+        <a class="more" href="https://github.com/robert-northmind/helma/blob/main/docs/guide/parts.md">The parts list</a>
+      </li>
+      <li>
+        <h3>Put it together</h3>
+        <p>The Pi sits in the case's cartridge, pressed onto spring pins. Close it, slide the cartridge in, charge the battery.</p>
+        <a class="more" href="https://github.com/robert-northmind/helma/blob/main/docs/guide/assembly.md">Assembly, step by step</a>
+      </li>
+      <li>
+        <h3>Install Helma</h3>
+        <p>Today this takes a computer, a terminal and about an hour. After that Helma updates itself from Parent mode. A ready-made card image is planned.</p>
+        <a class="more" href="https://github.com/robert-northmind/helma/blob/main/docs/guide/install.md">Installing</a>
+      </li>
+      <li>
+        <h3>Fill the shelves</h3>
+        <p>Scan the QR code under Manage library and add the audiobooks and albums you own: MP3, M4A, FLAC or OGG files.</p>
+        <a class="more" href="https://github.com/robert-northmind/helma/blob/main/docs/guide/first-steps.md">First steps</a>
+      </li>
+    </ol>
+  </section>
+
+  <section class="hood">
+    <h2>Open all the way down</h2>
+    <div class="hood-cols">
+      <p>Helma is a Flutter interface on flutter-pi and a small Python service, on Raspberry Pi OS Lite. The system partition is read-only, because kids switch things off without asking. Your library and settings live on their own partition.</p>
+      <p>The code is under the MIT licence. Fork it, change the looks, add a language, record the games in your own voice. Telemetry is off unless you set it up yourself.</p>
+    </div>
+    <p class="actions">
+      <a class="btn primary" href="https://github.com/robert-northmind/helma">Read the code on GitHub</a>
+      <a class="btn" href="https://github.com/robert-northmind/helma/releases">Releases</a>
+    </p>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Helma is a hobby project, not affiliated with or endorsed by Retroflag, Raspberry Pi Ltd or Spotify. Their names and trademarks belong to them.</p>
+  <p>Fonts under the SIL Open Font License. Learning pictures from OpenMoji, CC BY-SA 4.0.</p>
+</footer>
+
+<script src="device.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
