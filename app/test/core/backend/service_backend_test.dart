@@ -38,7 +38,7 @@ void main() {
     // The dev server's series: one cover on the shelf, episodes in order.
     final shelf = shelfOf(library, ItemKind.audiobook);
     final conni = shelf.whereType<SeriesEntry>().firstWhere(
-      (s) => s.name == 'Conni',
+      (s) => s.name == 'Cleo',
     );
     expect(conni.episodes.map((e) => e.id), ['conni-1', 'conni-2', 'conni-10']);
     expect(conni.coverUrl, isNotNull);

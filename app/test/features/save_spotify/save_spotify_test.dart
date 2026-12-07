@@ -104,8 +104,8 @@ void main() {
       actions().confirm();
       expect(sub.read().series, const [
         NoSeries(),
-        ExistingSeries('Conni'),
-        ExistingSeries('Peppa Pig'),
+        ExistingSeries('Cleo'),
+        ExistingSeries('Penny Pig'),
         NewSeries('The Acorns'),
       ]);
       actions().moveSelection(9); // stops at the last

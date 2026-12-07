@@ -4,7 +4,7 @@
         01 Intro.mp3 ...   audio, played in file-name order
         cover.jpg          optional (also cover.png, folder.jpg)
         item.json          optional: {"title": "...", "kind": "album" |
-                           "audiobook", "series": "Conni", "order": [file
+                           "audiobook", "series": "Cleo", "order": [file
                            names], "titles": {file name: track name}}
     <library>/.series/<slug>.jpg   optional: a series' own cover
 
@@ -98,7 +98,7 @@ def track_titles(meta: dict) -> dict[str, str]:
 
 
 def slug(title: str) -> str:
-    """For file names: "Conni & die Jungs" -> "conni-die-jungs"."""
+    """For file names: "Cleo & die Jungs" -> "cleo-die-jungs"."""
     for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"), ("Ä", "Ae"), ("Ö", "Oe"), ("Ü", "Ue")):
         title = title.replace(a, b)
     ascii_ = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()

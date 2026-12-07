@@ -8,7 +8,7 @@ The upload page runs on http://127.0.0.1:8080 (code: GET /api/upload on the
 API port). Uploaded files land in the temporary data dir; the fake MPD lists
 .mp3/.m4a/.m4b files there on each rescan.
 
-Spotify is a fake Soloist (fake_soloist.py): two saved Spotify items (a Conni
+Spotify is a fake Soloist (fake_soloist.py): two saved Spotify items (a Cleo
 story and the album Summer Hits), and at start a phone has "cast" an album
 that isn't saved (Forest Friends), so now playing (X) shows it and Y saves
 it. To cast it again later: POST /dev/cast (optionally {"uri": ...}, one of
@@ -49,10 +49,10 @@ CAST = "spotify:album:forest"
 SPOTIFY = {
     CAST: ("Forest Friends", [(f"spotify:track:forest{n}", f"Forest Song {n}", 150.0 + n) for n in range(1, 7)]),
     "spotify:album:summer": ("Summer Hits", [(f"spotify:track:summer{n}", f"Summer Song {n}", 180.0 + n) for n in range(1, 11)]),
-    "spotify:show:conni3": ("Conni Folge 3", [(f"spotify:episode:conni3-{n}", f"Teil {n}", 420.0) for n in range(1, 4)]),
+    "spotify:show:cleo3": ("Cleo Folge 3", [(f"spotify:episode:cleo3-{n}", f"Teil {n}", 420.0) for n in range(1, 4)]),
     "spotify:show:owl": ("The Sleepy Owl", [(f"spotify:episode:owl{n}", f"Part {n}", 600.0) for n in range(1, 4)]),
 }
-COVER_COLORS = {CAST: "forestgreen", "spotify:album:summer": "orange", "spotify:show:conni3": "gold", "spotify:show:owl": "slateblue"}
+COVER_COLORS = {CAST: "forestgreen", "spotify:album:summer": "orange", "spotify:show:cleo3": "gold", "spotify:show:owl": "slateblue"}
 
 
 class DevSoloist(FakeSoloist):
@@ -104,13 +104,13 @@ async def main(port: int):
     (data / "library" / "fox" / "item.json").write_text(json.dumps({"title": "The Brave Little Fox"}))
     # A series of three stories.
     for n in (1, 2, 10):
-        episode = data / "library" / f"conni-{n}"
+        episode = data / "library" / f"cleo-{n}"
         episode.mkdir(parents=True)
-        (episode / "item.json").write_text(json.dumps({"title": f"Conni Folge {n}", "kind": "audiobook", "series": "Conni"}))
+        (episode / "item.json").write_text(json.dumps({"title": f"Cleo Folge {n}", "kind": "audiobook", "series": "Cleo"}))
         Image.new("RGB", (600, 600), "gold").save(episode / "cover.jpg")
-        SONGS[f"conni-{n}"] = [(f"conni-{n}/{t:02}.mp3", f"Teil {t}", 400.0) for t in range(1, 4)]
+        SONGS[f"cleo-{n}"] = [(f"cleo-{n}/{t:02}.mp3", f"Teil {t}", 400.0) for t in range(1, 4)]
     library_dir = data / "library"
-    spotify_folder(library_dir, "conni-3", "spotify:show:conni3", title="Conni Folge 3", kind="audiobook", series="Conni")
+    spotify_folder(library_dir, "cleo-3", "spotify:show:cleo3", title="Cleo Folge 3", kind="audiobook", series="Cleo")
     spotify_folder(library_dir, "summer", "spotify:album:summer", title="Summer Hits", kind="album")
     store = Store(data / "gpi.db")
     mpd = FakeMPD(SONGS)

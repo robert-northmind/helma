@@ -197,7 +197,7 @@ void main() {
     // Stories: the series played last comes first, as one cover.
     await _press(tester, LogicalKeyboardKey.enter);
     expect(_label('Stories'), findsOneWidget);
-    expect(find.text('Conni'), findsOneWidget);
+    expect(find.text('Cleo'), findsOneWidget);
     expect(find.text('4 stories'), findsOneWidget);
     await _shot(tester, key, '03-stories');
     await _press(tester, LogicalKeyboardKey.arrowRight);
@@ -208,28 +208,28 @@ void main() {
     // A opens the series on the episode played last; its episodes are in
     // their order.
     await _press(tester, LogicalKeyboardKey.enter);
-    expect(find.text('Conni'), findsOneWidget);
-    expect(find.text('Folge 2: Conni lernt reiten'), findsOneWidget);
+    expect(find.text('Cleo'), findsOneWidget);
+    expect(find.text('Folge 2: Cleo lernt reiten'), findsOneWidget);
     expect(find.text('5 chapters'), findsOneWidget);
     await _shot(tester, key, '04-series');
     await _press(tester, LogicalKeyboardKey.arrowRight);
-    expect(find.text('Folge 3: Conni geht zelten'), findsOneWidget);
+    expect(find.text('Folge 3: Cleo geht zelten'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowRight);
-    expect(find.text('Folge 10: Conni backt Pizza'), findsOneWidget);
+    expect(find.text('Folge 10: Cleo backt Pizza'), findsOneWidget);
 
     // An episode's page and back: the series is still on that episode.
     await _press(tester, LogicalKeyboardKey.enter);
     expect(find.text('Start from the beginning'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.escape);
-    expect(find.text('Conni'), findsOneWidget);
-    expect(find.text('Folge 10: Conni backt Pizza'), findsOneWidget);
+    expect(find.text('Cleo'), findsOneWidget);
+    expect(find.text('Folge 10: Cleo backt Pizza'), findsOneWidget);
 
     // B leaves the series; opened again it is back on the latest episode.
     await _press(tester, LogicalKeyboardKey.escape);
     expect(_label('Stories'), findsOneWidget);
     expect(find.text('4 stories'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.enter);
-    expect(find.text('Folge 2: Conni lernt reiten'), findsOneWidget);
+    expect(find.text('Folge 2: Cleo lernt reiten'), findsOneWidget);
     // Home with nothing loaded: the stories.
     await _press(tester, LogicalKeyboardKey.home);
     expect(_label('Stories'), findsOneWidget);
@@ -257,7 +257,7 @@ void main() {
     // On the shelf it is still selected, and now the first: played last.
     expect(find.text('The Brave Little Fox'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(find.text('Peppa Pig'), findsOneWidget, reason: 'wrapped: the last');
+    expect(find.text('Penny Pig'), findsOneWidget, reason: 'wrapped: the last');
     expect(find.text('4 stories'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowRight);
     expect(find.text('The Brave Little Fox'), findsOneWidget);
@@ -457,12 +457,12 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump(); // GoRouter applies the new location on the next frame
     await tester.pump(const Duration(milliseconds: 100)); // mid-slide
-    expect(find.text('Conni'), findsOneWidget);
+    expect(find.text('Cleo'), findsOneWidget);
     expect(_label('Music'), findsOneWidget, reason: 'home still under it');
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.text('Conni'), findsNothing);
+    expect(find.text('Cleo'), findsNothing);
     expect(_label('Stories'), findsOneWidget);
   });
 
@@ -488,14 +488,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(find.text('Conni'), findsOneWidget);
+    expect(find.text('Cleo'), findsOneWidget);
 
     backend.screenOn.value = false;
     await tester.pump();
-    expect(find.text('Conni'), findsNothing);
+    expect(find.text('Cleo'), findsNothing);
 
     backend.screenOn.value = true;
     await tester.pump();
-    expect(find.text('Conni'), findsOneWidget, reason: 'same screen');
+    expect(find.text('Cleo'), findsOneWidget, reason: 'same screen');
   });
 }

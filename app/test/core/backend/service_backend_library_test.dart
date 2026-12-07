@@ -31,10 +31,10 @@ void main() {
   final items = [
     {
       'id': 'conni-2',
-      'title': 'Folge 2: Conni lernt reiten',
+      'title': 'Folge 2: Cleo lernt reiten',
       'kind': 'audiobook',
       'source': 'local',
-      'series': 'Conni',
+      'series': 'Cleo',
       'trackCount': 5,
       'cover': '/covers/conni-2.jpg',
       'resumeTrack': 3,
@@ -62,7 +62,7 @@ void main() {
       '/api/library': items,
       '/api/series': [
         {
-          'name': 'Conni',
+          'name': 'Cleo',
           'kind': 'audiobook',
           'cover': '/covers/series/conni.jpg',
         },
@@ -74,7 +74,7 @@ void main() {
 
     final [conni, mix] = library.items;
     expect(conni.kind, ItemKind.audiobook);
-    expect(conni.series, 'Conni');
+    expect(conni.series, 'Cleo');
     expect(
       conni.lastPlayed,
       DateTime.fromMillisecondsSinceEpoch(1767225600250),
@@ -93,7 +93,7 @@ void main() {
 
     expect(library.series, [
       Series(
-        name: 'Conni',
+        name: 'Cleo',
         kind: ItemKind.audiobook,
         coverUrl: '$base/covers/series/conni.jpg',
         color: library.series[0].color,

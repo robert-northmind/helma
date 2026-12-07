@@ -33,7 +33,7 @@ class LibraryItem extends Equatable {
   /// mark.
   final ItemSource source;
 
-  /// The series it is an episode of ("Conni"), or for music its artist or
+  /// The series it is an episode of ("Cleo"), or for music its artist or
   /// collection; null when it stands alone.
   final String? series;
 

@@ -105,7 +105,7 @@ Upload site (http://<gpi>:8080)
     kind: "album" (music: songs, albums, mixes) | "audiobook" (stories:
           audiobooks, radio plays). Both resume where they stopped.
           ("playlist" from before reads as "album".)
-    series: a name ("Conni", "Peppa Pig") grouping items of one kind on the
+    series: a name ("Cleo", "Penny Pig") grouping items of one kind on the
           Helma, or null. Stored in item.json; a series exists while an item
           names it. Its own cover is <library>/.series/<slug>.jpg.
     Several items at once (select on the page): one request per item.

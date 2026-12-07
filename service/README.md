@@ -19,7 +19,7 @@ Python asyncio service that owns playback, so a UI crash or restart doesn't stop
 
 Without `item.json`, the title is the folder name and a folder with `.m4b` files is an audiobook. A folder whose `item.json` says `"source": "spotify"` is a Spotify item: its tracks are the ones listed there, streamed by Spotify's player, and it stands on the shelves and in series next to local items. The library is rescanned at service start and after changes from the upload page.
 
-Kinds: `audiobook` is a story (audiobooks, radio plays), `album` is music (albums, mixes); an old `playlist` reads as `album`. Both play in file-name order and resume where they stopped. A `series` name ("Conni", "Peppa Pig") groups items of one kind into one cover on Helma; its cover is its own (`.series/<slug>.jpg`) or else its first episode's. Episodes sort by title with numbers in order ("Folge 2" before "Folge 10"). `/api/library` reports when each item last played, for most-recent-first order.
+Kinds: `audiobook` is a story (audiobooks, radio plays), `album` is music (albums, mixes); an old `playlist` reads as `album`. Both play in file-name order and resume where they stopped. A `series` name ("Cleo", "Penny Pig") groups items of one kind into one cover on Helma; its cover is its own (`.series/<slug>.jpg`) or else its first episode's. Episodes sort by title with numbers in order ("Folge 2" before "Folge 10"). `/api/library` reports when each item last played, for most-recent-first order.
 
 ## Managing the library
 

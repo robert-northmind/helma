@@ -52,8 +52,8 @@ void main() {
       'Folge 02 extra',
       'Folge 10',
     ]);
-    expect(naturalCompare('Conni', 'Conni'), 0);
-    expect(naturalCompare('conni', 'Conni'), isNot(0), reason: 'a fixed order');
+    expect(naturalCompare('Cleo', 'Cleo'), 0);
+    expect(naturalCompare('conni', 'Cleo'), isNot(0), reason: 'a fixed order');
     expect((['Zebra', 'Äpfel', 'Apfelbaum', 'Öl']..sort(naturalCompare)), [
       'Äpfel',
       'Apfelbaum',
@@ -64,23 +64,23 @@ void main() {
 
   final library = Library(
     items: [
-      _story('c10', 'Conni 10', series: 'Conni'),
-      _story('c2', 'Conni 2', series: 'Conni', played: 5),
-      _story('c1', 'Conni 1', series: 'Conni', played: 3),
+      _story('c10', 'Cleo 10', series: 'Cleo'),
+      _story('c2', 'Cleo 2', series: 'Cleo', played: 5),
+      _story('c1', 'Cleo 1', series: 'Cleo', played: 3),
       _story('zebra', 'Zebra', played: 9),
       _story('apple', 'apple'),
       _story('bear', 'Bear'),
-      _story('p1', 'Muddy Puddles', series: 'Peppa Pig'),
+      _story('p1', 'Muddy Puddles', series: 'Penny Pig'),
       _album('songs', 'Songs', played: 20),
-      _album('b1', 'Blue', series: 'Conni'),
+      _album('b1', 'Blue', series: 'Cleo'),
     ],
     series: const [
       Series(
-        name: 'Conni',
+        name: 'Cleo',
         kind: ItemKind.audiobook,
         coverUrl: 'http://gpi/covers/series/conni.jpg',
       ),
-      Series(name: 'Conni', kind: ItemKind.album),
+      Series(name: 'Cleo', kind: ItemKind.album),
     ],
   );
 
@@ -88,17 +88,17 @@ void main() {
     final stories = shelfOf(library, ItemKind.audiobook);
     expect(stories.map((e) => e.title), [
       'Zebra', // played on the 9th
-      'Conni', // its latest episode on the 5th
+      'Cleo', // its latest episode on the 5th
       'apple', // never played: by title
       'Bear',
-      'Peppa Pig',
+      'Penny Pig',
     ]);
 
     final conni = stories[1] as SeriesEntry;
     expect(conni.episodes.map((e) => e.title), [
-      'Conni 1',
-      'Conni 2',
-      'Conni 10',
+      'Cleo 1',
+      'Cleo 2',
+      'Cleo 10',
     ]);
     expect(conni.coverUrl, 'http://gpi/covers/series/conni.jpg');
     expect(episodesLabel(conni, en), '3 stories');
@@ -115,7 +115,7 @@ void main() {
 
   test('series are per kind', () {
     final music = shelfOf(library, ItemKind.album);
-    expect(music.map((e) => e.title), ['Songs', 'Conni']);
+    expect(music.map((e) => e.title), ['Songs', 'Cleo']);
     final conni = music[1] as SeriesEntry;
     expect(conni.episodes.single.id, 'b1');
     expect(conni.coverUrl, isNull, reason: 'the service knows it has none');
@@ -131,17 +131,17 @@ void main() {
   test('what is in the player is the most recent', () {
     final stories = shelfOf(library, ItemKind.audiobook, loadedId: 'p1');
     expect(stories.map((e) => e.title).take(3), [
-      'Peppa Pig',
+      'Penny Pig',
       'Zebra',
-      'Conni',
+      'Cleo',
     ]);
   });
 
   test('a series opens on its latest episode, else the first', () {
-    final conni = episodesOf(library, ItemKind.audiobook, 'Conni');
+    final conni = episodesOf(library, ItemKind.audiobook, 'Cleo');
     expect(latestOf(conni)?.id, 'c2');
     expect(latestOf(conni, loadedId: 'c10')?.id, 'c10');
-    final peppa = episodesOf(library, ItemKind.audiobook, 'Peppa Pig');
+    final peppa = episodesOf(library, ItemKind.audiobook, 'Penny Pig');
     expect(latestOf(peppa)?.id, 'p1');
     expect(latestOf(const []), isNull);
   });
@@ -157,11 +157,11 @@ void main() {
       Routes.series(ItemKind.album, 'AC/DC & Friends'),
       '/home/music/series/AC%2FDC%20%26%20Friends',
     );
-    final item = _story('c1', 'Conni 1', series: 'Conni');
+    final item = _story('c1', 'Cleo 1', series: 'Cleo');
     expect(Routes.item(item), '/home/stories/item/c1');
     expect(
       Routes.item(item, inSeries: true),
-      '/home/stories/series/Conni/item/c1',
+      '/home/stories/series/Cleo/item/c1',
     );
   });
 }

@@ -410,7 +410,7 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
 
       await _press(tester, LogicalKeyboardKey.enter); // Stories
       for (var i = 0; i < 2; i++) {
-        await _press(tester, LogicalKeyboardKey.arrowRight); // Peppa Pig
+        await _press(tester, LogicalKeyboardKey.arrowRight); // Penny Pig
       }
       await _press(tester, LogicalKeyboardKey.enter);
       await _press(tester, LogicalKeyboardKey.arrowLeft); // Windy Castle

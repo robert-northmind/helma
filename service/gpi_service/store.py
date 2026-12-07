@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS items (
     uri TEXT,                              -- spotify: the album's or playlist's URI
     sort INTEGER NOT NULL DEFAULT 0,
     has_cover INTEGER NOT NULL DEFAULT 0,
-    series TEXT                            -- groups items of one kind ("Conni"), or NULL
+    series TEXT                            -- groups items of one kind ("Cleo"), or NULL
 );
 CREATE TABLE IF NOT EXISTS tracks (
     item_id TEXT NOT NULL REFERENCES items(id) ON DELETE CASCADE,

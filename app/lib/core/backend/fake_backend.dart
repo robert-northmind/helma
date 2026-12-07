@@ -101,45 +101,45 @@ class FakeBackend implements PlayerBackend {
   }
 
   /// Stories: two series and two on their own. Music: one artist with two
-  /// albums and five on their own. One Peppa Pig story and one album are
+  /// albums and five on their own. One Penny Pig story and one album are
   /// Spotify's. Two were played before, so the shelves show their order.
   static final List<_FakeItem> _items = [
     _book(
       'conni-1',
-      'Folge 1: Conni auf dem Bauernhof',
+      'Folge 1: Cleo auf dem Bauernhof',
       0xffd1495b,
       5,
       420,
-      'Conni',
+      'Cleo',
     ),
     _book(
       'conni-2',
-      'Folge 2: Conni lernt reiten',
+      'Folge 2: Cleo lernt reiten',
       0xffe07a5f,
       5,
       430,
-      'Conni',
+      'Cleo',
       DateTime(2026, 3, 14, 18, 30),
     ),
-    _book('conni-3', 'Folge 3: Conni geht zelten', 0xfff2cc8f, 6, 410, 'Conni'),
+    _book('conni-3', 'Folge 3: Cleo geht zelten', 0xfff2cc8f, 6, 410, 'Cleo'),
     _book(
       'conni-10',
-      'Folge 10: Conni backt Pizza',
+      'Folge 10: Cleo backt Pizza',
       0xff81b29a,
       4,
       440,
-      'Conni',
+      'Cleo',
     ),
-    _book('peppa-1', 'Muddy Puddles', 0xffe56b9f, 3, 300, 'Peppa Pig'),
-    _book('peppa-2', 'The Tree House', 0xff7fb069, 3, 310, 'Peppa Pig'),
-    _book('peppa-3', "Daddy Pig's Birthday", 0xff4a6fa5, 3, 320, 'Peppa Pig'),
+    _book('peppa-1', 'Muddy Puddles', 0xffe56b9f, 3, 300, 'Penny Pig'),
+    _book('peppa-2', 'The Tree House', 0xff7fb069, 3, 310, 'Penny Pig'),
+    _book('peppa-3', "Daddy Pig's Birthday", 0xff4a6fa5, 3, 320, 'Penny Pig'),
     _book(
       'peppa-4',
       'Windy Castle',
       0xfff2cc8f,
       4,
       330,
-      'Peppa Pig',
+      'Penny Pig',
       null,
       ItemSource.spotify,
     ),
@@ -172,8 +172,8 @@ class FakeBackend implements PlayerBackend {
   ];
 
   static const _seriesColors = {
-    'Conni': 0xffd1495b,
-    'Peppa Pig': 0xffe56b9f,
+    'Cleo': 0xffd1495b,
+    'Penny Pig': 0xffe56b9f,
     'The Jelly Beans': 0xff4a6fa5,
   };
 

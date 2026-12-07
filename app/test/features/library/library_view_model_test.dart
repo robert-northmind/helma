@@ -7,7 +7,7 @@ import 'package:gpi_player/features/library/presentation/library_view_model.dart
 
 const Shelf _stories = (kind: ItemKind.audiobook, series: null);
 const Shelf _music = (kind: ItemKind.album, series: null);
-const Shelf _conni = (kind: ItemKind.audiobook, series: 'Conni');
+const Shelf _conni = (kind: ItemKind.audiobook, series: 'Cleo');
 
 void main() {
   late FakeBackend backend;
@@ -40,9 +40,9 @@ void main() {
   test('each shelf has its kind: series and single covers', () async {
     final stories = await open(_stories);
     expect(titles(stories), [
-      'Conni', // an episode was played before
+      'Cleo', // an episode was played before
       'A Trip to the Moon',
-      'Peppa Pig',
+      'Penny Pig',
       'The Brave Little Fox',
     ]);
     expect(stories.read().selected, 0);
@@ -89,9 +89,9 @@ void main() {
       await reloaded();
       expect(titles(sub), [
         'The Brave Little Fox',
-        'Conni',
+        'Cleo',
         'A Trip to the Moon',
-        'Peppa Pig',
+        'Penny Pig',
       ]);
       expect(sub.read().selectedEntry?.title, 'A Trip to the Moon');
       expect(sub.read().selected, 2);
@@ -99,9 +99,9 @@ void main() {
       // An episode: its series moves, and is marked as holding what plays.
       await backend.play('peppa-2');
       await reloaded();
-      expect(titles(sub).take(2), ['Peppa Pig', 'The Brave Little Fox']);
+      expect(titles(sub).take(2), ['Penny Pig', 'The Brave Little Fox']);
       vm.moveSelection(1); // from the last cover round to the first
-      expect(sub.read().selectedEntry?.title, 'Peppa Pig');
+      expect(sub.read().selectedEntry?.title, 'Penny Pig');
       expect(sub.read().selectedIsLoaded, isTrue);
       backend.togglePause(); // no timer left running
       await pumpEventQueue();
@@ -111,15 +111,15 @@ void main() {
   test('a series: episodes in order, opening on the latest played', () async {
     final sub = await open(_conni);
     expect(titles(sub), [
-      'Folge 1: Conni auf dem Bauernhof',
-      'Folge 2: Conni lernt reiten',
-      'Folge 3: Conni geht zelten',
-      'Folge 10: Conni backt Pizza',
+      'Folge 1: Cleo auf dem Bauernhof',
+      'Folge 2: Cleo lernt reiten',
+      'Folge 3: Cleo geht zelten',
+      'Folge 10: Cleo backt Pizza',
     ]);
     expect(sub.read().selected, 1, reason: 'Folge 2 was played before');
 
     // A series nothing was played in opens on its first episode.
-    const Shelf peppa = (kind: ItemKind.audiobook, series: 'Peppa Pig');
+    const Shelf peppa = (kind: ItemKind.audiobook, series: 'Penny Pig');
     final other = await open(peppa);
     expect(other.read().selected, 0);
     expect(titles(other), [
@@ -157,12 +157,12 @@ void main() {
   });
 
   test('an unknown series is an empty shelf', () async {
-    final sub = await open((kind: ItemKind.album, series: 'Conni'));
+    final sub = await open((kind: ItemKind.album, series: 'Cleo'));
     expect(sub.read().entries, isEmpty);
     expect(sub.read().selectedEntry, isNull);
     container
         .read(
-          libraryViewModelProvider((kind: ItemKind.album, series: 'Conni'))
+          libraryViewModelProvider((kind: ItemKind.album, series: 'Cleo'))
               .notifier,
         )
         .moveSelection(1);

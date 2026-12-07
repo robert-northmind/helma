@@ -49,7 +49,7 @@ The games' typeface is Andika (SIL Open Font License, in `assets/fonts/`), drawn
 
 ## Library
 
-There are two shelves: Stories (audiobooks, radio plays; kind `audiobook`) and Music (songs, albums, mixes; kind `album`). An item can belong to a series: "Conni" or "Peppa Pig" for stories, an artist or a collection for music.
+There are two shelves: Stories (audiobooks, radio plays; kind `audiobook`) and Music (songs, albums, mixes; kind `album`). An item can belong to a series: "Cleo" or "Penny Pig" for stories, an artist or a collection for music.
 
 - The top of a shelf mixes its series, each as one cover, with the items that have no series. The most recently played comes first (a series counts as its latest episode, and whatever is loaded in the player is the most recent of all), then the never played by title.
 - A series shows as a pile of covers with its name and "4 stories" or "4 albums" (music). A opens it: its episodes in title order, numbers counted as numbers ("Folge 2" before "Folge 10"). It opens on the episode played last, else the first.

@@ -25,10 +25,10 @@ async def _fetch(url, params):
     if params is None:
         return _image((1000, 1000), "orange")
     if "itunes" in url and params["media"] == "music":
-        return {"results": [{"collectionName": "Conni", "artistName": "Conni", "artworkUrl100": "https://a/100x100bb.jpg"}]}
+        return {"results": [{"collectionName": "Cleo", "artistName": "Cleo", "artworkUrl100": "https://a/100x100bb.jpg"}]}
     if "itunes" in url:
         return {"results": []}
-    return {"data": [{"title": "Conni", "artist": {"name": "Conni"}, "cover_xl": "https://d/xl.jpg", "cover_medium": "https://d/m.jpg"}]}
+    return {"data": [{"title": "Cleo", "artist": {"name": "Cleo"}, "cover_xl": "https://d/xl.jpg", "cover_medium": "https://d/m.jpg"}]}
 
 
 class LibraryMPD(FakeMPD):
@@ -75,7 +75,7 @@ async def _paired(client, uploads):
 
 
 def test_slug():
-    assert slug("Conni und die Jungs von nebenan") == "conni-und-die-jungs-von-nebenan"
+    assert slug("Cleo und die Jungs von nebenan") == "cleo-und-die-jungs-von-nebenan"
     assert slug("Löwenzahn: Folge 1!") == "loewenzahn-folge-1"
     assert slug("🎵") == "item"
 
@@ -156,10 +156,10 @@ async def test_errors_a_parent_can_meet_have_codes(env, monkeypatch):
     await _paired(client, uploads)
 
     assert await _code(await client.post("/api/items", json={"title": " ", "kind": "album"})) == "needs_title"
-    item_id = (await (await client.post("/api/items", json={"title": "Conni", "kind": "audiobook", "series": "Conni"})).json())["id"]
+    item_id = (await (await client.post("/api/items", json={"title": "Cleo", "kind": "audiobook", "series": "Cleo"})).json())["id"]
     assert await _code(await client.patch(f"/api/items/{item_id}", json={"title": ""})) == "empty_title"
     assert await _code(await client.patch(f"/api/items/{item_id}", json={"series": "x" * 101})) == "series_too_long"
-    assert await _code(await client.patch("/api/series/Conni", json={"name": " "})) == "empty_name"
+    assert await _code(await client.patch("/api/series/Cleo", json={"name": " "})) == "empty_name"
     assert await _code(await client.patch("/api/items/nope", json={"title": "x"})) == "not_found"
     resp = await client.put(f"/api/items/{item_id}/files/notes.txt", data=b"hi")
     assert resp.status == 415 and await _code(resp) == "not_audio"
@@ -173,7 +173,7 @@ async def test_errors_a_parent_can_meet_have_codes(env, monkeypatch):
     resp = await client.put(f"/api/items/{item_id}/files/01.mp3", data=b"x" * 1000)
     assert resp.status == 413 and await _code(resp) == "full"
 
-    [found, *_] = await (await client.get("/api/cover-search?q=Conni")).json()
+    [found, *_] = await (await client.get("/api/cover-search?q=Cleo")).json()
 
     async def offline(url, params):
         return None
@@ -196,12 +196,12 @@ async def test_reset_invalidates_old_cookie(env):
 async def test_create_upload_and_rescan(env):
     client, uploads, store, _, lib, covers = env
     await _paired(client, uploads)
-    resp = await client.post("/api/items", json={"title": "Conni und die Jungs", "kind": "audiobook"})
+    resp = await client.post("/api/items", json={"title": "Cleo und die Jungs", "kind": "audiobook"})
     assert resp.status == 201
     item_id = (await resp.json())["id"]
-    assert item_id == "conni-und-die-jungs"
-    resp = await client.post("/api/items", json={"title": "Conni und die Jungs", "kind": "album"})
-    assert (await resp.json())["id"] == "conni-und-die-jungs-2"
+    assert item_id == "cleo-und-die-jungs"
+    resp = await client.post("/api/items", json={"title": "Cleo und die Jungs", "kind": "album"})
+    assert (await resp.json())["id"] == "cleo-und-die-jungs-2"
 
     for name in ("02 Zwei.mp3", "01 Eins.mp3"):
         resp = await client.put(f"/api/items/{item_id}/files/{name}", data=b"ID3" + b"x" * 300_000)
@@ -212,13 +212,13 @@ async def test_create_upload_and_rescan(env):
 
     await uploads.flush()
     item = store.item(item_id)
-    assert (item.title, item.kind, item.track_count) == ("Conni und die Jungs", "audiobook", 2)
+    assert (item.title, item.kind, item.track_count) == ("Cleo und die Jungs", "audiobook", 2)
 
     items = await (await client.get("/api/items")).json()
-    conni = next(i for i in items if i["id"] == item_id)
-    assert [f["name"] for f in conni["files"]] == ["01 Eins.mp3", "02 Zwei.mp3"]
-    assert conni["files"][0]["duration"] == 60.0
-    empty = next(i for i in items if i["id"] == "conni-und-die-jungs-2")
+    cleo = next(i for i in items if i["id"] == item_id)
+    assert [f["name"] for f in cleo["files"]] == ["01 Eins.mp3", "02 Zwei.mp3"]
+    assert cleo["files"][0]["duration"] == 60.0
+    empty = next(i for i in items if i["id"] == "cleo-und-die-jungs-2")
     assert empty["files"] == [] and empty["kind"] == "album", "new items show before they have files"
 
 
@@ -247,7 +247,7 @@ async def test_edit_and_delete(env):
 async def test_cover_upload_and_search(env):
     client, uploads, store, _, lib, covers = env
     await _paired(client, uploads)
-    item_id = (await (await client.post("/api/items", json={"title": "Conni", "kind": "album"})).json())["id"]
+    item_id = (await (await client.post("/api/items", json={"title": "Cleo", "kind": "album"})).json())["id"]
     assert (await client.put(f"/api/items/{item_id}/cover", data=_image())).status == 204
     item = next(i for i in await (await client.get("/api/items")).json() if i["id"] == item_id)
     assert item["cover"], "shown before the item has audio"
@@ -269,7 +269,7 @@ async def test_cover_upload_and_search(env):
     with Image.open(lib / item_id / "cover.jpg") as img:
         assert img.getpixel((500, 400))[0] > 200, "the whole picture, not its first piece"
 
-    found = await (await client.get("/api/cover-search", params={"q": "Conni"})).json()
+    found = await (await client.get("/api/cover-search", params={"q": "Cleo"})).json()
     assert [(c["url"], c["source"]) for c in found] == [
         ("https://a/1000x1000bb.jpg", "Apple"),
         ("https://d/xl.jpg", "Deezer"),
@@ -363,39 +363,39 @@ async def test_series(env):
         await client.put(f"/api/items/{item_id}/files/01.mp3", data=b"x")
         return item_id
 
-    c10 = await new("Conni Folge 10", "audiobook", "  Conni ")
-    c2 = await new("Conni Folge 2", "audiobook", "Conni")
-    await new("Hits", "album", "Conni")  # same name, other kind: its own group
+    c10 = await new("Cleo Folge 10", "audiobook", "  Cleo ")
+    c2 = await new("Cleo Folge 2", "audiobook", "Cleo")
+    await new("Hits", "album", "Cleo")  # same name, other kind: its own group
     alone = await new("Alone", "audiobook", "")
     assert json.loads((lib / alone / "item.json").read_text()) == {"title": "Alone", "kind": "audiobook"}
     await client.put(f"/api/items/{c10}/cover", data=_image(color="red"))
 
     series = await (await client.get("/api/series")).json()
     assert [(s["name"], s["kind"], s["count"], s["ownCover"]) for s in series] == [
-        ("Conni", "album", 1, False),
-        ("Conni", "audiobook", 2, False),
+        ("Cleo", "album", 1, False),
+        ("Cleo", "audiobook", 2, False),
     ]
     assert series[1]["cover"].startswith(f"/covers/{c10}.jpg"), "first episode with a cover"
     assert series[0]["cover"] is None
 
-    assert (await client.put("/api/series/Conni/cover", data=_image(color="blue"))).status == 204
-    assert (lib / ".series" / "conni.jpg").is_file()
-    conni = next(s for s in await (await client.get("/api/series")).json() if s["kind"] == "audiobook")
-    assert conni["ownCover"] and conni["cover"].startswith("/covers/series/conni.jpg?v=")
-    assert (await client.get(conni["cover"])).status == 200
+    assert (await client.put("/api/series/Cleo/cover", data=_image(color="blue"))).status == 204
+    assert (lib / ".series" / "cleo.jpg").is_file()
+    cleo = next(s for s in await (await client.get("/api/series")).json() if s["kind"] == "audiobook")
+    assert cleo["ownCover"] and cleo["cover"].startswith("/covers/series/cleo.jpg?v=")
+    assert (await client.get(cleo["cover"])).status == 200
     assert (await client.put("/api/series/Nobody/cover", data=_image())).status == 404
 
-    assert (await client.patch("/api/series/Conni", json={"name": "Meine Freundin Conni"})).status == 204
-    assert {s["name"] for s in await (await client.get("/api/series")).json()} == {"Meine Freundin Conni"}
-    assert (lib / ".series" / "meine-freundin-conni.jpg").is_file(), "the own cover moves along"
-    assert (await client.delete("/api/series/Meine%20Freundin%20Conni/cover")).status == 204
-    assert not (lib / ".series" / "meine-freundin-conni.jpg").exists()
+    assert (await client.patch("/api/series/Cleo", json={"name": "Meine Freundin Cleo"})).status == 204
+    assert {s["name"] for s in await (await client.get("/api/series")).json()} == {"Meine Freundin Cleo"}
+    assert (lib / ".series" / "meine-freundin-cleo.jpg").is_file(), "the own cover moves along"
+    assert (await client.delete("/api/series/Meine%20Freundin%20Cleo/cover")).status == 204
+    assert not (lib / ".series" / "meine-freundin-cleo.jpg").exists()
 
     assert (await client.patch(f"/api/items/{c2}", json={"series": None})).status == 204
     assert "series" not in json.loads((lib / c2 / "item.json").read_text())
 
     await uploads.flush()
-    assert store.item(c10).series == "Meine Freundin Conni" and store.item(c2).series is None
+    assert store.item(c10).series == "Meine Freundin Cleo" and store.item(c2).series is None
 
 
 async def test_old_playlist_reads_as_music(tmp_path):
@@ -412,7 +412,7 @@ async def test_old_playlist_reads_as_music(tmp_path):
 
 async def test_library_api_has_series_and_last_played(tmp_path, aiohttp_client):
     lib = tmp_path / "library"
-    for name, series in [("C1", "Conni"), ("C2", "Conni"), ("Solo", None)]:
+    for name, series in [("C1", "Cleo"), ("C2", "Cleo"), ("Solo", None)]:
         (lib / name).mkdir(parents=True)
         meta = {"title": name, "kind": "audiobook"} | ({"series": series} if series else {})
         (lib / name / "item.json").write_text(json.dumps(meta))
@@ -425,19 +425,19 @@ async def test_library_api_has_series_and_last_played(tmp_path, aiohttp_client):
     client = await aiohttp_client(make_app(Player(None, store, lambda m: None), store, covers, library_dir=lib))
 
     items = {i["id"]: i for i in await (await client.get("/api/library")).json()}
-    assert items["C1"]["series"] == "Conni" and items["Solo"]["series"] is None
+    assert items["C1"]["series"] == "Cleo" and items["Solo"]["series"] is None
     assert items["C1"]["lastPlayed"] > 0 and items["C2"]["lastPlayed"] is None
     assert items["C2"]["cover"].startswith("/covers/C2.jpg?v=")
     series = await (await client.get("/api/series")).json()
-    assert series == [{"name": "Conni", "kind": "audiobook", "cover": items["C2"]["cover"]}]
+    assert series == [{"name": "Cleo", "kind": "audiobook", "cover": items["C2"]["cover"]}]
 
     (lib / ".series").mkdir()
-    Image.new("RGB", (500, 500), "blue").save(lib / ".series" / "conni.jpg")
+    Image.new("RGB", (500, 500), "blue").save(lib / ".series" / "cleo.jpg")
     series = await (await client.get("/api/series")).json()
-    assert series[0]["cover"].startswith("/covers/series/conni.jpg?v=")
+    assert series[0]["cover"].startswith("/covers/series/cleo.jpg?v=")
     resp = await client.get(series[0]["cover"])
     assert resp.status == 200
-    with Image.open(covers / "series" / "conni.jpg") as img:
+    with Image.open(covers / "series" / "cleo.jpg") as img:
         assert img.size == (240, 240)
     store.close()
 
@@ -490,7 +490,7 @@ async def test_track_names_and_order(env):
 async def test_move_tracks(env):
     client, uploads, store, _, lib, _ = env
     await _paired(client, uploads)
-    src = await _item(client, "CD", ["01.mp3", "02.mp3", "03.mp3"], series="Conni")
+    src = await _item(client, "CD", ["01.mp3", "02.mp3", "03.mp3"], series="Cleo")
     dst = await _item(client, "Other", ["01.mp3"])
     await client.patch(f"/api/items/{src}/files/02.mp3", json={"title": "Second"})
     await uploads.flush()
@@ -507,7 +507,7 @@ async def test_move_tracks(env):
     resp = await client.post(f"/api/items/{src}/move", json={"files": ["03.mp3"], "new": {"title": "Part two"}})
     new_id = (await resp.json())["id"]
     meta = json.loads((lib / new_id / "item.json").read_text())
-    assert (meta["title"], meta["kind"], meta["series"]) == ("Part two", "audiobook", "Conni")
+    assert (meta["title"], meta["kind"], meta["series"]) == ("Part two", "audiobook", "Cleo")
     assert await _files(client, src) == [] and (lib / src).is_dir(), "emptied, not deleted"
 
     bad = [
@@ -526,31 +526,31 @@ async def test_move_tracks(env):
 async def test_ungroup_series(env):
     client, uploads, store, _, lib, _ = env
     await _paired(client, uploads)
-    a = await _item(client, "A", ["1.mp3"], series="Peppa")
-    b = await _item(client, "B", ["1.mp3"], series="Peppa")
-    await client.put("/api/series/Peppa/cover", data=_image())
-    assert (await client.delete("/api/series/Peppa")).status == 204
+    a = await _item(client, "A", ["1.mp3"], series="Penny")
+    b = await _item(client, "B", ["1.mp3"], series="Penny")
+    await client.put("/api/series/Penny/cover", data=_image())
+    assert (await client.delete("/api/series/Penny")).status == 204
     assert (await client.get("/api/series")).status == 200
     assert await (await client.get("/api/series")).json() == []
-    assert not (lib / ".series" / "peppa.jpg").exists()
+    assert not (lib / ".series" / "penny.jpg").exists()
     for item_id in (a, b):
         assert "series" not in json.loads((lib / item_id / "item.json").read_text())
-    assert (await client.delete("/api/series/Peppa")).status == 404
+    assert (await client.delete("/api/series/Penny")).status == 404
 
 
 async def test_series_on_one_shelf_and_last_played(env):
     client, uploads, store, _, lib, _ = env
     await _paired(client, uploads)
-    story = await _item(client, "Story", ["1.mp3"], kind="audiobook", series="Conni")
-    song = await _item(client, "Song", ["1.mp3"], kind="album", series="Conni")
-    assert (await client.patch("/api/series/Conni?kind=album", json={"name": "Conni Hits"})).status == 204
-    assert (await client.patch("/api/series/Conni?kind=movie", json={"name": "x"})).status == 400
+    story = await _item(client, "Story", ["1.mp3"], kind="audiobook", series="Cleo")
+    song = await _item(client, "Song", ["1.mp3"], kind="album", series="Cleo")
+    assert (await client.patch("/api/series/Cleo?kind=album", json={"name": "Cleo Hits"})).status == 204
+    assert (await client.patch("/api/series/Cleo?kind=movie", json={"name": "x"})).status == 400
     series = {(s["name"], s["kind"]) for s in await (await client.get("/api/series")).json()}
-    assert series == {("Conni", "audiobook"), ("Conni Hits", "album")}
-    assert (await client.delete("/api/series/Conni?kind=album")).status == 404
-    assert (await client.delete("/api/series/Conni?kind=audiobook")).status == 204
+    assert series == {("Cleo", "audiobook"), ("Cleo Hits", "album")}
+    assert (await client.delete("/api/series/Cleo?kind=album")).status == 404
+    assert (await client.delete("/api/series/Cleo?kind=audiobook")).status == 204
     assert "series" not in json.loads((lib / story / "item.json").read_text())
-    assert json.loads((lib / song / "item.json").read_text())["series"] == "Conni Hits"
+    assert json.loads((lib / song / "item.json").read_text())["series"] == "Cleo Hits"
 
     await uploads.flush()
     store.save_resume(story, 0, 5.0)
