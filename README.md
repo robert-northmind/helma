@@ -1,40 +1,58 @@
 # Helma
 
-A kids' music and audiobook player built from a Retroflag GPi Case 2W and a Raspberry Pi Zero 2 W.
+A music and audiobook player a small child runs alone, built from a Retroflag GPi Case 2W and a Raspberry Pi Zero 2 W. Big covers, real buttons, no ads, no account.
 
-## Parts
+![Helma in its three looks: Pocket, Cassette and Picture book](docs/images/helma.png)
 
-- Retroflag GPi Case 2W (3″ 640×480 screen, D-pad and buttons, volume wheel, speaker, 2800 mAh battery, USB-to-DC cable)
-- Raspberry Pi Zero 2 W **without a soldered header**. The case contacts the GPIO pads with pogo pins, so a Zero 2 WH won't fit.
-- microSD card, 16 GB or more. A high-endurance card is recommended.
-- 5 V USB-A charger for the case's USB-to-DC cable
-- For setup: a computer with a microSD reader, and a micro-USB cable for the first boot outside the case
+[The website](https://robert-northmind.github.io/helma/) shows it in motion.
 
-No soldering needed. The case includes a screwdriver.
+## What it does
 
-## Getting started
+**For kids**
 
-The project is a proof of concept. Its working docs live in [docs/poc/](docs/poc/) and will be replaced by a proper setup guide once it's clear what works.
+- Two shelves of covers, Stories and Music. A opens, B goes back, nothing plays until a cover is chosen.
+- Every story continues where it stopped, also after switching off.
+- Eight spoken learning games for numbers, the clock and letters, in English, German and Swedish.
+- Three looks to choose from: Pocket, Picture book and Cassette.
 
-1. Read [docs/poc/plan.md](docs/poc/plan.md): goals, stack, power safety, updates, stages.
-2. Follow [docs/poc/stage1-guide.md](docs/poc/stage1-guide.md) to assemble the case and get the display, audio, buttons and safe shutdown working.
-3. Run the player: UI in [app/](app/README.md), device service in [service/](service/README.md); results in [docs/poc/stage2-results.md](docs/poc/stage2-results.md).
-4. Install it on the device so it starts on boot, with a boot splash and a read-only system:
-   - once: flash Raspberry Pi OS Lite 64-bit with Raspberry Pi Imager (user, SSH, Wi-Fi), run `scripts/prepare_card.sh` on the Mac before the first boot, boot the Pi, copy `scripts/`, `system/`, `config/` and `app/assets/` over and run `sudo sh scripts/setup_device.sh`, then reboot;
-   - for each new version, on the Mac: `scripts/build_release.sh app` and `scripts/vendor_service.sh`, then `scripts/deploy.sh <ssh target>`;
-   - a device set up like this also updates itself from Settings → Parent mode → Software update, from signed GitHub releases made with `scripts/make_release.sh`: see [docs/releases.md](docs/releases.md);
-   - music goes into `/var/lib/gpi/library/<id>/` (see [service/](service/README.md)); system changes go through `sudo gpi-maint`;
-   - telemetry (OpenTelemetry and Grafana Faro) is off until `/var/lib/gpi/otel.env` is set up: see [config/otel.env.example](config/otel.env.example) and [service/](service/README.md#telemetry).
+**For parents**, behind a PIN
 
-   Details in [docs/poc/stage3-results.md](docs/poc/stage3-results.md).
+- A timer that ends with a sound or a lock.
+- Volume limits for the speaker, headphones and Bluetooth.
+- Adding audio files from a phone or computer in the browser, by scanning a QR code on the device.
+- Bluetooth headphones and speakers, Wi-Fi set up from a phone.
+- Optional: albums, playlists and audiobooks from Spotify (needs Premium and your own API key).
+- Signed updates installed from the device, which switch back by themselves if a new version doesn't start.
 
-Stack: Raspberry Pi OS Lite 64-bit, Flutter UI via flutter-pi, Python device service (MPD, evdev, NetworkManager, BlueZ, updater).
+It works without Wi-Fi, and sends nothing anywhere unless you set that up.
+
+## Build one
+
+1. [Buy the parts](docs/guide/parts.md): the case, a Pi Zero 2 W without a header, a microSD card and a USB charger.
+2. [Put it together](docs/guide/assembly.md): about 15 minutes, no soldering.
+3. [Install Helma](docs/guide/install.md): about an hour with a computer and a terminal.
+4. [First steps](docs/guide/first-steps.md): the buttons, Parent mode, and filling the shelves.
+
+## For developers
+
+Helma is a Flutter interface run with flutter-pi and a Python device service (MPD, evdev, NetworkManager, BlueZ, the updater), on Raspberry Pi OS Lite 64-bit with a read-only root.
+
+| Where | What |
+|---|---|
+| [`app/`](app/README.md) | The interface. Runs on a Mac with a fake backend, so most work needs no device |
+| [`service/`](service/README.md) | The device service: player, library, upload page, Wi-Fi, Bluetooth, timer, Spotify, telemetry |
+| [`system/`](system/), [`scripts/`](scripts/), [`config/`](config/) | What the device setup installs, and the scripts to set up, build, deploy and release |
+| [`docs/releases.md`](docs/releases.md) | How releases are built and signed, and how the device checks them |
+| [`docs/poc/`](docs/poc/) | Working notes from building it: what was measured on the hardware and why things are the way they are |
+| [`site/`](site/), [`video/`](video/README.md) | The website, and the film with its soundtrack, both made in code |
+
+Telemetry (OpenTelemetry and Grafana Faro) is off until `/var/lib/gpi/otel.env` exists on a device: see [`config/otel.env.example`](config/otel.env.example).
 
 ## License
 
 The code is under the [MIT License](LICENSE). Some assets keep their own licences:
 
-- fonts in `app/assets/fonts/`: SIL Open Font License (the `OFL-*.txt` files next to them);
+- fonts in `app/assets/fonts/` and `site/fonts/`: SIL Open Font License (the `OFL-*.txt` files next to them);
 - the Learn pictures and flags: [OpenMoji](https://openmoji.org), CC BY-SA 4.0 ([app/assets/learn/README.md](app/assets/learn/README.md));
 - the Pocket look's icons: Pixel Icon Library, CC BY 4.0 ([app/assets/icons/CREDITS.md](app/assets/icons/CREDITS.md)).
 
