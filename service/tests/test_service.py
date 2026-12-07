@@ -468,7 +468,7 @@ def test_device_parsers(tmp_path):
     assert device.power(None) is None
     assert device.ssid("  :Neighbour\n*:Home\\:Net\n") == "Home:Net"
     assert device.ssid(":Other\n") is None
-    assert device.address("IP4.ADDRESS[1]:192.168.178.180/24\n") == "192.168.178.180"
+    assert device.address("IP4.ADDRESS[1]:192.168.1.20/24\n") == "192.168.1.20"
     assert device.address("") is None
 
 

@@ -46,7 +46,7 @@ Next: make the repository public.
 
 - [x] Secret and personal-data scan of the full history (gitleaks, trufflehog, manual): nothing to remove, no history rewrite
 - [x] `LICENSE` (MIT) and the assets' own licences in the README
-- [ ] Skim `docs/poc/*-results.md` once more for personal details
+- [x] Skim `docs/poc/*-results.md` once more for personal details: none; a home network address in a test and a name in a comment replaced
 - [ ] Push only `main` (never `--all`/`--mirror`: the local clone has tool checkpoint refs), then switch the repository to public
 - [ ] Delete the token's line from `/var/lib/gpi/update.env` on the device and revoke the token on GitHub; check that Software update still finds releases
 - [ ] First real release with `scripts/make_release.sh --notes-file <notes>`: a few plain lines for parents, shown before installing

@@ -37,3 +37,5 @@ The code is under the [MIT License](LICENSE). Some assets keep their own licence
 - fonts in `app/assets/fonts/`: SIL Open Font License (the `OFL-*.txt` files next to them);
 - the Learn pictures and flags: [OpenMoji](https://openmoji.org), CC BY-SA 4.0 ([app/assets/learn/README.md](app/assets/learn/README.md));
 - the Pocket look's icons: Pixel Icon Library, CC BY 4.0 ([app/assets/icons/CREDITS.md](app/assets/icons/CREDITS.md)).
+
+Helma is a hobby project, not affiliated with or endorsed by Retroflag, Raspberry Pi Ltd or Spotify; their names and trademarks belong to them.

@@ -9,7 +9,7 @@ output (system/mpd.conf), Spotify and the learning games' clips (speech.py)
 all play to the default sink. The speaker stays as it was: MPD and the clips
 open the sound card themselves, Spotify plays to the `speaker` sink.
 
-Moving the sound pauses what plays first (Robert's choice: headphones that
+Moving the sound pauses what plays first (so headphones that
 connect or drop out never surprise anyone with sound from the other place),
 then switches MPD's outputs and PulseAudio's default sink, and applies the
 cap of the new place (store.volume_cap). While on Bluetooth, PulseAudio's
