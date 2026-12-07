@@ -308,9 +308,13 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       for (var i = 0; i < 5; i++) {
         await _press(tester, LogicalKeyboardKey.arrowUp);
       }
-      await _press(tester, LogicalKeyboardKey.arrowDown);
-      await _press(tester, LogicalKeyboardKey.enter); // Wi-Fi
+      for (var i = 0; i < 3; i++) {
+        await _press(tester, LogicalKeyboardKey.arrowDown); // Wi-Fi
+      }
+      await _press(tester, LogicalKeyboardKey.enter);
       await tester.pump(const Duration(seconds: 1)); // the first search
+      expect(find.text(l10n.wifi), findsWidgets);
+      expect(find.text(l10n.manageLibrary), findsNothing);
       await shot('9f-wifi');
       for (var i = 0; i < 2; i++) {
         await _press(tester, LogicalKeyboardKey.arrowDown); // Grandma
@@ -342,8 +346,10 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await shot('9m-add-network-hotspot-page');
       await _press(tester, LogicalKeyboardKey.escape); // the Wi-Fi list
       await _press(tester, LogicalKeyboardKey.escape);
-      await _press(tester, LogicalKeyboardKey.arrowUp);
-      await _press(tester, LogicalKeyboardKey.enter); // Manage library
+      await _press(tester, LogicalKeyboardKey.arrowUp); // Learn
+      await _press(tester, LogicalKeyboardKey.arrowUp); // Manage library
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(find.text(l10n.scanWithPhone), findsOneWidget);
       await shot('9-manage-library');
       await _end(tester, backend);
     });
