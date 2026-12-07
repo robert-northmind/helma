@@ -29,3 +29,11 @@ The project is a proof of concept. Its working docs live in [docs/poc/](docs/poc
    Details in [docs/poc/stage3-results.md](docs/poc/stage3-results.md).
 
 Stack: Raspberry Pi OS Lite 64-bit, Flutter UI via flutter-pi, Python device service (MPD, evdev, NetworkManager, BlueZ, updater).
+
+## License
+
+The code is under the [MIT License](LICENSE). Some assets keep their own licences:
+
+- fonts in `app/assets/fonts/`: SIL Open Font License (the `OFL-*.txt` files next to them);
+- the Learn pictures and flags: [OpenMoji](https://openmoji.org), CC BY-SA 4.0 ([app/assets/learn/README.md](app/assets/learn/README.md));
+- the Pocket look's icons: Pixel Icon Library, CC BY 4.0 ([app/assets/icons/CREDITS.md](app/assets/icons/CREDITS.md)).
