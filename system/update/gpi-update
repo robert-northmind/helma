@@ -661,7 +661,12 @@ def main() -> int:
         fcntl.flock(lock, fcntl.LOCK_EX)  # install and confirm never overlap
         updater = Updater(paths, System())
         try:
-            ok = updater.install() if args.command == "install" else updater.confirm()
+            if args.command == "confirm":
+                # Switching back from a broken release is this command doing
+                # its job, not a failure; status.json says which it was.
+                updater.confirm()
+                return 0
+            ok = updater.install()
         except Interrupted:
             return 1
     return 0 if ok else 1
