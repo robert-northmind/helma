@@ -27,9 +27,13 @@ A release is installed only when
 
 Progress and the result go to /opt/gpi/update/status.json, which the device
 service reads: {id, state: verifying | installing | restarting | done |
-failed | rolledBack, version, build, error, boot}. error: signature |
-checksum | older | needs_setup | disk | bad_package | missing |
-interrupted | unhealthy | failed.
+failed | rolledBack, version, build, error, boot, step, progress}. error:
+signature | checksum | older | needs_setup | disk | bad_package | missing |
+interrupted | unhealthy | failed. step says what it is doing within the
+state: copy (verifying), unpack and link (installing), restart, check
+(waiting for the new release to prove healthy) and rollback (restarting).
+progress is how far the whole install is, 0..1, from how long each step
+took on a Pi Zero 2 W (STEPS); written every couple of seconds.
 
 Python's standard library only, and nothing from a release: a broken
 release can't break the way back.
@@ -69,6 +73,18 @@ UNITS = ("gpi-mpd.service", "gpi-service.service", "gpi-ui.service", "gpi-powerl
 OPTIONAL_UNITS = ("gpi-pulse.service", "gpi-soloist.service")
 WATCHED = ("gpi-service.service", "gpi-ui.service")
 TOP_LEVEL = ("ui", "service", "system")  # a tarball's folders
+# Where each step starts and ends in the whole install's progress. Measured
+# on a Pi Zero 2 W with a 187 MB release: copying and checking 19 s,
+# unpacking and linking 79 s, restart and health check 44 s.
+STEPS = {
+    "copy": (0.0, 0.13),
+    "unpack": (0.13, 0.45),
+    "link": (0.45, 0.69),
+    "restart": (0.69, 0.75),
+    "check": (0.75, 1.0),
+}
+CHECK_USUALLY = 40.0  # s the health check takes when all is well
+PROGRESS_EVERY = 2.0  # s between progress writes
 
 _VERSION = re.compile(r"^[0-9]+(\.[0-9]+){0,3}\+([0-9]+)(-dirty)?$")
 _COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
@@ -178,9 +194,10 @@ def _open(path: Path) -> int:
     return fd
 
 
-def copy_in(src: Path, dst: Path, limit: int) -> tuple[int, str]:
+def copy_in(src: Path, dst: Path, limit: int, progress=lambda done: None) -> tuple[int, str]:
     """Copy at most `limit` bytes of `src` to `dst` (0600); returns the
-    size and SHA-256 of what was copied."""
+    size and SHA-256 of what was copied. `progress`: called with the bytes
+    copied so far."""
     digest = hashlib.sha256()
     size = 0
     with os.fdopen(_open(src), "rb") as fin, open(dst, "wb") as fout:
@@ -191,6 +208,7 @@ def copy_in(src: Path, dst: Path, limit: int) -> tuple[int, str]:
                 raise Refused("checksum", f"{src.name}: bigger than expected")
             digest.update(chunk)
             fout.write(chunk)
+            progress(size)
         fout.flush()
         os.fsync(fout.fileno())
     return size, digest.hexdigest()
@@ -237,9 +255,10 @@ def system_level(paths: Paths) -> int:
         return 0
 
 
-def unpack(tarball: Path, dest: Path, limit: int):
+def unpack(tarball: Path, dest: Path, limit: int, progress=lambda done: None):
     """Only ui/, service/ and system/, plain files and folders and links
-    that stay inside (tarfile's "data" filter), at most `limit` bytes."""
+    that stay inside (tarfile's "data" filter), at most `limit` bytes.
+    `progress`: called with the bytes unpacked so far."""
     try:
         with tarfile.open(tarball, "r:gz") as tar:
             total = 0
@@ -252,7 +271,11 @@ def unpack(tarball: Path, dest: Path, limit: int):
                 if total > limit:
                     raise Refused("bad_package", "more in the tarball than the manifest says")
                 members.append(member)
-            tar.extractall(dest, members=members, filter="data")
+            done = 0
+            for member in members:
+                tar.extract(member, dest, filter="data")
+                done += member.size
+                progress(done)
     except (tarfile.TarError, OSError, EOFError) as err:
         raise Refused("bad_package", f"tarball: {err}") from None
     for top in ("ui", "service"):
@@ -270,16 +293,20 @@ def _same(a: Path, b: Path) -> bool:
                 return True
 
 
-def link_same(new: Path, old: Path) -> int:
+def link_same(new: Path, old: Path, progress=lambda done: None) -> int:
     """Replace files in `new` that `old` has too (same path, content, mode
     and owner) with hard links to them, as scripts/deploy.sh's rsync does:
-    most of a release is sounds that rarely change. Returns bytes saved."""
+    most of a release is sounds that rarely change. Returns bytes saved.
+    `progress`: called with the bytes of `new` looked at so far."""
     saved = 0
+    seen = 0
     for folder, _, names in os.walk(new):
         for name in names:
             path = Path(folder) / name
             other = old / path.relative_to(new)
             try:
+                seen += path.lstat().st_size
+                progress(seen)
                 a, b = path.lstat(), other.lstat()
                 if not (stat.S_ISREG(a.st_mode) and stat.S_ISREG(b.st_mode)):
                     continue
@@ -391,25 +418,75 @@ class Updater:
         self.system = system
         self.id = str(time.time_ns())
         self.about: dict = {}  # version, build: once the manifest is trusted
+        self.state = ""
+        self.step: str | None = None
+        self.progress: float | None = None
+        self._told = 0.0  # when progress was last written
 
-    def status(self, state: str, error: str | None = None):
-        fields = {"id": self.id, "state": state, **self.about, "error": error, "boot": self.system.boot}
-        _write(self.paths.status, json.dumps(fields))
+    def status(self, state: str, error: str | None = None, step: str | None = None):
+        """A new state, on disk before going on. `step`: what it starts with."""
+        self.state = state
+        if state == "done":
+            self.step, self.progress = None, 1.0
+        elif state in ("failed", "rolledBack") or step == "rollback":
+            self.step, self.progress = step, None
+        elif step is not None:
+            self.step, self.progress = step, STEPS[step][0]
+        _write(self.paths.status, json.dumps(self._fields(error)))
+        self._told = self.system.clock()
         print(f"gpi-update: {state}" + (f" ({error})" if error else ""), flush=True)
+
+    def _fields(self, error: str | None = None) -> dict:
+        return {
+            "id": self.id,
+            "state": self.state,
+            **self.about,
+            "error": error,
+            "boot": self.system.boot,
+            "step": self.step,
+            "progress": None if self.progress is None else round(self.progress, 3),
+        }
+
+    def at(self, step: str, done: float = 0.0):
+        """How far `step` is (0..1). Written when the step changes and
+        every PROGRESS_EVERY seconds, without waiting for the disk: the
+        next one comes soon."""
+        start, end = STEPS[step]
+        changed = step != self.step
+        self.step = step
+        self.progress = start + (end - start) * min(max(done, 0.0), 1.0)
+        now = self.system.clock()
+        if changed or now - self._told >= PROGRESS_EVERY:
+            self._told = now
+            tmp = self.paths.status.with_name("status.json.new")
+            tmp.write_text(json.dumps(self._fields()))
+            os.chmod(tmp, 0o644)
+            os.replace(tmp, self.paths.status)
 
     def healthy(self, version: str, timeout: float) -> bool:
         """The service answers as `version` with the UI connected, and both
         still do HEALTH_HOLD seconds later without a restart in between."""
         system = self.system
-        deadline = system.clock() + timeout
+        started = system.clock()
+        deadline = started + timeout
+
+        def wait(seconds: float):
+            # In slices, so the progress moves. Never quite full: only
+            # "done" is.
+            until = system.clock() + seconds
+            while (left := until - system.clock()) > 0:
+                system.sleep(min(2.0, left))
+                self.at("check", min(0.95, (system.clock() - started) / CHECK_USUALLY))
+
+        self.at("check")
         while system.clock() < deadline:
             if self._up(version):
                 before = system.restarts()
-                system.sleep(HEALTH_HOLD)
+                wait(HEALTH_HOLD)
                 if self._up(version) and system.restarts() == before:
                     return True
             else:
-                system.sleep(2)
+                wait(2)
         return False
 
     def _up(self, version: str) -> bool:
@@ -423,10 +500,10 @@ class Updater:
             self.confirm(HEALTH_TIMEOUT)  # an earlier one first
             self.id = str(time.time_ns())
             self.about = {}
-        self.status("verifying")
+        self.status("verifying", step="copy")
         try:
             manifest, tarball = self._check()
-            self.status("installing")
+            self.status("installing", step="unpack")
             release = self._unpack(manifest, tarball)
         except Refused as refused:
             print(f"gpi-update: {refused}", file=sys.stderr, flush=True)
@@ -448,7 +525,7 @@ class Updater:
         self.system.sync()
         shutil.rmtree(paths.staging, ignore_errors=True)
         # From here a power cut is finished by `confirm` at the next boot.
-        self.status("restarting")
+        self.status("restarting", step="restart")
         self.system.restart()
         return self._settle(pending, HEALTH_TIMEOUT)
 
@@ -457,6 +534,7 @@ class Updater:
         try:
             pending = json.loads(self.paths.pending.read_text())
             self.about = {"version": pending["version"], "build": pending["build"]}
+            self.state = "restarting"
         except FileNotFoundError:
             return True
         except (OSError, ValueError, KeyError, TypeError):
@@ -481,6 +559,7 @@ class Updater:
             return True
         previous = pending["previous"]
         if previous and (paths.releases / previous).is_dir():
+            self.status("restarting", step="rollback")
             switch(paths, previous)
             self.system.sync()
             paths.pending.unlink(missing_ok=True)
@@ -516,7 +595,8 @@ class Updater:
         if shutil.disk_usage(paths.opt).free < need:
             raise Refused("disk", f"needs {need} bytes free")
         tarball = paths.staging / "release.tar.gz"
-        size, sha256 = copy_in(paths.inbox / manifest.name, tarball, manifest.size)
+        whole = max(manifest.size, 1)
+        size, sha256 = copy_in(paths.inbox / manifest.name, tarball, manifest.size, lambda done: self.at("copy", done / whole))
         if size != manifest.size or sha256 != manifest.sha256:
             raise Refused("checksum", "the tarball isn't the one the manifest names")
         return manifest, tarball
@@ -528,14 +608,16 @@ class Updater:
         partial = paths.releases / (release + ".partial")
         try:
             partial.mkdir(mode=0o755)
-            unpack(tarball, partial, manifest.unpacked)
+            whole = max(manifest.unpacked, 1)
+            unpack(tarball, partial, manifest.unpacked, lambda done: self.at("unpack", done / whole))
             tarball.unlink()
             env = f"GPI_RELEASE={manifest.version}\nGPI_COMMIT={manifest.commit[:7]}\nGPI_BUILD={manifest.build}\n"
             (partial / "release.env").write_text(env)
             os.chmod(partial / "release.env", 0o644)
             own(partial, paths.releases)
+            self.at("link")
             if paths.current.is_dir():
-                link_same(partial, paths.current.resolve())
+                link_same(partial, paths.current.resolve(), lambda done: self.at("link", done / whole))
             self.system.sync()
             os.rename(partial, paths.releases / release)
             _sync_dir(paths.releases)

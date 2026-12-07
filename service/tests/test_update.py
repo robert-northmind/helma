@@ -153,8 +153,10 @@ class Device:
             self.write_status(state, ident, error if state in ("failed", "rolledBack") else None)
             await asyncio.sleep(0.03)
 
-    def write_status(self, state, ident="run-1", error=None, boot="boot-1", version="0.1.0+11"):
-        self.status.write_text(json.dumps({"id": ident, "state": state, "version": version, "build": 11, "error": error, "boot": boot}))
+    def write_status(self, state, ident="run-1", error=None, boot="boot-1", version="0.1.0+11", **more):
+        """`more`: step and progress, which an older updater doesn't write."""
+        status = {"id": ident, "state": state, "version": version, "build": 11, "error": error, "boot": boot, **more}
+        self.status.write_text(json.dumps(status))
 
 
 @pytest.fixture
@@ -193,6 +195,7 @@ async def test_finds_a_newer_release(device, github, keys):
         "version": "0.1.0+10",
         "available": {"version": "0.1.0+11", "size": manifest["artifact"]["size"], "notes": "Faster start.\nNew games."},
         "progress": None,
+        "step": None,
         "error": None,
         "notice": None,
     }
@@ -481,3 +484,58 @@ async def test_api(device, github, keys, tmp_path, aiohttp_client, monkeypatch):
     assert (await client.post("/api/update/seen")).status == 204
     assert (await (await client.get("/api/update")).json())["notice"] is None
     store.close()
+
+
+async def test_the_updaters_step_and_progress_are_passed_on(device, github, keys):
+    github.publish(keys[0], "0.1.0+11")
+    device.updater = []  # the test writes the status itself
+    updates = device.updates()
+    await checked(updates)
+    assert updates.install()
+    await until(lambda: updates.phase == "verifying")
+    state = updates.state()
+    assert (state["step"], state["progress"]) == (None, None)  # the updater hasn't said anything yet
+
+    def shown():
+        state = updates.state()
+        return state["state"], state["step"], state["progress"], state["available"]["version"]
+
+    for state, step, progress in [
+        ("verifying", "copy", 0.05),
+        ("installing", "unpack", 0.3),
+        ("installing", "link", 0.5),
+        ("restarting", "restart", 0.69),
+        ("restarting", "check", 0.8),
+        ("restarting", "rollback", None),
+    ]:
+        device.write_status(state, step=step, progress=progress)
+        await until(lambda: shown() == (state, step, progress, "0.1.0+11"))
+    changes = device.changes
+    await asyncio.sleep(0.05)
+    assert device.changes == changes  # nothing new: nothing told
+    device.write_status("rolledBack", error="unhealthy", step=None, progress=None)
+    await until(lambda: updates.notice is not None)
+    state = updates.state()
+    assert (state["state"], state["step"], state["progress"]) == ("idle", None, None)
+
+
+async def test_an_updater_that_says_no_progress(device, github, keys):
+    """One installed before it wrote step and progress."""
+    device.write_status("restarting")
+    updates = device.updates(version="0.1.0+11")
+    updates.start()
+    state = updates.state()
+    assert (state["state"], state["step"], state["progress"]) == ("restarting", None, None)
+    device.write_status("restarting", step=7, progress="much")  # nonsense is no progress either
+    await asyncio.sleep(0.05)
+    assert (updates.state()["step"], updates.state()["progress"]) == (None, None)
+    await updates.close()
+
+
+async def test_start_in_the_health_check_shows_how_far_it_is(device):
+    device.write_status("restarting", step="check", progress=0.82)
+    updates = device.updates(version="0.1.0+11")
+    updates.start()
+    state = updates.state()
+    assert (state["state"], state["step"], state["progress"], state["available"]["version"]) == ("restarting", "check", 0.82, "0.1.0+11")
+    await updates.close()

@@ -28,14 +28,20 @@ while the repository is private) and GPI_UPDATE_PRERELEASE=1 (also take
 prereleases, for testing). The token is only sent to GitHub's API, never
 on to where a download redirects, and never logged.
 
-state(): {state, version, available, progress, error, notice}
+state(): {state, version, available, progress, step, error, notice}
     state      idle | checking | upToDate | available | needsSetup |
                downloading | verifying | installing | restarting | failed
     version    the running release ("0.2.0+123"), or null
     available  {version, size, notes} | null: the release found (also
                while it installs, and with needsSetup: it needs
                scripts/setup_device.sh run again first)
-    progress   0..1 while downloading, else null
+    progress   0..1: of the download while downloading; of the whole
+               install while the updater runs (null from an updater that
+               doesn't say); else null
+    step       what the updater is doing: copy (verifying) | unpack | link
+               (installing) | restart | check (the new release has to
+               prove healthy) | rollback (restarting; it didn't, and the
+               release before comes back) | null
     error      with failed: offline (GitHub not reached) | unreachable
                (GitHub said no: no such repository, or a missing or bad
                token) | signature | power (under-voltage: charge first) |
@@ -197,6 +203,8 @@ class Updates:
         self.phase = "idle"
         self.error: str | None = None
         self.progress: float | None = None
+        self.step: str | None = None  # the updater's, with its progress
+        self.install_progress: float | None = None
         self.found: dict | None = None  # {version, build, size, notes, name, sha256, unpacked, url}
         self.notice: dict | None = None
         self._task: asyncio.Task | None = None
@@ -209,7 +217,8 @@ class Updates:
             "state": self.phase,
             "version": self.version,
             "available": found and {"version": found["version"], "size": found["size"], "notes": found["notes"]},
-            "progress": self.progress if self.phase == "downloading" else None,
+            "progress": self.progress if self.phase == "downloading" else self.install_progress if self.phase in IN_FLIGHT else None,
+            "step": self.step if self.phase in IN_FLIGHT else None,
             "error": self.error if self.phase == "failed" else None,
             "notice": self.notice,
         }
@@ -239,8 +248,8 @@ class Updates:
         if state == "restarting" or (state in IN_FLIGHT and status.get("boot") == self.boot):
             # Mid-install (this is the restart), or the boot after a power
             # cut, where gpi-update-confirm finishes it.
-            self.phase = state
             self.found = {"version": status.get("version"), "size": None, "notes": ""}
+            self._mirror(state, status)
             self.busy(True)
             self._task = asyncio.create_task(self._follow(status.get("id"), started=True))
         elif state in IN_FLIGHT:
@@ -505,6 +514,7 @@ class Updates:
         if done != found["size"] or await asyncio.to_thread(_sha256, target) != found["sha256"]:
             await self._download(found, target)
         self.progress = None
+        self.step = self.install_progress = None
         before = (self._status() or {}).get("id")
         self._set("verifying")
         if not await self.start_updater():
@@ -553,7 +563,7 @@ class Updates:
                         self._finish(status)
                         return
                     if state in IN_FLIGHT:
-                        self._set(state)
+                        self._mirror(state, status)
                 elif loop.time() - begun > START_TIMEOUT:
                     raise Failed("failed", "the updater didn't start")
                 await asyncio.sleep(self.poll)
@@ -563,6 +573,17 @@ class Updates:
             log.warning("update: %s", failed)
             self._set("failed", failed.code)
 
+    def _mirror(self, state: str, status: dict):
+        """The updater's state, step and progress, as far as it says."""
+        step = status.get("step")
+        progress = status.get("progress")
+        step = step if isinstance(step, str) else None
+        progress = min(max(float(progress), 0.0), 1.0) if isinstance(progress, (int, float)) and not isinstance(progress, bool) else None
+        if (state, step, progress) != (self.phase, self.step, self.install_progress):
+            self.phase, self.error = state, None
+            self.step, self.install_progress = step, progress
+            self.changed()
+
     def _finish(self, status: dict):
         self.busy(False)
         result = status["state"]
@@ -571,6 +592,7 @@ class Updates:
         self._result(status)
         self.found = None
         self.phase, self.error = "idle", None
+        self.step = self.install_progress = None
         self.changed()
 
 

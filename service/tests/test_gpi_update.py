@@ -118,7 +118,16 @@ def test_installs_a_signed_release(device, keys):
     assert (new / "ui" / "app.so").read_text() == "app 11"
     assert os.access(new / "ui" / "flutter-pi", os.X_OK)
     assert system.restarted == 1
-    assert status(device) == {"id": status(device)["id"], "state": "done", "version": "0.1.0+11", "build": 11, "error": None, "boot": "boot-1"}
+    assert status(device) == {
+        "id": status(device)["id"],
+        "state": "done",
+        "version": "0.1.0+11",
+        "build": 11,
+        "error": None,
+        "boot": "boot-1",
+        "step": None,
+        "progress": 1.0,
+    }
     assert not device.pending.exists() and not device.staging.exists()
     # The one before stays for the way back; older ones go.
     assert sorted(p.name for p in device.releases.iterdir()) == sorted([OLD, new.name])
@@ -371,3 +380,70 @@ def test_an_interrupted_install_leaves_no_half_release(device, keys, monkeypatch
     assert os.readlink(device.current) == f"releases/{OLD}"
     assert sorted(p.name for p in device.releases.iterdir()) == sorted([OLD, OLDER])
     assert not device.staging.exists()
+
+
+def _written(monkeypatch) -> list[tuple]:
+    """Every status written from now on: (state, step, progress)."""
+    seen = []
+    fields = gpi_update.Updater._fields
+
+    def record(self, error=None):
+        out = fields(self, error)
+        seen.append((out["state"], out["step"], out["progress"]))
+        return out
+
+    monkeypatch.setattr(gpi_update.Updater, "_fields", record)
+    return seen
+
+
+class Ticking(FakeSystem):
+    """Time passes with every look at the clock, so progress is written."""
+
+    def clock(self):
+        self.now += gpi_update.PROGRESS_EVERY
+        return self.now
+
+
+def test_progress_goes_up_through_the_steps(device, keys, monkeypatch):
+    release(device, keys)
+    seen = _written(monkeypatch)
+    assert gpi_update.Updater(device, Ticking(device)).install() is True
+    states = [state for state, _, _ in seen]
+    assert [s for i, s in enumerate(states) if i == 0 or states[i - 1] != s] == ["verifying", "installing", "restarting", "done"]
+    steps = [step for _, step, _ in seen]
+    assert [s for i, s in enumerate(steps) if i == 0 or steps[i - 1] != s] == ["copy", "unpack", "link", "restart", "check", None]
+    progress = [p for _, _, p in seen]
+    assert progress == sorted(progress) and progress[0] == 0.0 and progress[-1] == 1.0
+    # Each step stays in its own part of the whole, and "check" never fills it.
+    for state, step, p in seen[:-1]:
+        start, end = gpi_update.STEPS[step]
+        assert start <= p <= end and p < 1.0, (state, step, p)
+    assert seen[0] == ("verifying", "copy", 0.0)
+    assert ("installing", "unpack", 0.13) in seen and ("restarting", "restart", 0.69) in seen
+    assert json.loads(device.status.read_text())["progress"] == 1.0
+
+
+def test_progress_is_not_written_all_the_time(device, keys, monkeypatch):
+    release(device, keys)
+    seen = _written(monkeypatch)
+    # The clock only moves in the health check's waits.
+    assert gpi_update.Updater(device, FakeSystem(device)).install() is True
+    before_check = [entry for entry in seen if entry[1] in ("copy", "unpack", "link", "restart")]
+    assert [step for _, step, _ in before_check] == ["copy", "unpack", "link", "restart"]
+    checks = [p for _, step, p in seen if step == "check"]
+    assert 2 <= len(checks) <= gpi_update.HEALTH_HOLD / gpi_update.PROGRESS_EVERY + 2
+
+
+def test_going_back_says_so_and_has_no_progress(device, keys, monkeypatch):
+    release(device, keys)
+    seen = _written(monkeypatch)
+    assert gpi_update.Updater(device, FakeSystem(device, broken={"0.1.0+11"})).install() is False
+    assert seen[-2:] == [("restarting", "rollback", None), ("rolledBack", None, None)]
+    checks = [p for _, step, p in seen if step == "check"]
+    assert max(checks) <= gpi_update.STEPS["check"][0] + 0.95 * 0.25 + 0.001
+
+
+def test_a_refused_release_has_no_progress(device, keys):
+    make_release(device.inbox, keys[1], "0.1.0+11", FILES)
+    result = refused(device)
+    assert (result["step"], result["progress"]) == (None, None)

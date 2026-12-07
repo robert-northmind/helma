@@ -106,8 +106,8 @@ HTTP
     GET /api/health         {version, ui}: the running release and whether
                             a UI is connected; the updater asks after it
                             switched releases (system/update/gpi-update)
-    GET /api/update         {state, version, available, progress, error,
-                            notice} for Parent mode -> Software update
+    GET /api/update         {state, version, available, progress, step,
+                            error, notice} for Parent mode -> Software update
                             (see update.py)
     POST /api/update/check  202: looks for a newer release; 409 while an
                             install runs. {"type": "update"} follows
