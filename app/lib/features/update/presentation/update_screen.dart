@@ -12,13 +12,13 @@ import '../../../core/widgets/confirm_overlay.dart';
 import '../../../core/widgets/themed_page.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../parent_mode/presentation/max_volume_screen.dart';
-import 'update_notice.dart';
 import 'update_view_model.dart';
+import 'updating_screen.dart';
 
 /// Parent mode → Software update. Looks for a newer version when it opens;
 /// A installs the one found (after asking) or looks again; B goes back, or
-/// stops a download. While the install itself runs no button does
-/// anything: it ends with Helma restarting.
+/// stops a download. Once the download is done the install has its own
+/// screen ([UpdatingScreen]), which the router puts over this one.
 class UpdateScreen extends ConsumerWidget {
   const UpdateScreen({super.key});
 
@@ -37,8 +37,6 @@ class UpdateScreen extends ConsumerWidget {
           break;
         case _ when state.confirm && a != PadAction.a:
           break; // only A or B while asking
-        case _ when phase.locked:
-          break; // it ends by itself
         case PadAction.a:
           actions.activate();
         case PadAction.b:
@@ -149,15 +147,13 @@ class UpdateScreen extends ConsumerWidget {
                     children: [
                       if (view?.a case final a?)
                         ButtonHint(button: 'A', label: a),
-                      if (!phase.locked) ...[
-                        const SizedBox(width: 20),
-                        ButtonHint(
-                          button: 'B',
-                          label: phase == UpdatePhase.downloading
-                              ? l10n.cancel
-                              : l10n.back,
-                        ),
-                      ],
+                      const SizedBox(width: 20),
+                      ButtonHint(
+                        button: 'B',
+                        label: phase == UpdatePhase.downloading
+                            ? l10n.cancel
+                            : l10n.back,
+                      ),
                     ],
                   ),
                 ],
@@ -208,20 +204,6 @@ _View _view(UpdateInfo info, AppLocalizations l10n, BuildContext context) {
 
   final found = info.available;
   final version = found == null ? '' : versionLabel(found.version);
-  // How the last install ended comes first, until A or leaving.
-  if (info.notice case final notice?) {
-    return view(
-      notice.result == UpdateResult.done
-          ? Icons.check_circle_rounded
-          : Icons.warning_rounded,
-      updateNoticeText(notice, l10n),
-      note: notice.result == UpdateResult.failed
-          ? _errorText(notice.error, l10n)
-          : null,
-      a: l10n.ok,
-      warn: notice.result != UpdateResult.done,
-    );
-  }
   return switch (info.phase) {
     UpdatePhase.idle ||
     UpdatePhase.checking => view(Icons.search_rounded, l10n.updateChecking),
@@ -252,22 +234,14 @@ _View _view(UpdateInfo info, AppLocalizations l10n, BuildContext context) {
       ),
       progress: info.progress ?? 0,
     ),
-    UpdatePhase.verifying || UpdatePhase.installing => view(
-      Icons.system_update_rounded,
-      l10n.updateInstalling,
-      note: l10n.updateDontSwitchOff,
-      progress: null,
-    ),
-    UpdatePhase.restarting => view(
-      Icons.restart_alt_rounded,
-      l10n.updateRestarting,
-      note: l10n.updateDontSwitchOff,
-    ),
+    // The install's own screen covers this one; only on the way there.
+    UpdatePhase.verifying || UpdatePhase.installing || UpdatePhase.restarting =>
+      view(Icons.system_update_rounded, l10n.updateStepInstall(version)),
     UpdatePhase.failed => view(
       info.error == UpdateError.offline
           ? Icons.wifi_off_rounded
           : Icons.warning_rounded,
-      _errorText(info.error, l10n),
+      updateErrorText(info.error, l10n),
       a: l10n.tryAgain,
       warn: true,
     ),
@@ -280,17 +254,3 @@ String _megabytes(int bytes, BuildContext context) {
   );
   return '${whole.format((bytes / 1e6).ceil())} MB';
 }
-
-String _errorText(UpdateError? error, AppLocalizations l10n) => switch (error) {
-  UpdateError.offline => l10n.updateOffline,
-  UpdateError.unreachable => l10n.updateUnreachable,
-  UpdateError.signature => l10n.updateSignature,
-  UpdateError.power => l10n.updatePower,
-  UpdateError.disk => l10n.updateDisk,
-  UpdateError.checksum => l10n.updateChecksum,
-  UpdateError.needsSetup => l10n.updateSetupFirst,
-  UpdateError.interrupted => l10n.updateInterrupted,
-  UpdateError.unhealthy ||
-  UpdateError.failed ||
-  null => l10n.somethingWentWrong,
-};

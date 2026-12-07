@@ -989,13 +989,67 @@
       }
     }
   },
-  "updateInstalling": "Installing…",
-  "@updateInstalling": {
-    "description": "Software update: the new version is checked and unpacked"
+  "updateStepCopy": "Checking version {version}…",
+  "@updateStepCopy": {
+    "description": "Software update, installing: the download is checked",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   },
-  "updateRestarting": "Restarting…",
-  "@updateRestarting": {
-    "description": "Software update: the player restarts into the new version"
+  "updateStepInstall": "Installing version {version}…",
+  "@updateStepInstall": {
+    "description": "Software update, installing: the new version is unpacked",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateStepRestart": "Restarting with version {version}…",
+  "@updateStepRestart": {
+    "description": "Software update, installing: the player restarts into the new version",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateStepCheck": "Checking that version {version} works…",
+  "@updateStepCheck": {
+    "description": "Software update, installing: the new version has to prove it runs",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateStepRollback": "Version {version} didn't start. Going back to the version from before…",
+  "@updateStepRollback": {
+    "description": "Software update, installing: the new version failed and the old one is put back",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateTakes": "This takes about 3 minutes.",
+  "@updateTakes": {
+    "description": "Software update, installing: how long, when progress isn't known"
+  },
+  "updateTimeLeft": "{minutes, plural, =1{About 1 minute left.} other{About {minutes} minutes left.}}",
+  "@updateTimeLeft": {
+    "description": "Software update, installing: rough time left",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "updateAlmostDone": "Almost done.",
+  "@updateAlmostDone": {
+    "description": "Software update, installing: under a minute left"
   },
   "updateDontSwitchOff": "Don't switch Helma off.",
   "@updateDontSwitchOff": {

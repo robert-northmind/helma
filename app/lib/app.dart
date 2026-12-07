@@ -8,7 +8,6 @@ import 'core/theme/app_theme.dart';
 import 'core/widgets/play_notice.dart';
 import 'core/widgets/status_bar.dart';
 import 'features/splash/domain/app_ready_provider.dart';
-import 'features/update/presentation/update_notice.dart';
 import 'l10n/app_localizations.dart';
 
 /// Root widget; expects a `ProviderScope` above it.
@@ -62,19 +61,19 @@ class _WithStatusBar extends ConsumerWidget {
         if (ready)
           const Positioned.fill(child: IgnorePointer(child: PlayNotice())),
         if (ready)
-          const Positioned.fill(child: IgnorePointer(child: UpdateNoticeBox())),
-        if (ready)
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            // Not over the learning games and Time's up, which use the
-            // whole screen.
+            // Not over the learning games, Time's up and an update
+            // installing, which use the whole screen.
             child: ListenableBuilder(
               listenable: route,
               builder: (_, _) {
                 final path = route.currentConfiguration.uri.path;
-                return Routes.isLearn(path) || path == Routes.timeUp
+                return Routes.isLearn(path) ||
+                        path == Routes.timeUp ||
+                        path == Routes.updating
                     ? const SizedBox()
                     : const StatusBar();
               },

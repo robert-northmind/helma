@@ -1306,17 +1306,53 @@ abstract class AppLocalizations {
   /// **'Downloading… {percent}'**
   String updateDownloading(String percent);
 
-  /// Software update: the new version is checked and unpacked
+  /// Software update, installing: the download is checked
   ///
   /// In en, this message translates to:
-  /// **'Installing…'**
-  String get updateInstalling;
+  /// **'Checking version {version}…'**
+  String updateStepCopy(String version);
 
-  /// Software update: the player restarts into the new version
+  /// Software update, installing: the new version is unpacked
   ///
   /// In en, this message translates to:
-  /// **'Restarting…'**
-  String get updateRestarting;
+  /// **'Installing version {version}…'**
+  String updateStepInstall(String version);
+
+  /// Software update, installing: the player restarts into the new version
+  ///
+  /// In en, this message translates to:
+  /// **'Restarting with version {version}…'**
+  String updateStepRestart(String version);
+
+  /// Software update, installing: the new version has to prove it runs
+  ///
+  /// In en, this message translates to:
+  /// **'Checking that version {version} works…'**
+  String updateStepCheck(String version);
+
+  /// Software update, installing: the new version failed and the old one is put back
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} didn\'t start. Going back to the version from before…'**
+  String updateStepRollback(String version);
+
+  /// Software update, installing: how long, when progress isn't known
+  ///
+  /// In en, this message translates to:
+  /// **'This takes about 3 minutes.'**
+  String get updateTakes;
+
+  /// Software update, installing: rough time left
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{About 1 minute left.} other{About {minutes} minutes left.}}'**
+  String updateTimeLeft(int minutes);
+
+  /// Software update, installing: under a minute left
+  ///
+  /// In en, this message translates to:
+  /// **'Almost done.'**
+  String get updateAlmostDone;
 
   /// Software update: while installing
   ///

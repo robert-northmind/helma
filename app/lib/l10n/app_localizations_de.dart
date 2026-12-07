@@ -734,10 +734,46 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get updateInstalling => 'Installiere…';
+  String updateStepCopy(String version) {
+    return 'Prüfe Version $version…';
+  }
 
   @override
-  String get updateRestarting => 'Starte neu…';
+  String updateStepInstall(String version) {
+    return 'Installiere Version $version…';
+  }
+
+  @override
+  String updateStepRestart(String version) {
+    return 'Starte mit Version $version neu…';
+  }
+
+  @override
+  String updateStepCheck(String version) {
+    return 'Prüfe, ob Version $version läuft…';
+  }
+
+  @override
+  String updateStepRollback(String version) {
+    return 'Version $version ist nicht gestartet. Zurück zur Version von vorher…';
+  }
+
+  @override
+  String get updateTakes => 'Das dauert etwa 3 Minuten.';
+
+  @override
+  String updateTimeLeft(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Noch etwa $minutes Minuten.',
+      one: 'Noch etwa 1 Minute.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get updateAlmostDone => 'Gleich fertig.';
 
   @override
   String get updateDontSwitchOff => 'Schalte Helma nicht aus.';

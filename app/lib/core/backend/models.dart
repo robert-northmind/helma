@@ -882,6 +882,23 @@ enum UpdateError {
 /// How the last install ended.
 enum UpdateResult { done, rolledBack, failed }
 
+/// What the updater is doing while [UpdatePhase.locked].
+enum UpdateStep {
+  /// Copying the download and checking its signature and checksum.
+  copy,
+  unpack,
+
+  /// Sharing unchanged files with the release before.
+  link,
+  restart,
+
+  /// The new release runs and has to prove healthy.
+  check,
+
+  /// It didn't: the release before comes back.
+  rollback,
+}
+
 /// A newer release, as found by a check.
 class AvailableUpdate extends Equatable {
   const AvailableUpdate({required this.version, this.size, this.notes = ''});
@@ -921,6 +938,7 @@ class UpdateInfo extends Equatable {
     this.version,
     this.available,
     this.progress,
+    this.step,
     this.error,
     this.notice,
   });
@@ -933,8 +951,16 @@ class UpdateInfo extends Equatable {
   /// The release found; also while it downloads and installs.
   final AvailableUpdate? available;
 
-  /// 0..1 while downloading.
+  /// 0..1: of the download while downloading; of the whole install while
+  /// [UpdatePhase.locked] (null when the updater doesn't say).
   final double? progress;
+
+  /// While [UpdatePhase.locked]; null when the updater doesn't say.
+  final UpdateStep? step;
+
+  /// An install runs, or how the last one ended hasn't been seen: its
+  /// screen covers every other one.
+  bool get covers => phase.locked || notice != null;
 
   /// With [UpdatePhase.failed].
   final UpdateError? error;
@@ -946,6 +972,7 @@ class UpdateInfo extends Equatable {
     version,
     available,
     progress,
+    step,
     error,
     notice,
   ];

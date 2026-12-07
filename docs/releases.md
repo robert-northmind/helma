@@ -51,6 +51,8 @@ The updater ([`system/update/gpi-update`](../system/update/gpi-update)) runs as 
 
 It then unpacks to `/opt/gpi/releases/`, shares unchanged files with the release before, switches `/opt/gpi/current` in one step and restarts the player. The new release counts as healthy when the service answers with the new version, the UI is connected, and both are still up 20 s later without a restart. If that doesn't happen within two minutes, `current` goes back to the release before and the player restarts again. If the power goes out after the switch, `gpi-update-confirm.service` does the same check at the next boot. The running release and the one before are kept.
 
+While it works the updater writes `/opt/gpi/update/status.json`: `state`, the `version` being installed, the `step` (`copy`, `unpack`, `link`, `restart`, `check`, `rollback`) and `progress`, 0 to 1 over the whole install, weighted by how long each step takes on a Pi Zero 2 W (about 20 s to copy and check, 80 s to unpack and link, 45 s to restart and prove healthy). The service passes it to the UI, which shows it until the install ends and a parent has pressed A on the result. An updater installed before this (it is on the root filesystem, so only a setup replaces it) writes no `step` or `progress`; the UI then shows the install without a bar.
+
 Nothing is installed while the battery is low or the data partition is short of space.
 
 ### What an update can't change

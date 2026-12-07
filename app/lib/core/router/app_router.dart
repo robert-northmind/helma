@@ -19,7 +19,9 @@ import '../../features/library/presentation/library_screen.dart';
 import '../../features/now_playing/presentation/now_playing_screen.dart';
 import '../../features/save_spotify/presentation/save_spotify_screen.dart';
 import '../../features/parent_mode/domain/parent_lock.dart';
+import '../../features/update/domain/update_status.dart';
 import '../../features/update/presentation/update_screen.dart';
+import '../../features/update/presentation/updating_screen.dart';
 import '../../features/parent_mode/presentation/max_volume_screen.dart';
 import '../../features/parent_mode/presentation/parent_mode_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
@@ -60,6 +62,10 @@ abstract final class Routes {
   /// The listening timer ran out: over everything until dismissed, or
   /// while Helma is locked.
   static const timeUp = '/time-up';
+
+  /// An update installs, or has ended and nobody has seen how: over
+  /// everything until it is done and A said OK.
+  static const updating = '/updating';
 
   /// Add network nearby [ssid] from a phone, over the Wi-Fi list.
   static String addNetwork(String ssid) =>
@@ -191,22 +197,37 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     (_, _) => timerChanges.value++,
   );
   ref.onDispose(timerChanges.dispose);
-  String? coveredByTimeUp;
-  String? timeUp(BuildContext _, GoRouterState state) {
+  // An update installs, or its result waits to be seen: the same, with
+  // its own screen. Time's up comes first: a locked Helma stays locked.
+  final updateChanges = ValueNotifier(0);
+  ref.listen(
+    updateStatusProvider.select((u) => u?.covers ?? false),
+    (_, _) => updateChanges.value++,
+  );
+  ref.onDispose(updateChanges.dispose);
+  String? covered;
+  String? cover(BuildContext _, GoRouterState state) {
     final path = state.matchedLocation;
     if (path == Routes.splash) return null;
-    final shown = path == Routes.timeUp;
-    if (ref.read(listenTimerProvider).blocks) {
-      if (shown) return null;
-      // Not Parent mode's screens, which lock on the way.
-      coveredByTimeUp = path.startsWith(Routes.parentMode)
-          ? Routes.home
-          : state.uri.toString();
-      return Routes.timeUp;
+    final shown = path == Routes.timeUp || path == Routes.updating;
+    final want = ref.read(listenTimerProvider).blocks
+        ? Routes.timeUp
+        : (ref.read(updateStatusProvider)?.covers ?? false)
+        ? Routes.updating
+        : null;
+    if (want != null) {
+      if (path == want) return null;
+      if (!shown) {
+        // Not Parent mode's screens, which lock on the way.
+        covered = path.startsWith(Routes.parentMode)
+            ? Routes.home
+            : state.uri.toString();
+      }
+      return want;
     }
     if (!shown) return null;
-    final back = coveredByTimeUp ?? Routes.home;
-    coveredByTimeUp = null;
+    final back = covered ?? Routes.home;
+    covered = null;
     return back;
   }
 
@@ -214,8 +235,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   // telemetry sees screens without item ids.
   final router = GoRouter(
     initialLocation: Routes.splash,
-    refreshListenable: Listenable.merge([lockChanges, timerChanges]),
-    redirect: timeUp,
+    refreshListenable: Listenable.merge([
+      lockChanges,
+      timerChanges,
+      updateChanges,
+    ]),
+    redirect: cover,
     observers: [if (faroCollectorUrl != null) FaroNavigationObserver()],
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
@@ -333,6 +358,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: Routes.timeUp,
         pageBuilder: slide(
           (_) => const TimeUpScreen(),
+          from: const Offset(0, 1),
+          full: true,
+        ),
+      ),
+      GoRoute(
+        path: Routes.updating,
+        pageBuilder: slide(
+          (_) => const UpdatingScreen(),
           from: const Offset(0, 1),
           full: true,
         ),

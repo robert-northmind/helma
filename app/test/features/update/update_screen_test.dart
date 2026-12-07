@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpi_player/app.dart';
@@ -10,13 +10,13 @@ import 'package:gpi_player/core/router/app_router.dart';
 import 'package:gpi_player/features/parent_mode/domain/parent_lock.dart';
 import 'package:gpi_player/features/parent_mode/presentation/pin_pad.dart';
 import 'package:gpi_player/features/splash/domain/app_ready_provider.dart';
-import 'package:gpi_player/features/update/presentation/update_notice.dart';
+import 'package:gpi_player/features/update/presentation/update_art.dart';
 import 'package:gpi_player/features/update/presentation/update_screen.dart';
 
 import '../../support/fonts.dart';
 
-/// A check takes 200 ms, the download 10 × 50 ms, and each of the three
-/// install steps 200 ms.
+/// A check takes 200 ms, the download 10 × 50 ms, and each of the nine
+/// things the updater says while it installs 200 ms.
 FakeBackend _fake() => FakeBackend()
   ..parentPinValue = '1234'
   ..updateCheckTime = const Duration(milliseconds: 200)
@@ -67,8 +67,30 @@ Future<void> _wait(WidgetTester tester, int ms) async {
   await tester.pump(const Duration(milliseconds: 20));
 }
 
+/// Lets the fake go on until [there], and the screen show it.
+Future<void> _until(WidgetTester tester, bool Function() there) async {
+  for (var i = 0; i < 300 && !there(); i++) {
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  expect(there(), isTrue);
+  await tester.pump(const Duration(milliseconds: 45));
+  await tester.pump(const Duration(milliseconds: 5));
+}
+
 String _headline(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const ValueKey('update-headline'))).data!;
+
+String _step(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const ValueKey('update-step'))).data!;
+
+String _result(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const ValueKey('update-result'))).data!;
+
+double? _bar(WidgetTester tester) => tester
+    .widget<LinearProgressIndicator>(
+      find.byKey(const ValueKey('update-install-progress')),
+    )
+    .value;
 
 String _path(ProviderContainer c) =>
     c.read(appRouterProvider).routerDelegate.currentConfiguration.uri.path;
@@ -111,31 +133,63 @@ void main() {
 
     await _wait(tester, 500); // downloaded: the updater has it
     expect(b.updateInfo.phase, UpdatePhase.verifying);
-    expect(_headline(tester), 'Installing…');
-    expect(find.text("Don't switch Helma off."), findsOneWidget);
+    // The install's own screen, naming the version being installed and
+    // never the one that still runs.
+    expect(_path(c), Routes.updating);
+    expect(find.byType(UpdateArt), findsOneWidget);
+    expect(_step(tester), 'Checking version 0.2.0 (124)…');
+    expect(find.textContaining('0.1.0'), findsNothing);
+    expect(_bar(tester), 0);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('update-time'))).data,
+      "About 3 minutes left. Don't switch Helma off.",
+    );
     // No way out now: it ends with a restart.
     expect(find.text('Back'), findsNothing);
     expect(find.text('Cancel'), findsNothing);
+    expect(find.text('OK'), findsNothing);
     for (final key in [
       LogicalKeyboardKey.escape,
       LogicalKeyboardKey.home,
       LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.keyX,
+      LogicalKeyboardKey.space,
     ]) {
       await _press(tester, key);
-      expect(_path(c), Routes.update);
+      expect(_path(c), Routes.updating);
     }
 
-    await _wait(tester, 700);
-    expect(_headline(tester), 'Helma now has version 0.2.0 (124).');
-    expect(find.text('Installed version: 0.2.0 (124)'), findsOneWidget);
-    expect(find.byType(UpdateNoticeBox), findsOneWidget);
-    expect(find.byKey(const ValueKey('update-notice')), findsNothing);
+    // One bar across the steps.
+    await _until(tester, () => b.updateInfo.progress == 0.3);
+    expect(_step(tester), 'Installing version 0.2.0 (124)…');
+    expect(_bar(tester), 0.3);
+    await _until(tester, () => b.updateInfo.step == UpdateStep.restart);
+    expect(_step(tester), 'Restarting with version 0.2.0 (124)…');
+    await _until(tester, () => b.updateInfo.progress == 0.9);
+    expect(_step(tester), 'Checking that version 0.2.0 (124) works…');
+    expect(_bar(tester), 0.9);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('update-time'))).data,
+      "Almost done. Don't switch Helma off.",
+    );
 
-    // OK: seen, and it looks again.
+    await _until(tester, () => b.updateInfo.notice != null);
+    expect(_result(tester), 'Helma now has version 0.2.0 (124).');
+    // It stays until a parent has seen it, however long that takes.
+    await tester.pump(const Duration(minutes: 5));
+    expect(_result(tester), 'Helma now has version 0.2.0 (124).');
+    expect(b.updateInfo.notice, isNotNull);
+    for (final key in [LogicalKeyboardKey.escape, LogicalKeyboardKey.home]) {
+      await _press(tester, key);
+      expect(b.updateInfo.notice, isNotNull);
+      expect(_path(c), Routes.updating);
+    }
+
+    // OK: seen. Parent mode locked on the way, so: the shelves.
     await _press(tester, LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
     expect(b.updateInfo.notice, isNull);
-    await _wait(tester, 300);
-    expect(_headline(tester), 'Helma is up to date.');
+    expect(_path(c), Routes.home);
     await _end(tester);
   });
 
@@ -175,18 +229,24 @@ void main() {
     await _wait(tester, 200);
     await _press(tester, LogicalKeyboardKey.enter);
     await _press(tester, LogicalKeyboardKey.enter);
-    await _wait(tester, 1300);
+    await _until(tester, () => b.updateInfo.step == UpdateStep.rollback);
+    // The old version is put back: said so, with no bar and no promise.
+    expect(b.updateInfo.step, UpdateStep.rollback);
+    expect(_step(tester), startsWith("Version 0.2.0 (124) didn't start."));
+    expect(find.byKey(const ValueKey('update-install-progress')), findsNothing);
+    await _until(tester, () => b.updateInfo.notice != null);
     expect(
-      _headline(tester),
+      _result(tester),
       "Version 0.2.0 (124) didn't start properly. "
       'Helma runs the version from before.',
     );
-    expect(find.text('Installed version: 0.1.0 (77)'), findsOneWidget);
-    // Leaving counts as seen.
-    await _press(tester, LogicalKeyboardKey.escape);
+    expect(b.updateInfo.version, '0.1.0+77');
+    await tester.pump(const Duration(minutes: 5));
+    expect(b.updateInfo.notice, isNotNull); // still there
+    await _press(tester, LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(_path(c), Routes.parentMode);
     expect(b.updateInfo.notice, isNull);
+    expect(_path(c), Routes.home);
     await _end(tester);
   });
 
@@ -196,8 +256,8 @@ void main() {
     await _wait(tester, 200);
     await _press(tester, LogicalKeyboardKey.enter);
     await _press(tester, LogicalKeyboardKey.enter);
-    await _wait(tester, 800);
-    expect(_headline(tester), "The update wasn't installed.");
+    await _until(tester, () => b.updateInfo.notice != null);
+    expect(_result(tester), "The update wasn't installed.");
     expect(find.textContaining("isn't signed with a key"), findsOneWidget);
     await _end(tester);
   });
@@ -253,28 +313,70 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets('after the restart, any screen says how the install went', (
+  testWidgets('after the restart the new UI carries on: checking, then how '
+      'it went, until A', (tester) async {
+    const found = AvailableUpdate(version: '0.2.0+124', size: 1);
+    final b = _fake()
+      ..updateInfo = const UpdateInfo(
+        phase: UpdatePhase.restarting,
+        version: '0.1.0+77',
+        available: found,
+        step: UpdateStep.check,
+        progress: 0.8,
+      );
+    final c = await _start(tester, b);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_path(c), Routes.updating);
+    expect(_step(tester), 'Checking that version 0.2.0 (124) works…');
+    expect(_bar(tester), 0.8);
+
+    b.tellUpdate(
+      const UpdateInfo(
+        version: '0.2.0+124',
+        notice: UpdateNotice(result: UpdateResult.done, version: '0.2.0+124'),
+      ),
+    );
+    await _wait(tester, 100);
+    expect(_result(tester), 'Helma now has version 0.2.0 (124).');
+    await tester.pump(const Duration(minutes: 5));
+    expect(b.updateInfo.notice, isNotNull);
+    await _press(tester, LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(b.updateInfo.notice, isNull);
+    expect(_path(c), Routes.home);
+    await _end(tester);
+  });
+
+  testWidgets('an updater that does not say how far it is: no bar', (
     tester,
   ) async {
     final b = _fake()
       ..updateInfo = const UpdateInfo(
-        version: '0.2.0+124',
-        notice: UpdateNotice(result: UpdateResult.done, version: '0.2.0+124'),
+        phase: UpdatePhase.installing,
+        version: '0.1.0+77',
+        available: AvailableUpdate(version: '0.2.0+124', size: 1),
       );
-    await _start(tester, b);
-    expect(find.byKey(const ValueKey('update-notice')), findsOneWidget);
-    expect(find.text('Helma now has version 0.2.0 (124).'), findsOneWidget);
-    await tester.pump(UpdateNoticeNotifier.shownFor);
+    final c = await _start(tester, b);
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byKey(const ValueKey('update-notice')), findsNothing);
-    expect(b.updateInfo.notice, isNull); // seen
+    expect(_path(c), Routes.updating);
+    expect(_step(tester), 'Installing version 0.2.0 (124)…');
+    expect(find.byKey(const ValueKey('update-install-progress')), findsNothing);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('update-time'))).data,
+      "This takes about 3 minutes. Don't switch Helma off.",
+    );
+    // The wall builds by itself.
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.takeException(), isNull);
     await _end(tester);
   });
 
-  testWidgets('the notice also comes while the app runs', (tester) async {
+  testWidgets('a result that comes while the app runs covers the screen '
+      'and gives it back', (tester) async {
     final b = _fake();
-    await _start(tester, b);
-    expect(find.byKey(const ValueKey('update-notice')), findsNothing);
+    final c = await _start(tester, b);
+    c.read(appRouterProvider).go(Routes.settings);
+    await tester.pumpAndSettle();
     // The boot's check of an update the power went out in ended.
     b.tellUpdate(
       const UpdateInfo(
@@ -286,11 +388,13 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.textContaining("didn't start properly"), findsOneWidget);
-    await tester.pump(UpdateNoticeNotifier.shownFor);
-    await tester.pump(const Duration(milliseconds: 100));
+    await _wait(tester, 100);
+    expect(_path(c), Routes.updating);
+    expect(_result(tester), contains("didn't start properly"));
+    await _press(tester, LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
     expect(b.updateInfo.notice, isNull);
+    expect(_path(c), Routes.settings);
     await _end(tester);
   });
 }

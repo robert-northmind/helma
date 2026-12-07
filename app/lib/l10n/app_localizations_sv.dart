@@ -730,10 +730,46 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get updateInstalling => 'Installerar…';
+  String updateStepCopy(String version) {
+    return 'Kontrollerar version $version…';
+  }
 
   @override
-  String get updateRestarting => 'Startar om…';
+  String updateStepInstall(String version) {
+    return 'Installerar version $version…';
+  }
+
+  @override
+  String updateStepRestart(String version) {
+    return 'Startar om med version $version…';
+  }
+
+  @override
+  String updateStepCheck(String version) {
+    return 'Kontrollerar att version $version fungerar…';
+  }
+
+  @override
+  String updateStepRollback(String version) {
+    return 'Version $version startade inte. Går tillbaka till versionen från förut…';
+  }
+
+  @override
+  String get updateTakes => 'Det tar ungefär 3 minuter.';
+
+  @override
+  String updateTimeLeft(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Ungefär $minutes minuter kvar.',
+      one: 'Ungefär 1 minut kvar.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get updateAlmostDone => 'Snart klart.';
 
   @override
   String get updateDontSwitchOff => 'Stäng inte av Helma.';

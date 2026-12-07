@@ -1242,8 +1242,8 @@ class FakeBackend implements PlayerBackend {
   UpdateResult updateOutcome = UpdateResult.done;
   UpdateError updateFailsWith = UpdateError.signature;
 
-  /// How long a check takes, a tenth of a download, and each step of the
-  /// install after it.
+  /// How long a check takes, a tenth of a download, and each of the nine
+  /// things the updater says while it installs (ten when it goes back).
   Duration updateCheckTime = const Duration(milliseconds: 1200);
   Duration updateDownloadStep = const Duration(milliseconds: 400);
   Duration updateInstallStep = const Duration(seconds: 2);
@@ -1260,6 +1260,7 @@ class FakeBackend implements PlayerBackend {
   UpdateInfo _update(
     UpdatePhase phase, {
     double? progress,
+    UpdateStep? step,
     UpdateError? error,
     UpdateNotice? notice,
     bool keepFound = true,
@@ -1269,6 +1270,7 @@ class FakeBackend implements PlayerBackend {
     version: version ?? updateInfo.version,
     available: keepFound ? updateInfo.available : null,
     progress: progress,
+    step: step,
     error: error,
     notice: notice ?? updateInfo.notice,
   );
@@ -1314,17 +1316,31 @@ class FakeBackend implements PlayerBackend {
     if (updateInfo.phase != UpdatePhase.available) return false;
     var tenths = 0;
     tellUpdate(_update(UpdatePhase.downloading, progress: 0));
-    void installStep(List<UpdatePhase> left) {
-      if (left.isEmpty) return _updateEnds();
-      tellUpdate(_update(left.first));
-      // A refused release never gets past the check.
-      final refused =
-          updateOutcome == UpdateResult.failed &&
-          left.first == UpdatePhase.verifying;
-      _updateStep = Timer(
-        updateInstallStep,
-        () => refused ? _updateEnds() : installStep(left.sublist(1)),
-      );
+    // What the updater says as it goes, one every [updateInstallStep].
+    const steps = [
+      (UpdatePhase.verifying, UpdateStep.copy, 0.0),
+      (UpdatePhase.verifying, UpdateStep.copy, 0.08),
+      (UpdatePhase.installing, UpdateStep.unpack, 0.13),
+      (UpdatePhase.installing, UpdateStep.unpack, 0.3),
+      (UpdatePhase.installing, UpdateStep.link, 0.45),
+      (UpdatePhase.installing, UpdateStep.link, 0.6),
+      (UpdatePhase.restarting, UpdateStep.restart, 0.69),
+      (UpdatePhase.restarting, UpdateStep.check, 0.75),
+      (UpdatePhase.restarting, UpdateStep.check, 0.9),
+    ];
+    void installStep(int i) {
+      // A refused release never gets past the check; one that doesn't
+      // start goes back at the end.
+      final refused = updateOutcome == UpdateResult.failed && i == 2;
+      if (refused || i > steps.length) return _updateEnds();
+      if (i == steps.length) {
+        if (updateOutcome != UpdateResult.rolledBack) return _updateEnds();
+        tellUpdate(_update(UpdatePhase.restarting, step: UpdateStep.rollback));
+      } else {
+        final (phase, step, progress) = steps[i];
+        tellUpdate(_update(phase, step: step, progress: progress));
+      }
+      _updateStep = Timer(updateInstallStep, () => installStep(i + 1));
     }
 
     _updateStep?.cancel();
@@ -1335,11 +1351,7 @@ class FakeBackend implements PlayerBackend {
         return;
       }
       t.cancel();
-      installStep(const [
-        UpdatePhase.verifying,
-        UpdatePhase.installing,
-        UpdatePhase.restarting,
-      ]);
+      installStep(0);
     });
     return true;
   }
@@ -1384,6 +1396,7 @@ class FakeBackend implements PlayerBackend {
         version: u.version,
         available: u.available,
         progress: u.progress,
+        step: u.step,
         error: u.error,
       ),
     );

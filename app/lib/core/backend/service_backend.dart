@@ -612,6 +612,7 @@ class ServiceBackend implements PlayerBackend {
             )
           : null,
       progress: (j['progress'] as num?)?.toDouble(),
+      step: UpdateStep.values.asNameMap()[j['step']],
       error: phase == UpdatePhase.failed ? _updateError(j['error']) : null,
       notice: notice == null
           ? null

@@ -16,6 +16,9 @@ import 'package:gpi_player/core/router/app_router.dart';
 import 'package:gpi_player/core/theme/app_theme.dart';
 import 'package:gpi_player/features/parent_mode/domain/parent_lock.dart';
 import 'package:gpi_player/features/splash/domain/app_ready_provider.dart';
+import 'package:gpi_player/features/splash/presentation/splash_screen.dart';
+import 'package:gpi_player/features/update/domain/update_status.dart';
+import 'package:gpi_player/features/update/presentation/updating_screen.dart';
 import 'package:gpi_player/l10n/app_localizations.dart';
 
 import '../support/fonts.dart';
@@ -594,6 +597,7 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       Future<void> show(
         UpdatePhase phase, {
         double? progress,
+        UpdateStep? step,
         UpdateError? error,
         UpdateNotice? notice,
         String notes = '',
@@ -608,6 +612,7 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
               notes: notes,
             ),
             progress: progress,
+            step: step,
             error: error,
             notice: notice,
           ),
@@ -639,11 +644,6 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await show(UpdatePhase.downloading, progress: 0.42);
       expect(find.text(l10n.updateDownloading('42 %')), findsOneWidget);
       await shot('17d-update-downloading');
-      await show(UpdatePhase.installing);
-      expect(find.text(l10n.updateDontSwitchOff), findsOneWidget);
-      await shot('17e-update-installing');
-      await show(UpdatePhase.restarting);
-      await shot('17f-update-restarting');
       await show(UpdatePhase.needsSetup);
       await shot('17g-update-needs-setup');
       for (final error in UpdateError.values) {
@@ -653,18 +653,80 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       await show(UpdatePhase.upToDate);
       expect(find.text(l10n.updateUpToDate), findsOneWidget);
       await shot('17i-update-up-to-date');
-      const done = UpdateNotice(
-        result: UpdateResult.done,
-        version: '0.2.0+124',
+      // The install has its own screen, over this one: what the updater
+      // does with which version, and how far the whole install is.
+      const version = '0.2.0 (124)';
+      for (final (name, phase, step, progress, headline) in [
+        (
+          'copy',
+          UpdatePhase.verifying,
+          UpdateStep.copy,
+          0.05,
+          l10n.updateStepCopy(version),
+        ),
+        (
+          'unpack',
+          UpdatePhase.installing,
+          UpdateStep.unpack,
+          0.3,
+          l10n.updateStepInstall(version),
+        ),
+        (
+          'link',
+          UpdatePhase.installing,
+          UpdateStep.link,
+          0.6,
+          l10n.updateStepInstall(version),
+        ),
+        (
+          'restart',
+          UpdatePhase.restarting,
+          UpdateStep.restart,
+          0.69,
+          l10n.updateStepRestart(version),
+        ),
+        (
+          'check',
+          UpdatePhase.restarting,
+          UpdateStep.check,
+          0.9,
+          l10n.updateStepCheck(version),
+        ),
+      ]) {
+        await show(phase, step: step, progress: progress);
+        expect(find.byType(UpdatingScreen), findsOneWidget);
+        expect(find.text(headline), findsOneWidget);
+        expect(find.textContaining(l10n.updateDontSwitchOff), findsOneWidget);
+        await shot('17e-update-installing-$name');
+      }
+      await show(UpdatePhase.restarting, step: UpdateStep.rollback);
+      expect(find.text(l10n.updateStepRollback(version)), findsOneWidget);
+      await shot('17f-update-going-back');
+      // An updater from before it said how far it is.
+      await show(UpdatePhase.installing);
+      expect(find.textContaining(l10n.updateTakes), findsOneWidget);
+      await shot('17e-update-installing-old-updater');
+
+      // How it ended stays until A.
+      await show(
+        UpdatePhase.idle,
+        notice: const UpdateNotice(
+          result: UpdateResult.done,
+          version: '0.2.0+124',
+        ),
       );
-      const back = UpdateNotice(
-        result: UpdateResult.rolledBack,
-        version: '0.2.0+124',
-        error: UpdateError.unhealthy,
-      );
-      await show(UpdatePhase.idle, notice: done);
+      expect(find.text(l10n.updateDone(version)), findsOneWidget);
       await shot('17j-update-done');
-      await show(UpdatePhase.idle, notice: back);
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.text(l10n.updateDone(version)), findsOneWidget);
+      await show(
+        UpdatePhase.idle,
+        notice: const UpdateNotice(
+          result: UpdateResult.rolledBack,
+          version: '0.2.0+124',
+          error: UpdateError.unhealthy,
+        ),
+      );
       await shot('17k-update-rolled-back');
       for (final error in UpdateError.values) {
         await show(
@@ -677,18 +739,62 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
         );
         await shot('17l-update-not-installed-${error.name}');
       }
-
-      // After the restart: over whatever screen shows.
-      await show(UpdatePhase.idle);
-      await _press(tester, LogicalKeyboardKey.home);
-      for (final (name, notice) in [('done', done), ('rolled-back', back)]) {
-        await show(UpdatePhase.idle, notice: notice);
-        expect(find.byKey(const ValueKey('update-notice')), findsOneWidget);
-        await shot('17m-update-notice-$name');
-        await tester.pump(const Duration(seconds: 9)); // it goes away
-        expect(find.byKey(const ValueKey('update-notice')), findsNothing);
-      }
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(find.byType(UpdatingScreen), findsNothing);
       await _end(tester, backend);
+    });
+
+    testWidgets('$tag: the splash of an update restarting', (tester) async {
+      final backend = FakeBackend();
+      tester.view.physicalSize = const Size(640, 480);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(backend.dispose);
+      final key = GlobalKey();
+      for (final (name, progress) in [('check', 0.8), ('old-updater', null)]) {
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: key,
+            child: ProviderScope(
+              key: ValueKey(name),
+              overrides: [
+                playerBackendProvider.overrideWithValue(backend),
+                splashLookProvider.overrideWithValue(look),
+                // The splash stays.
+                splashMinTimeProvider.overrideWithValue(
+                  const Duration(seconds: 5),
+                ),
+                updaterStatusFileProvider.overrideWithValue(
+                  () => {'state': 'restarting', 'progress': ?progress},
+                ),
+              ],
+              child: const GpiApp(),
+            ),
+          ),
+        );
+        await tester.runAsync(
+          () => precacheImage(
+            AssetImage(splashAsset(look)),
+            tester.element(find.byType(SplashScreen)),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 800));
+        expect(find.byKey(const ValueKey('splash-updating')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 1);
+          final png = await image.toByteData(format: ui.ImageByteFormat.png);
+          final dir = Directory('build/screens/themes/${language.code}');
+          await dir.create(recursive: true);
+          await File('${dir.path}/${look.id}-17n-update-splash-$name.png')
+              .writeAsBytes(png!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('$tag: a cast album with long names is cut', (tester) async {

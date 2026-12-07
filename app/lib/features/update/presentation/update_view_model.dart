@@ -7,15 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/backend/backend_providers.dart';
 import '../../../core/backend/models.dart';
 import '../../../core/backend/player_backend.dart';
-
-/// Software update as the service reports it; asked again when it says
-/// something changed.
-final updateInfoProvider = FutureProvider.autoDispose<UpdateInfo>((ref) {
-  final backend = ref.watch(playerBackendProvider);
-  final changes = backend.updateChanges.listen((_) => ref.invalidateSelf());
-  ref.onDispose(changes.cancel);
-  return backend.update();
-});
+import '../domain/update_status.dart';
 
 class UpdateUiState extends Equatable {
   const UpdateUiState({this.info, this.confirm = false});
@@ -33,14 +25,13 @@ class UpdateUiState extends Equatable {
 }
 
 abstract interface class UpdateActions {
-  /// A: OK on how the last install ended; ask before installing the
-  /// release found, and install it once asked; otherwise look again.
-  /// Nothing while a check, a download or an install runs.
+  /// A: ask before installing the release found, and install it once
+  /// asked; otherwise look again. Nothing while a check or a download
+  /// runs.
   Future<void> activate();
 
   /// B: don't install after all, or stop the download. True if it was
-  /// used here, or while the install runs (when nothing leaves the
-  /// screen); false: go back.
+  /// used here; false: go back.
   bool back();
 }
 
@@ -50,33 +41,28 @@ final updateViewModelProvider =
     );
 
 /// Parent mode → Software update. Looks for a newer release when it opens.
-/// Leaving the screen stops a download; once the install itself runs,
-/// nothing leaves it. How the last install ended shows first and counts
-/// as seen when the screen is left.
+/// Leaving the screen stops a download. Once the updater has the release,
+/// the router shows the install's own screen (`UpdatingScreen`) instead.
 class UpdateViewModel extends Notifier<UpdateUiState> implements UpdateActions {
   // For leaving the screen, when the state can't be read any more.
   UpdatePhase _phase = UpdatePhase.idle;
-  bool _notice = false;
 
   @override
   UpdateUiState build() {
-    ref.listen(updateInfoProvider, (_, next) {
-      if (next.value case final info?) _show(info);
+    ref.listen(updateStatusProvider, (_, next) {
+      if (next != null) _show(next);
     });
     final backend = ref.read(playerBackendProvider);
     Future.microtask(_open);
-    ref.onDispose(() => unawaited(_leave(backend, _phase, _notice)));
-    return const UpdateUiState();
+    ref.onDispose(() => unawaited(_leave(backend, _phase)));
+    final info = ref.read(updateStatusProvider);
+    _phase = info?.phase ?? UpdatePhase.idle;
+    return UpdateUiState(info: info);
   }
 
-  static Future<void> _leave(
-    PlayerBackend backend,
-    UpdatePhase phase,
-    bool notice,
-  ) async {
+  static Future<void> _leave(PlayerBackend backend, UpdatePhase phase) async {
     try {
       if (phase == UpdatePhase.downloading) await backend.cancelUpdate();
-      if (notice) await backend.updateSeen();
     } on Object catch (e) {
       debugPrint('update leave: $e');
     }
@@ -84,7 +70,6 @@ class UpdateViewModel extends Notifier<UpdateUiState> implements UpdateActions {
 
   void _show(UpdateInfo info) {
     _phase = info.phase;
-    _notice = info.notice != null;
     state = UpdateUiState(
       info: info,
       // Asking about a release that is no longer on offer: nothing to ask.
@@ -93,14 +78,8 @@ class UpdateViewModel extends Notifier<UpdateUiState> implements UpdateActions {
   }
 
   Future<void> _open() async {
-    try {
-      final info = await ref.read(updateInfoProvider.future);
-      if (!ref.mounted) return;
-      _show(info);
-      if (info.notice == null) await _check();
-    } on Object catch (e) {
-      debugPrint('update: $e');
-    }
+    await ref.read(updateStatusProvider.notifier).refresh();
+    await _check();
   }
 
   Future<void> _check() async {
@@ -124,9 +103,6 @@ class UpdateViewModel extends Notifier<UpdateUiState> implements UpdateActions {
         'install',
         () => ref.read(playerBackendProvider).installUpdate(),
       );
-    } else if (info.notice != null) {
-      await _run('seen', () => ref.read(playerBackendProvider).updateSeen());
-      await _check();
     } else if (info.phase == UpdatePhase.available) {
       state = UpdateUiState(info: info, confirm: true);
     } else {
@@ -140,7 +116,6 @@ class UpdateViewModel extends Notifier<UpdateUiState> implements UpdateActions {
       state = UpdateUiState(info: state.info);
       return true;
     }
-    if (state.phase.locked) return true;
     if (state.phase == UpdatePhase.downloading) {
       unawaited(
         _run('cancel', () => ref.read(playerBackendProvider).cancelUpdate()),
@@ -157,6 +132,6 @@ class UpdateViewModel extends Notifier<UpdateUiState> implements UpdateActions {
     } on Object catch (e) {
       debugPrint('update $name: $e');
     }
-    if (ref.mounted) ref.invalidate(updateInfoProvider);
+    if (ref.mounted) await ref.read(updateStatusProvider.notifier).refresh();
   }
 }

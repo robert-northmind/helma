@@ -70,6 +70,34 @@ void main() {
     );
   });
 
+  test('update: the step an install is at, also one not known', () async {
+    for (final (step, expected) in [
+      ('copy', UpdateStep.copy),
+      ('unpack', UpdateStep.unpack),
+      ('link', UpdateStep.link),
+      ('restart', UpdateStep.restart),
+      ('check', UpdateStep.check),
+      ('rollback', UpdateStep.rollback),
+      ('something new', null),
+      (null, null), // an updater that doesn't say
+    ]) {
+      final (backend, _) = await _backend({
+        'state': 'restarting',
+        'version': '0.1.0+77',
+        'available': {'version': '0.2.0+124', 'size': 1, 'notes': ''},
+        'progress': step == null ? null : 0.8,
+        'step': step,
+        'error': null,
+        'notice': null,
+      });
+      final info = await backend.update();
+      expect(info.phase, UpdatePhase.restarting);
+      expect(info.step, expected, reason: '$step');
+      expect(info.progress, step == null ? null : 0.8);
+      expect(info.covers, isTrue);
+    }
+  });
+
   test('update: why it failed, and how the last install ended', () async {
     for (final (code, error) in [
       ('offline', UpdateError.offline),
