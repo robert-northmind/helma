@@ -18,6 +18,12 @@ It builds the UI bundle and the service's libraries (as for `deploy.sh`), packs 
 
 The version is `<version in app/pubspec.yaml>+<number of commits>`, e.g. `0.2.0+123`. Devices order releases by the number of commits and never install a lower or equal one, so release from `main`.
 
+## The card image
+
+Each release also carries `helma-<version>.img.xz`, the image a new card is written from ([installing](guide/install.md)). The **Card image** workflow ([`image.yml`](../.github/workflows/image.yml)) makes it when a release is published: it downloads the release's signed files, checks the signature the way a device does, runs `scripts/build_image.sh` and attaches the image and its `.sha256`. It takes about a quarter of an hour, so a fresh release is without its image for that long. No key is involved: the workflow can't make or change a release, only wrap one.
+
+To make it again for a release, run the workflow by hand with the release's tag (Actions → Card image → Run workflow). The same build runs on the Mac with `scripts/build_image.sh`.
+
 ## The signing key
 
 Signed commits say who wrote the code. They say nothing about the built package a device downloads, so the package has its own signature. Anyone who can sign a release can run code on every Helma that trusts the key: the key never goes into the repository or to GitHub.

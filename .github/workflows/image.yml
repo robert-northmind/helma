@@ -1,0 +1,65 @@
+# Builds the card image of a published release and attaches it to that
+# release: helma-<version>.img.xz and its .sha256 (docs/releases.md).
+#
+# The release itself is built and signed on the Mac; no key is here. This
+# only takes the release's signed files, checks the signature against
+# system/update/release-signers as a device would (tools/image_builder),
+# and puts them into a Raspberry Pi OS image.
+name: Card image
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release's tag, e.g. v0.3.1-102
+        required: true
+      attach:
+        description: Attach the image to the release (replaces one already there)
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: image-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+jobs:
+  image:
+    # arm64, as the Pi: the image's setup runs in a container without emulation.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the tag
+        run: |
+          printf '%s\n' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$' || { echo "not a release tag: $TAG"; exit 1; }
+      # The repository as the release was made from: its setup script, its
+      # system files and its list of signers. The learning games' sound (Git
+      # LFS) is in the release's tarball and isn't needed from here.
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - name: Download the release
+        run: |
+          mkdir -p build/release
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir build/release \
+            --pattern manifest.json --pattern manifest.json.sig --pattern '*.tar.gz'
+          ls -la build/release
+      - name: Keep the Raspberry Pi OS image between runs
+        uses: actions/cache@v6
+        with:
+          path: build/image/cache
+          key: raspios-${{ hashFiles('tools/image_builder/os.sha256') }}
+      - name: Build the image
+        run: scripts/build_image.sh build/release
+      - name: Check the image
+        run: |
+          cd build/image
+          ls -la helma-*.img.xz helma-*.img.xz.sha256
+          sha256sum -c helma-*.img.xz.sha256
+          xz -t helma-*.img.xz
+      - name: Attach it to the release
+        if: github.event_name == 'release' || inputs.attach
+        run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber build/image/helma-*.img.xz build/image/helma-*.img.xz.sha256

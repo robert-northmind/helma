@@ -72,7 +72,7 @@ Helma starts by itself. From now on it shows its splash about 10 seconds after s
 
 ## The card image
 
-`scripts/build_image.sh` makes the card image from a signed release: it runs the same setup inside a stock Raspberry Pi OS image and installs the release into it. It needs Docker and the release's files in `build/release` (`scripts/make_release.sh`, or downloaded from a release).
+`scripts/build_image.sh` makes the card image from a signed release: it runs the same setup inside a stock Raspberry Pi OS image and installs the release into it. It needs Docker and the release's files in `build/release` (`scripts/make_release.sh`, or downloaded from a release). For published releases a workflow does this and attaches the image ([releases.md](../releases.md#the-card-image)).
 
 ## Updates
 
