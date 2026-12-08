@@ -82,6 +82,8 @@ app/macos/
 !site/screens/*.png
 # Made by scripts/build_site.py when the website is published.
 site/assembly.html
+site/install.html
+site/first-steps.html
 !video/
 !video/README.md
 !video/*.html

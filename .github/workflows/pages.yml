@@ -1,10 +1,10 @@
-# Publishes site/ as the project's website (GitHub Pages), with the assembly
-# page made from docs/guide/assembly.md.
+# Publishes site/ as the project's website (GitHub Pages), with the guide
+# pages made from docs/guide/.
 name: Website
 on:
   push:
     branches: [main]
-    paths: [site/**, docs/guide/assembly.md, docs/images/assembly/**, scripts/build_site.py, .github/workflows/pages.yml]
+    paths: [site/**, docs/guide/**, docs/images/**, scripts/build_site.py, .github/workflows/pages.yml]
   workflow_dispatch:
 permissions:
   contents: read
