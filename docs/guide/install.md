@@ -34,8 +34,9 @@ Imager leaves out its Customisation step for this image. Helma asks for the lang
 
 ## 3. First start
 
-1. Slide the **SAFE SHUTDOWN** switch in the cartridge to **on**.
-2. Put the card into the slot at the side of the case and switch the case on.
+1. The **SAFE SHUTDOWN** switch must be **on**. You set it in [assembly](assembly.md) step 8; if you aren't sure, pull the cartridge out and look in the bay behind it.
+2. With the case off, fold the rubber cover at the side of the cartridge aside, push the card in with its gold contacts toward the back of the case, and fold the cover back. The cartridge stays in the case ([picture](assembly.md#where-the-card-goes)).
+3. Connect the charger if the battery is new or has been lying empty, and switch the case on.
 
 The Helma picture shows after about 10 seconds and the Welcome screen after about a minute. The first start takes a little longer than later ones: Helma spreads the room for your library over the whole card.
 
@@ -71,8 +72,8 @@ Then `ssh helma@helma.local`. The user `helma` may use `sudo`. Removing the file
 
 | What you see | Likely cause |
 |---|---|
-| Dark screen after two minutes | The card wasn't written completely, or isn't pushed in all the way. Write it again and let Imager finish its check |
-| The case turns off shortly after starting | The battery is flat. Connect the charger |
+| Dark screen after two minutes | The card wasn't written completely, or isn't pushed in all the way. Write it again and let Imager finish its check. On a newly built case, also see the [assembly's table](assembly.md#if-something-is-wrong-later) |
+| The case turns off shortly after starting | The battery is flat: connect the charger. Or the card in it isn't a Helma card |
 | The power stays on after switching off | SAFE SHUTDOWN is off. Switch it on |
 | Your Wi-Fi isn't in the list | It is 5 GHz only. The Pi Zero 2 W needs 2.4 GHz |
 | The clock is an hour or more off | Settings → Parent mode → Time zone |
