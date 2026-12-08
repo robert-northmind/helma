@@ -26,7 +26,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 GUIDES = REPO / "docs" / "guide"
 # The guides that are pages, and the word for each in the pages' menu.
-PAGES = {"assembly": "Assembly", "install": "Install", "first-steps": "First steps"}
+PAGES = {"parts": "Parts", "assembly": "Assembly", "install": "Install", "first-steps": "First steps"}
 ON_GITHUB = "https://github.com/robert-northmind/helma/blob/main/"
 
 

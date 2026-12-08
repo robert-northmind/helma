@@ -90,3 +90,14 @@ body { overflow-x: visible; }
 .guide em { font-style: normal; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
 /* Screenshots bring their own window and shadow. */
 .guide figure img[src$=".png"] { box-shadow: none; border-radius: 0; }
+
+/* On a phone a table's rows stack: the first cell is the row's heading. */
+@media (max-width: 520px) {
+  .guide table { min-width: 0; display: block; }
+  .guide thead { display: none; }
+  .guide tbody, .guide tr { display: block; }
+  .guide tr { padding: 0.7rem 0; border-bottom: 2px solid var(--line); }
+  .guide td { display: block; padding: 0.1rem 0; border: 0; }
+  .guide td:first-child { width: auto; font-weight: 700; }
+  .guide td:empty { display: none; }
+}

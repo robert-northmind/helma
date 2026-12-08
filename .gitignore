@@ -81,6 +81,7 @@ app/macos/
 !site/screens/
 !site/screens/*.png
 # Made by scripts/build_site.py when the website is published.
+site/parts.html
 site/assembly.html
 site/install.html
 site/first-steps.html
