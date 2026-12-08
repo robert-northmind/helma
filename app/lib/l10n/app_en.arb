@@ -593,9 +593,9 @@
   "@hotspotIsOn": {
     "description": "Wi-Fi screen status while the hotspot is on"
   },
-  "joinGpiWifi": "1. Scan to join Helma's Wi-Fi",
+  "joinGpiWifi": "Connect your phone to Helma",
   "@joinGpiWifi": {
-    "description": "Add network via hotspot, first QR code"
+    "description": "Add network via hotspot, step 1: title over the QR code that joins the phone to Helma's own Wi-Fi"
   },
   "hotspotNetwork": "Network: {name}",
   "@hotspotNetwork": {
@@ -615,9 +615,9 @@
       }
     }
   },
-  "scanAgain": "2. Scan again",
+  "scanAgain": "Now scan this new code",
   "@scanAgain": {
-    "description": "Add network via hotspot, second QR code (the password page)"
+    "description": "Add network via hotspot, step 2: title over the second QR code (the password page)"
   },
   "otherStep": "Other step",
   "@otherStep": {
@@ -638,10 +638,6 @@
   "hotspotFailed": "Helma couldn't start its own Wi-Fi. Y tries again.",
   "@hotspotFailed": {
     "description": "Add network: the hotspot didn't start"
-  },
-  "hotspotTimeNote": "Helma's Wi-Fi closes after 10 minutes.",
-  "@hotspotTimeNote": {
-    "description": "Add network via hotspot: note at the bottom"
   },
   "save": "Save",
   "@save": {
@@ -1117,5 +1113,92 @@
   "updateInterrupted": "Helma was switched off during the update. Nothing was changed.",
   "@updateInterrupted": {
     "description": "Software update: the device was switched off while installing"
+  },
+  "joinGpiWifiNote": "This only links the phone to Helma. Your Wi-Fi password comes in step 2.",
+  "@joinGpiWifiNote": {
+    "description": "Add network via hotspot, step 1: says this isn't the home Wi-Fi's password yet"
+  },
+  "phoneJoined": "Phone connected",
+  "@phoneJoined": {
+    "description": "Add network via hotspot, step 2: the phone joined Helma's Wi-Fi"
+  },
+  "waitingForPhone": "Waiting for the phone…",
+  "@waitingForPhone": {
+    "description": "Add network via hotspot, step 1: status"
+  },
+  "stepOf": "Step {step} of {total}",
+  "@stepOf": {
+    "description": "Which step of a few this is, e.g. Step 1 of 2",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "welcomeTitle": "Welcome to Helma",
+  "@welcomeTitle": {
+    "description": "First-start setup: its title"
+  },
+  "welcomeLanguage": "Choose your language",
+  "@welcomeLanguage": {
+    "description": "First-start setup, language step"
+  },
+  "welcomeLook": "Pick a look",
+  "@welcomeLook": {
+    "description": "First-start setup, look step"
+  },
+  "welcomeLookNote": "Kids can change it under Settings.",
+  "@welcomeLookNote": {
+    "description": "First-start setup, look step: note"
+  },
+  "welcomeWifi": "Helma uses Wi-Fi to get music from your phone, for updates and for Spotify. What is on the shelves plays without it.",
+  "@welcomeWifi": {
+    "description": "First-start setup, Wi-Fi step: why"
+  },
+  "chooseNetwork": "Choose a network",
+  "@chooseNetwork": {
+    "description": "First-start setup, Wi-Fi step: opens the Wi-Fi list"
+  },
+  "skipForNow": "Skip for now",
+  "@skipForNow": {
+    "description": "First-start setup: button hint, leave a step out"
+  },
+  "timeZone": "Time zone",
+  "@timeZone": {
+    "description": "Parent mode row and screen title: the clock's time zone"
+  },
+  "timeZoneNote": "Pick a city that has your time.",
+  "@timeZoneNote": {
+    "description": "Time zone screen: what to do"
+  },
+  "welcomeDone": "All set!",
+  "@welcomeDone": {
+    "description": "First-start setup, last step: title"
+  },
+  "welcomeDoneNote": "The shelves are still empty. Add stories and music under {settings} > {parentMode} > {manageLibrary}.",
+  "@welcomeDoneNote": {
+    "description": "First-start setup, last step: where to add stories and music; the placeholders are the names of the screens",
+    "placeholders": {
+      "settings": {
+        "type": "String"
+      },
+      "parentMode": {
+        "type": "String"
+      },
+      "manageLibrary": {
+        "type": "String"
+      }
+    }
+  },
+  "start": "Start",
+  "@start": {
+    "description": "First-start setup, last step: button hint, go to the home screen"
+  },
+  "jump": "Jump",
+  "@jump": {
+    "description": "Hint for left/right in a long list: move several rows at once"
   }
 }

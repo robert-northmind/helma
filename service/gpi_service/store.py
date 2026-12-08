@@ -52,6 +52,8 @@ DEFAULTS = {
     "upload_code": "",
     "theme": "pocket",  # the UI's look; THEMES in api.py
     "language": "en",  # the UI's and the upload page's; LANGUAGES below
+    "timezone": "",  # the clock's IANA zone; "": the system's (timezone.py)
+    "setup_done": "",  # "1": the first-start setup was finished; "0": begun (api.py)
     "parent_pin": "",  # salted hash; "": none yet (parent_pin.py)
     "parent_pin_fails": "0",  # wrong PINs in a row
     "wifi_enabled": "1",  # "0": Wi-Fi off (wifi.py)

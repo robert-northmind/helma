@@ -18,6 +18,7 @@ enum SettingsTopic {
   bluetooth,
   maxVolume,
   timer,
+  timeZone,
   // Timer's.
   timerLength,
   timerMode,
@@ -148,6 +149,11 @@ class ParentModeViewModel extends Notifier<SettingsUiState>
         Icons.volume_up_rounded,
         SettingsTopic.maxVolume,
         route: Routes.maxVolume,
+      ),
+      SettingsRow(
+        Icons.schedule_rounded,
+        SettingsTopic.timeZone,
+        route: Routes.timeZone,
       ),
       SettingsRow(
         Icons.system_update_rounded,

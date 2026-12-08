@@ -122,14 +122,7 @@ class FakeBackend implements PlayerBackend {
       DateTime(2026, 3, 14, 18, 30),
     ),
     _book('conni-3', 'Folge 3: Cleo geht zelten', 0xfff2cc8f, 6, 410, 'Cleo'),
-    _book(
-      'conni-10',
-      'Folge 10: Cleo backt Pizza',
-      0xff81b29a,
-      4,
-      440,
-      'Cleo',
-    ),
+    _book('conni-10', 'Folge 10: Cleo backt Pizza', 0xff81b29a, 4, 440, 'Cleo'),
     _book('peppa-1', 'Muddy Puddles', 0xffe56b9f, 3, 300, 'Penny Pig'),
     _book('peppa-2', 'The Tree House', 0xff7fb069, 3, 310, 'Penny Pig'),
     _book('peppa-3', "Daddy Pig's Birthday", 0xff4a6fa5, 3, 320, 'Penny Pig'),
@@ -958,6 +951,52 @@ class FakeBackend implements PlayerBackend {
     }
     parentPinValue = pin;
     return const ParentPinState(ok: true);
+  }
+
+  /// False: a fresh device, the first-start setup shows.
+  bool setupIsDone = true;
+
+  @override
+  Future<bool> setupDone() async {
+    await Future<void>.delayed(latency);
+    return setupIsDone;
+  }
+
+  @override
+  Future<void> setSetupDone(bool done) async {
+    await Future<void>.delayed(latency);
+    setupIsDone = done;
+  }
+
+  /// The zone picked; null: none yet.
+  String? timeZoneId;
+  String timeZoneGuess = 'Europe/Berlin';
+  List<TimeZoneChoice> timeZones = const [
+    TimeZoneChoice(id: 'America/New_York', city: 'New York', offset: -300),
+    TimeZoneChoice(id: 'Europe/London', city: 'London', offset: 0),
+    TimeZoneChoice(id: 'Europe/Berlin', city: 'Berlin', offset: 60),
+    TimeZoneChoice(id: 'Europe/Stockholm', city: 'Stockholm', offset: 60),
+    TimeZoneChoice(id: 'Europe/Helsinki', city: 'Helsinki', offset: 120),
+    TimeZoneChoice(id: 'Asia/Kolkata', city: 'Kolkata', offset: 330),
+    TimeZoneChoice(id: 'Asia/Tokyo', city: 'Tokyo', offset: 540),
+  ];
+
+  @override
+  Future<TimeZoneInfo> timeZone() async {
+    await Future<void>.delayed(latency);
+    return TimeZoneInfo(
+      zone: timeZoneId,
+      guess: timeZoneGuess,
+      zones: timeZones,
+    );
+  }
+
+  @override
+  Future<void> setTimeZone(String id) async {
+    await Future<void>.delayed(latency);
+    timeZoneId = id;
+    final zone = timeZones.firstWhere((z) => z.id == id);
+    status.value = status.value.copyWith(utcOffset: zone.offset);
   }
 
   /// Made-up numbers like a Pi Zero 2 W's with a 64 GB card; tests change

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/language.dart';
 import '../../../features/library/domain/shelf.dart';
 import '../../backend/models.dart';
 import '../../widgets/button_hint.dart';
@@ -382,6 +383,7 @@ class PictureBookStyle extends HelmaStyle {
   @override
   Widget listRow({
     required IconData icon,
+    Language? flag,
     required String label,
     required bool selected,
     required RowValue value,
@@ -404,7 +406,10 @@ class PictureBookStyle extends HelmaStyle {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 28, color: selected ? paper : spruce),
+          if (flag != null)
+            languageFlag(flag)
+          else
+            Icon(icon, size: 28, color: selected ? paper : spruce),
           const SizedBox(width: 14),
           Expanded(
             child: ScrollingText(

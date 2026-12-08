@@ -46,6 +46,9 @@ flutter:
     - family: Jersey15
       fonts:
         - asset: assets/fonts/Jersey15-Regular.ttf
+    - family: VT323
+      fonts:
+        - asset: assets/fonts/VT323-Regular.ttf
     - family: Grandstander
       fonts:
         - asset: assets/fonts/Grandstander-Variable.ttf

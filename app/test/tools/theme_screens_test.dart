@@ -856,5 +856,39 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       expect(find.textContaining('Song 1: In Which'), findsOneWidget);
       await _end(tester, backend);
     });
+
+    testWidgets('$tag: the first-start setup lays out', (tester) async {
+      final backend = FakeBackend()..setupIsDone = false;
+      final key = await _start(tester, backend, look, language);
+      Future<void> shot(String name) =>
+          _shot(tester, key, look, language, name);
+      expect(find.text(l10n.welcomeLanguage), findsOneWidget);
+      await shot('w1-language');
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(find.text(l10n.welcomeLookNote), findsOneWidget);
+      await shot('w2-look');
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(find.text(l10n.chooseParentPin), findsOneWidget);
+      for (var i = 0; i < 8; i++) {
+        await _press(tester, LogicalKeyboardKey.enter); // 0000, twice
+      }
+      expect(find.text(l10n.chooseNetwork), findsOneWidget);
+      await shot('w4-wifi-connected');
+      unawaited(backend.setWifiEnabled(false));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.welcomeWifi), findsOneWidget);
+      await shot('w4-wifi');
+      await _press(tester, LogicalKeyboardKey.keyY); // skip
+      expect(find.text(l10n.timeZoneNote), findsOneWidget);
+      await shot('w5-time-zone');
+      await _press(tester, LogicalKeyboardKey.enter);
+      expect(find.text(l10n.welcomeDone), findsOneWidget);
+      await shot('w6-done');
+      await _press(tester, LogicalKeyboardKey.enter); // on to the home screen
+      expect(find.text(l10n.welcomeDone), findsNothing);
+      expect(backend.setupIsDone, isTrue);
+      await _end(tester, backend);
+    });
   }
 }

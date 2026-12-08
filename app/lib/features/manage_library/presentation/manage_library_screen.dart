@@ -114,7 +114,7 @@ class _HowTo extends StatelessWidget {
                     TextSpan(
                       text: info.address,
                       style: TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: style.strong,
                         color: style.text,
                       ),
                     ),
@@ -126,11 +126,9 @@ class _HowTo extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 l10n.code(info.code),
-                style: style.title.copyWith(
+                style: style.figures.copyWith(
                   fontSize: 40,
-                  fontWeight: FontWeight.w800,
                   color: style.accent,
-                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(height: 12),

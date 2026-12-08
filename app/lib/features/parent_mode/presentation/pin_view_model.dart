@@ -115,6 +115,10 @@ abstract interface class PinActions {
 
   /// A: the next digit, or on the last one, try the PIN.
   Future<void> confirm();
+
+  /// B: back to the digit before. False on the first one: the screen
+  /// goes back instead.
+  bool stepBack();
 }
 
 final pinViewModelProvider = NotifierProvider.autoDispose
@@ -180,6 +184,13 @@ class PinViewModel extends Notifier<PinUiState> implements PinActions {
   void moveCursor(int delta) {
     if (!_editable) return;
     state = state.copyWith(cursor: (state.cursor + delta).clamp(0, 3));
+  }
+
+  @override
+  bool stepBack() {
+    if (!_editable || state.cursor == 0) return false;
+    moveCursor(-1);
+    return true;
   }
 
   @override

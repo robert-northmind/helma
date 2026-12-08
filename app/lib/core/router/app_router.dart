@@ -19,6 +19,7 @@ import '../../features/library/presentation/library_screen.dart';
 import '../../features/now_playing/presentation/now_playing_screen.dart';
 import '../../features/save_spotify/presentation/save_spotify_screen.dart';
 import '../../features/parent_mode/domain/parent_lock.dart';
+import '../../features/time_zone/presentation/time_zone_screen.dart';
 import '../../features/update/domain/update_status.dart';
 import '../../features/update/presentation/update_screen.dart';
 import '../../features/update/presentation/updating_screen.dart';
@@ -27,6 +28,8 @@ import '../../features/parent_mode/presentation/parent_mode_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/songs/presentation/songs_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
+import '../../features/welcome/domain/setup_done.dart';
+import '../../features/welcome/presentation/welcome_screen.dart';
 import '../../features/wifi/presentation/add_network_screen.dart';
 import '../../features/wifi/presentation/wifi_screen.dart';
 import '../backend/backend_providers.dart';
@@ -58,6 +61,17 @@ abstract final class Routes {
   static const maxVolume = '/home/settings/parent/max-volume';
   static const timer = '/home/settings/parent/timer';
   static const update = '/home/settings/parent/update';
+  static const timeZone = '/home/settings/parent/time-zone';
+
+  /// The first-start setup: every screen leads here until it is done.
+  static const welcome = '/welcome';
+
+  /// The Wi-Fi list (and Add network over it), from the setup.
+  static const welcomeWifi = '/welcome/wifi';
+
+  /// The setup's own steps use the whole screen; its Wi-Fi list doesn't.
+  static bool isWelcome(String path) =>
+      path == welcome || path.startsWith('$welcome/');
 
   /// The listening timer ran out: over everything until dismissed, or
   /// while Helma is locked.
@@ -67,9 +81,10 @@ abstract final class Routes {
   /// everything until it is done and A said OK.
   static const updating = '/updating';
 
-  /// Add network nearby [ssid] from a phone, over the Wi-Fi list.
-  static String addNetwork(String ssid) =>
-      '$wifi/add?ssid=${Uri.encodeQueryComponent(ssid)}';
+  /// Add network nearby [ssid] from a phone, over the Wi-Fi list at
+  /// [list] (Parent mode's, or the setup's).
+  static String addNetwork(String ssid, {String list = wifi}) =>
+      '$list/add?ssid=${Uri.encodeQueryComponent(ssid)}';
   static const deviceInfo = '/home/settings/device-info';
   static const nowPlaying = '/now-playing';
 
@@ -231,6 +246,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     return back;
   }
 
+  // A fresh device stays on Welcome until its setup is done; a device
+  // that is set up has nothing there.
+  final setupChanges = ValueNotifier(0);
+  ref.listen(setupDoneProvider, (_, _) => setupChanges.value++);
+  ref.onDispose(setupChanges.dispose);
+  String? redirect(BuildContext context, GoRouterState state) {
+    final covering = cover(context, state);
+    if (covering != null) return covering;
+    final path = state.matchedLocation;
+    final done = ref.read(setupDoneProvider).value;
+    if (done == null ||
+        path == Routes.splash ||
+        path == Routes.timeUp ||
+        path == Routes.updating) {
+      return null;
+    }
+    if (!done) return Routes.isWelcome(path) ? null : Routes.welcome;
+    return Routes.isWelcome(path) ? Routes.home : null;
+  }
+
   // Pages are named by their path template (`/home/stories/item/:id`), so
   // telemetry sees screens without item ids.
   final router = GoRouter(
@@ -239,8 +274,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       lockChanges,
       timerChanges,
       updateChanges,
+      setupChanges,
     ]),
-    redirect: cover,
+    redirect: redirect,
     observers: [if (faroCollectorUrl != null) FaroNavigationObserver()],
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
@@ -327,6 +363,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     pageBuilder: slide((_) => const MaxVolumeScreen()),
                   ),
                   GoRoute(
+                    path: 'time-zone',
+                    redirect: needsParent,
+                    pageBuilder: slide((_) => const TimeZoneScreen()),
+                  ),
+                  GoRoute(
                     path: 'update',
                     redirect: needsParent,
                     pageBuilder: slide((_) => const UpdateScreen()),
@@ -341,6 +382,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'device-info',
                 pageBuilder: slide((_) => const DeviceInfoScreen()),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.welcome,
+        // Fades in over the splash, like the home screen.
+        pageBuilder: (_, state) => CustomTransitionPage<void>(
+          key: state.pageKey,
+          name: state.fullPath,
+          child: const WelcomeScreen(),
+          transitionDuration: duration,
+          transitionsBuilder: (_, animation, _, child) =>
+              FadeTransition(opacity: animation, child: child),
+        ),
+        routes: [
+          GoRoute(
+            path: 'wifi',
+            pageBuilder: slide((_) => const WifiScreen()),
+            routes: [
+              GoRoute(
+                path: 'add',
+                pageBuilder: slide(
+                  (s) => AddNetworkScreen(
+                    ssid: s.uri.queryParameters['ssid'] ?? '',
+                  ),
+                ),
               ),
             ],
           ),

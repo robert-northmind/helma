@@ -59,3 +59,14 @@ async def test_checks_only_while_active_and_on_wake(tmp_path):
     await asyncio.sleep(0.01)
     assert sent[-1]["wifi"] == "connected"
     task.cancel()
+
+
+async def test_utc_offset_is_sent_once_a_zone_is_picked(tmp_path):
+    status, sent = _make(tmp_path, {"device": "GENERAL.STATE:100 (connected)\n"}, dbm=-62, synced=True)
+    offset = [None]
+    status._utc_offset = lambda: offset[0]
+    await status.check()
+    assert "utcOffset" not in sent[-1]
+    offset[0] = 60
+    await status.check()
+    assert sent[-1]["utcOffset"] == 60

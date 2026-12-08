@@ -23,6 +23,7 @@ from .soloist import Soloist
 from .soloist_setup import SoloistSetup
 from .speech import CLIPS_DIR, Speech
 from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
+from . import timezone
 from .status import Status, clock_synced
 from .store import Store, volume_cap
 from .update import Updates
@@ -47,7 +48,11 @@ async def serve(args):
     # in parallel at boot and is connected in the background.
     soloist = Soloist(args.soloist) if args.soloist else None
     player = Players(None, store, send, soloist)
-    status = Status(send)
+    def utc_offset() -> int | None:
+        zone = timezone.stored(store)
+        return timezone.offset_minutes(zone) if zone else None
+
+    status = Status(send, utc_offset=utc_offset)
     player.online = lambda: status.wifi == "connected"
     player.on_play_failed = lambda item_id, reason: send({"type": "playFailed", "itemId": item_id, "reason": reason})
 

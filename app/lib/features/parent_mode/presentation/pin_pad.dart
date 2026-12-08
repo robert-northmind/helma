@@ -9,7 +9,8 @@ import '../../../core/widgets/button_hint.dart';
 import 'pin_view_model.dart';
 
 /// Four digits under a [title]: up/down change the selected one, left/right
-/// and A move along, A on the last one tries the PIN, B goes back. Only the
+/// and A move along, A on the last one tries the PIN, B steps back a digit
+/// and from the first one goes back. Only the
 /// selected digit shows; the others are dots, for eyes over the shoulder.
 /// [onDone] once the PIN opened Parent mode, or was changed. [onBack]: B
 /// does that instead of going back, and Home, Start and X do nothing (the
@@ -53,6 +54,8 @@ class PinPad extends ConsumerWidget {
           actions.moveCursor(1);
         case PadAction.a:
           actions.confirm();
+        case PadAction.b when actions.stepBack():
+          break; // to the digit before
         case PadAction.b when onBack != null:
           onBack!();
         case PadAction.b:
@@ -157,11 +160,7 @@ class _Digits extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = HelmaStyle.of(context);
-    final digit = style.title.copyWith(
-      fontSize: 44,
-      fontWeight: FontWeight.w800,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+    final digit = style.figures.copyWith(fontSize: 48);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

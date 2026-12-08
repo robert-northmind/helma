@@ -199,6 +199,7 @@ extension on SettingsTopic {
     SettingsTopic.bluetooth => l10n.bluetooth,
     SettingsTopic.maxVolume => l10n.maxVolume,
     SettingsTopic.timer => l10n.timer,
+    SettingsTopic.timeZone => l10n.timeZone,
     SettingsTopic.timerLength => l10n.timerLength,
     SettingsTopic.timerMode => l10n.timerWhenUp,
     SettingsTopic.timerStart => l10n.timerStart,

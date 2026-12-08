@@ -478,3 +478,36 @@ async def test_device_command_that_hangs_is_killed():
     assert await device._run("sleep", "5", timeout=0.1) is None
     assert await device._run("no-such-command-gpi") is None
     assert (await device._run("echo", "hi")).strip() == "hi"
+
+
+async def test_setup_is_done_on_a_device_in_use(env):
+    """Shelves or a PIN from before the first-start setup existed count."""
+    _, store, _, client, _, _ = env
+    assert await (await client.get("/api/setup")).json() == {"done": True}
+    store.replace_items([])
+    assert await (await client.get("/api/setup")).json() == {"done": False}
+    assert (await client.post("/api/parent-pin", json={"pin": "2580"})).status == 200
+    assert await (await client.get("/api/setup")).json() == {"done": True}
+
+
+async def test_setup_begun_shows_until_finished(env):
+    _, store, _, client, _, _ = env
+    assert (await client.post("/api/setup", json={"done": False})).status == 200
+    assert await (await client.get("/api/setup")).json() == {"done": False}
+    assert (await client.post("/api/setup", json={"done": True})).status == 200
+    assert await (await client.get("/api/setup")).json() == {"done": True}
+    assert (await client.post("/api/setup", json={"done": "yes"})).status == 400
+
+
+async def test_timezone_is_stored(env):
+    _, store, _, client, _, _ = env
+    got = await (await client.get("/api/timezone")).json()
+    assert got["zone"] is None
+    assert got["guess"] in [z["id"] for z in got["zones"]]
+    assert [z["offset"] for z in got["zones"]] == sorted(z["offset"] for z in got["zones"])
+    assert (await client.post("/api/timezone", json={"zone": "Europe/Stockholm"})).status == 200
+    assert store.setting("timezone") == "Europe/Stockholm"
+    assert (await (await client.get("/api/timezone")).json())["zone"] == "Europe/Stockholm"
+    for bad in ("Mars/Olympus", "", "../etc/passwd", 7):
+        assert (await client.post("/api/timezone", json={"zone": bad})).status == 400
+    assert store.setting("timezone") == "Europe/Stockholm"

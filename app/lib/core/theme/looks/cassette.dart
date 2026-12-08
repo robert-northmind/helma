@@ -411,6 +411,7 @@ class CassetteStyle extends HelmaStyle {
   @override
   Widget listRow({
     required IconData icon,
+    Language? flag,
     required String label,
     required bool selected,
     required RowValue value,
@@ -435,7 +436,10 @@ class CassetteStyle extends HelmaStyle {
           else
             const SizedBox(width: 12),
           const SizedBox(width: 14),
-          Icon(icon, size: 26, color: selected ? red : muted),
+          if (flag != null)
+            languageFlag(flag)
+          else
+            Icon(icon, size: 26, color: selected ? red : muted),
           const SizedBox(width: 14),
           Expanded(
             child: ScrollingText(

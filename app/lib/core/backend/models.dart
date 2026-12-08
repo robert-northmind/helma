@@ -376,6 +376,7 @@ class DeviceStatus extends Equatable {
     this.bars = 0,
     required this.clockSet,
     this.audio = AudioRoute.speaker,
+    this.utcOffset,
   });
 
   /// Before the service has reported anything.
@@ -392,20 +393,66 @@ class DeviceStatus extends Equatable {
   /// Where the sound goes now.
   final AudioRoute audio;
 
+  /// Minutes the clock shown is ahead of UTC, in the time zone picked;
+  /// null while none is: the system's local time shows.
+  final int? utcOffset;
+
   DeviceStatus copyWith({
     WifiState? wifi,
     int? bars,
     bool? clockSet,
     AudioRoute? audio,
+    int? utcOffset,
   }) => DeviceStatus(
     wifi: wifi ?? this.wifi,
     bars: bars ?? this.bars,
     clockSet: clockSet ?? this.clockSet,
     audio: audio ?? this.audio,
+    utcOffset: utcOffset ?? this.utcOffset,
   );
 
   @override
-  List<Object?> get props => [wifi, bars, clockSet, audio];
+  List<Object?> get props => [wifi, bars, clockSet, audio, utcOffset];
+}
+
+/// A time zone of the picker (`GET /api/timezone`): its IANA [id], the
+/// [city] it is named after, and the minutes it is ahead of UTC now.
+class TimeZoneChoice extends Equatable {
+  const TimeZoneChoice({
+    required this.id,
+    required this.city,
+    required this.offset,
+  });
+
+  final String id;
+  final String city;
+  final int offset;
+
+  /// "UTC+1", "UTC−3:30", "UTC".
+  String get label {
+    if (offset == 0) return 'UTC';
+    final h = offset.abs() ~/ 60;
+    final m = offset.abs() % 60;
+    return 'UTC${offset < 0 ? '−' : '+'}$h'
+        '${m == 0 ? '' : ':${m.toString().padLeft(2, '0')}'}';
+  }
+
+  @override
+  List<Object?> get props => [id, city, offset];
+}
+
+/// The clock's time zone: the one picked ([zone]; null: none yet, the
+/// system's applies), the service's [guess] to offer first, and the
+/// [zones] to pick from, west to east.
+class TimeZoneInfo extends Equatable {
+  const TimeZoneInfo({this.zone, required this.guess, required this.zones});
+
+  final String? zone;
+  final String guess;
+  final List<TimeZoneChoice> zones;
+
+  @override
+  List<Object?> get props => [zone, guess, zones];
 }
 
 /// Where the sound goes: the case (its speaker or the headphone jack), or

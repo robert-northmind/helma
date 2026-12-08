@@ -440,7 +440,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hotspotIsOn => 'Helma\'s own Wi-Fi is on';
 
   @override
-  String get joinGpiWifi => '1. Scan to join Helma\'s Wi-Fi';
+  String get joinGpiWifi => 'Connect your phone to Helma';
 
   @override
   String hotspotNetwork(String name) {
@@ -453,7 +453,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get scanAgain => '2. Scan again';
+  String get scanAgain => 'Now scan this new code';
 
   @override
   String get otherStep => 'Other step';
@@ -470,9 +470,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get hotspotFailed =>
       'Helma couldn\'t start its own Wi-Fi. Y tries again.';
-
-  @override
-  String get hotspotTimeNote => 'Helma\'s Wi-Fi closes after 10 minutes.';
 
   @override
   String get save => 'Save';
@@ -817,4 +814,65 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateInterrupted =>
       'Helma was switched off during the update. Nothing was changed.';
+
+  @override
+  String get joinGpiWifiNote =>
+      'This only links the phone to Helma. Your Wi-Fi password comes in step 2.';
+
+  @override
+  String get phoneJoined => 'Phone connected';
+
+  @override
+  String get waitingForPhone => 'Waiting for the phone…';
+
+  @override
+  String stepOf(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get welcomeTitle => 'Welcome to Helma';
+
+  @override
+  String get welcomeLanguage => 'Choose your language';
+
+  @override
+  String get welcomeLook => 'Pick a look';
+
+  @override
+  String get welcomeLookNote => 'Kids can change it under Settings.';
+
+  @override
+  String get welcomeWifi =>
+      'Helma uses Wi-Fi to get music from your phone, for updates and for Spotify. What is on the shelves plays without it.';
+
+  @override
+  String get chooseNetwork => 'Choose a network';
+
+  @override
+  String get skipForNow => 'Skip for now';
+
+  @override
+  String get timeZone => 'Time zone';
+
+  @override
+  String get timeZoneNote => 'Pick a city that has your time.';
+
+  @override
+  String get welcomeDone => 'All set!';
+
+  @override
+  String welcomeDoneNote(
+    String settings,
+    String parentMode,
+    String manageLibrary,
+  ) {
+    return 'The shelves are still empty. Add stories and music under $settings > $parentMode > $manageLibrary.';
+  }
+
+  @override
+  String get start => 'Start';
+
+  @override
+  String get jump => 'Jump';
 }

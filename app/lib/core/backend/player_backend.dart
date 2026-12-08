@@ -118,6 +118,20 @@ abstract class PlayerBackend {
   /// Stores a new parent PIN. Once one is set, [current] must be it.
   Future<ParentPinState> setParentPin(String pin, {String? current});
 
+  /// Whether the first-start setup (language, look, PIN, Wi-Fi, time
+  /// zone) is behind this device.
+  Future<bool> setupDone();
+
+  /// False as the setup begins (it then shows again until finished), true
+  /// at its end.
+  Future<void> setSetupDone(bool done);
+
+  /// The clock's time zone and the ones to pick from.
+  Future<TimeZoneInfo> timeZone();
+
+  /// The clock shows [id]'s time at once ([DeviceStatus.utcOffset]).
+  Future<void> setTimeZone(String id);
+
   /// Wi-Fi for Parent mode → Wi-Fi: on/off, saved networks, others nearby.
   Future<WifiInfo> wifi();
 

@@ -35,6 +35,18 @@ abstract class HelmaStyle extends ThemeExtension<HelmaStyle> {
   TextStyle get title;
   TextStyle get body;
   TextStyle get statusText;
+
+  /// The weight of words that stand out in running text. A look whose
+  /// font has a single weight says normal: a bold made up from it fills
+  /// the letters in.
+  FontWeight get strong => FontWeight.w700;
+
+  /// Large figures to read off or type in (the PIN, the upload code); the
+  /// screen sets the size.
+  TextStyle get figures => title.copyWith(
+    fontWeight: FontWeight.w800,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
   Color get statusBackground;
 
   /// Behind a screen's content: fills the whole 640×452. [quiet] for
@@ -64,9 +76,11 @@ abstract class HelmaStyle extends ThemeExtension<HelmaStyle> {
   /// Now playing, or a cover's page.
   Widget nowPlaying(NowPlayingView view);
 
-  /// A row of a list (Settings) with its [value] on the right.
+  /// A row of a list (Settings) with its [value] on the right. With
+  /// [flag], that language's flag stands in for the [icon].
   Widget listRow({
     required IconData icon,
+    Language? flag,
     required String label,
     required bool selected,
     required RowValue value,

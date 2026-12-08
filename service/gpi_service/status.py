@@ -64,26 +64,34 @@ class Status:
         run: Callable[..., Awaitable[str | None]] = nmcli,
         wireless: Path = _WIRELESS,
         synced: Path = _SYNCED,
+        utc_offset: Callable[[], int | None] = lambda: None,
     ):
         self.send = send
         self.every = every
         self._nmcli = run
         self._wireless = wireless
         self._synced = synced
+        # Minutes the clock is ahead of UTC in the zone picked; None: none
+        # picked, the UI shows the system's local time (timezone.py).
+        self._utc_offset = utc_offset
         self.wifi = "off"  # connected | searching | disconnected | off
         self.bars = 0
         self.clock = False
         self.audio = "speaker"  # or "bluetooth": set by audio.py's owner
         self._wake = asyncio.Event()
+        self._sent = self.message()
 
     def message(self) -> dict:
-        return {"type": "status", "wifi": self.wifi, "bars": self.bars, "clock": self.clock, "audio": self.audio}
+        message = {"type": "status", "wifi": self.wifi, "bars": self.bars, "clock": self.clock, "audio": self.audio}
+        offset = self._utc_offset()
+        return message if offset is None else {**message, "utcOffset": offset}
 
     def set_audio(self, route: str):
         """Where the sound goes now (the status bar shows Bluetooth)."""
         if route != self.audio:
             self.audio = route
-            self.send(self.message())
+            self._sent = self.message()
+            self.send(self._sent)
 
     def wake(self):
         """Check now (the screen came on)."""
@@ -103,12 +111,14 @@ class Status:
                 pass
 
     async def check(self):
-        before = self.message()
         self.wifi, self.bars = await self._read_wifi()
         self.clock = self.clock or clock_synced(self._synced)
-        if self.message() != before:
+        # Against what went out last: the time zone changes from outside.
+        message = self.message()
+        if message != self._sent:
+            self._sent = message
             log.info("status: wifi %s, %d bars, clock %s", self.wifi, self.bars, self.clock)
-            self.send(self.message())
+            self.send(message)
 
     async def _read_wifi(self) -> tuple[str, int]:
         out = await self._nmcli("-f", "GENERAL.STATE", "device", "show", "wlan0")

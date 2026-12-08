@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/backend/models.dart';
+import '../../../core/input/hold_repeat.dart';
 import '../../../core/input/pad_listener.dart';
 import '../../../core/l10n/language.dart';
 import '../../../core/router/app_router.dart';
@@ -26,6 +27,15 @@ class WifiScreen extends ConsumerStatefulWidget {
 
 class _WifiScreenState extends ConsumerState<WifiScreen> {
   final _rows = <int, GlobalKey>{};
+  late final _hold = HoldRepeat(
+    stillMine: () => ModalRoute.of(context)?.isCurrent ?? true,
+  );
+
+  @override
+  void dispose() {
+    _hold.cancel();
+    super.dispose();
+  }
 
   void _reveal(int index) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -58,10 +68,11 @@ class _WifiScreenState extends ConsumerState<WifiScreen> {
           break;
         case _ when state.confirmForget != null && a != PadAction.a:
           break; // only A or B while asking
+        // Held, they go on: a block of flats has a long list.
         case PadAction.up:
-          actions.moveSelection(-1);
+          _hold.press(a, () => actions.moveSelection(-1));
         case PadAction.down:
-          actions.moveSelection(1);
+          _hold.press(a, () => actions.moveSelection(1));
         case PadAction.left || PadAction.right when row is WifiSwitchRow:
           actions.setEnabled(a == PadAction.right);
         case PadAction.a
@@ -69,7 +80,13 @@ class _WifiScreenState extends ConsumerState<WifiScreen> {
                 row is NearbyRow &&
                 row.network.secure &&
                 !row.network.enterprise:
-          context.go(Routes.addNetwork(row.network.ssid));
+          // Over this list: Parent mode's, or the first-start setup's.
+          context.go(
+            Routes.addNetwork(
+              row.network.ssid,
+              list: GoRouterState.of(context).matchedLocation,
+            ),
+          );
         case PadAction.a:
           actions.activate();
         case PadAction.x:
@@ -122,6 +139,7 @@ class _WifiScreenState extends ConsumerState<WifiScreen> {
       quiet: true,
       child: PadListener(
         onAction: onAction,
+        onRelease: _hold.release,
         child: Stack(
           children: [
             Padding(

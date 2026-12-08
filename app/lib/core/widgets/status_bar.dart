@@ -36,7 +36,7 @@ class StatusBar extends ConsumerWidget {
       child: Row(
         children: [
           // The Pi has no clock battery: hidden until the clock is synced.
-          if (status.clockSet) const _Clock(),
+          if (status.clockSet) _Clock(utcOffset: status.utcOffset),
           if (timerLeft != null) ...[
             if (status.clockSet) const SizedBox(width: 14),
             Icon(Icons.timer_rounded, size: 18, color: text.color),
@@ -80,7 +80,10 @@ class StatusBar extends ConsumerWidget {
 }
 
 class _Clock extends StatefulWidget {
-  const _Clock();
+  const _Clock({required this.utcOffset});
+
+  /// See [DeviceStatus.utcOffset].
+  final int? utcOffset;
 
   @override
   State<_Clock> createState() => _ClockState();
@@ -123,7 +126,10 @@ class _ClockState extends State<_Clock> {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
+    final offset = widget.utcOffset;
+    final now = offset == null
+        ? DateTime.now()
+        : DateTime.now().toUtc().add(Duration(minutes: offset));
     String two(int v) => v.toString().padLeft(2, '0');
     return Text(
       '${two(now.hour)}:${two(now.minute)}',

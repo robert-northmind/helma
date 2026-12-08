@@ -239,13 +239,32 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   });
 
+  testWidgets('B steps back a digit, and from the first one leaves', (
+    tester,
+  ) async {
+    final backend = FakeBackend()..parentPinValue = '1234';
+    final container = await _start(tester, backend);
+    container.read(appRouterProvider).go(Routes.parentMode);
+    await tester.pumpAndSettle();
+    // 1, then a slip on the second digit: back to the first, which shows
+    // what was put there.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(_path(container), Routes.parentMode);
+    expect(find.text('1'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(_path(container), Routes.settings);
+  });
+
   testWidgets('change PIN', (tester) async {
     final backend = FakeBackend()..parentPinValue = '1234';
     final container = await _start(tester, backend);
     container.read(appRouterProvider).go(Routes.parentMode);
     await tester.pumpAndSettle();
     await _enter(tester, '1234');
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < 8; i++) {
       await _press(tester, LogicalKeyboardKey.arrowDown);
     }
     await _press(tester, LogicalKeyboardKey.enter); // Change PIN

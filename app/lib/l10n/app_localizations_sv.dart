@@ -444,7 +444,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get hotspotIsOn => 'Helmas eget Wi-Fi är på';
 
   @override
-  String get joinGpiWifi => '1. Skanna för att ansluta till Helmas Wi-Fi';
+  String get joinGpiWifi => 'Anslut mobilen till Helma';
 
   @override
   String hotspotNetwork(String name) {
@@ -457,7 +457,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get scanAgain => '2. Skanna igen';
+  String get scanAgain => 'Skanna nu den nya koden';
 
   @override
   String get otherStep => 'Andra steget';
@@ -474,9 +474,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get hotspotFailed =>
       'Helma kunde inte starta sitt eget Wi-Fi. Y försöker igen.';
-
-  @override
-  String get hotspotTimeNote => 'Helmas Wi-Fi stängs efter 10 minuter.';
 
   @override
   String get save => 'Spara';
@@ -822,4 +819,65 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get updateInterrupted =>
       'Helma stängdes av under uppdateringen. Inget ändrades.';
+
+  @override
+  String get joinGpiWifiNote =>
+      'Det kopplar bara mobilen till Helma. Ditt Wi-Fi-lösenord kommer i steg 2.';
+
+  @override
+  String get phoneJoined => 'Ansluten';
+
+  @override
+  String get waitingForPhone => 'Väntar på mobilen…';
+
+  @override
+  String stepOf(int step, int total) {
+    return 'Steg $step av $total';
+  }
+
+  @override
+  String get welcomeTitle => 'Välkommen till Helma';
+
+  @override
+  String get welcomeLanguage => 'Välj ditt språk';
+
+  @override
+  String get welcomeLook => 'Välj ett tema';
+
+  @override
+  String get welcomeLookNote => 'Barn kan ändra det under Inställningar.';
+
+  @override
+  String get welcomeWifi =>
+      'Helma använder Wi-Fi för att hämta musik från mobilen, för uppdateringar och för Spotify. Det som står på hyllorna spelas utan.';
+
+  @override
+  String get chooseNetwork => 'Välj nätverk';
+
+  @override
+  String get skipForNow => 'Hoppa över';
+
+  @override
+  String get timeZone => 'Tidszon';
+
+  @override
+  String get timeZoneNote => 'Välj en stad som har din tid.';
+
+  @override
+  String get welcomeDone => 'Allt är klart!';
+
+  @override
+  String welcomeDoneNote(
+    String settings,
+    String parentMode,
+    String manageLibrary,
+  ) {
+    return 'Hyllorna är fortfarande tomma. Lägg till sagor och musik under $settings > $parentMode > $manageLibrary.';
+  }
+
+  @override
+  String get start => 'Sätt igång';
+
+  @override
+  String get jump => 'Hoppa';
 }

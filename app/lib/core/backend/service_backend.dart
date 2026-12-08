@@ -115,6 +115,7 @@ class ServiceBackend implements PlayerBackend {
           bars: msg['bars'] as int? ?? 0,
           clockSet: msg['clock'] as bool? ?? false,
           audio: _audio(msg['audio']),
+          utcOffset: msg['utcOffset'] as int?,
         );
       case 'timer':
         _timer.value = _listenTimer(msg);
@@ -386,6 +387,35 @@ class ServiceBackend implements PlayerBackend {
       wait: j['wait'] as int? ?? 0,
     );
   }
+
+  // A service from before the setup existed was set up by hand.
+  @override
+  Future<bool> setupDone() async =>
+      (await _getJson('/api/setup'))?['done'] as bool? ?? true;
+
+  @override
+  Future<void> setSetupDone(bool done) => _post('/api/setup', {'done': done});
+
+  @override
+  Future<TimeZoneInfo> timeZone() async {
+    final j = await _getJson('/api/timezone');
+    if (j == null) throw const HttpException('no time zones');
+    return TimeZoneInfo(
+      zone: j['zone'] as String?,
+      guess: j['guess']! as String,
+      zones: [
+        for (final z in (j['zones']! as List).cast<Map<String, Object?>>())
+          TimeZoneChoice(
+            id: z['id']! as String,
+            city: z['city']! as String,
+            offset: z['offset']! as int,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<void> setTimeZone(String id) => _post('/api/timezone', {'zone': id});
 
   @override
   Stream<void> get wifiChanges => _wifiChanges.stream;

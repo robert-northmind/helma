@@ -136,12 +136,35 @@ class _HowTo extends StatelessWidget {
     final l10n = context.l10n;
     final site = state.site!;
     final adding = state.adding;
-    final bold = TextStyle(fontWeight: FontWeight.w700, color: style.text);
+    final bold = TextStyle(fontWeight: style.strong, color: style.text);
     final failed = adding?.state == AddingState.failed;
     final hotspot = state.hotspot;
     final joinStep = hotspot != null && state.step == HotspotStep.join;
     final qr = joinStep ? hotspot.joinCode : site.wifiUrl;
-    return Row(
+    final status = Text(
+      joinStep ? l10n.waitingForPhone : _status(adding, state.ssid, l10n),
+      key: const ValueKey('add-status'),
+      style: style.body.copyWith(
+        color: failed ? style.accent : style.text,
+        fontWeight: style.strong,
+      ),
+      maxLines: 3,
+      overflow: TextOverflow.ellipsis,
+    );
+    final code = Text(
+      l10n.code(site.code),
+      style: style.figures.copyWith(fontSize: 32, color: style.accent),
+    );
+    // Tighter with the hotspot's step mark above.
+    final gap = hotspot != null ? 4.0 : 8.0;
+    final page = [
+      _marked(l10n.typePasswordThere, state.ssid, style, bold),
+      SizedBox(height: gap),
+      _marked(l10n.orOpenAddress, site.wifiAddress, style, bold),
+      SizedBox(height: gap),
+      code,
+    ];
+    final row = Row(
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
@@ -155,56 +178,68 @@ class _HowTo extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (joinStep) ...[
-                Text(l10n.joinGpiWifi, style: style.title, maxLines: 2),
+              if (hotspot != null) ...[
+                _StepMark(step: joinStep ? 1 : 2, joined: hotspot.joined),
                 const SizedBox(height: 8),
-                _marked(l10n.hotspotNetwork, hotspot.ssid, style, bold),
-                const SizedBox(height: 6),
-                _marked(l10n.hotspotPassword, hotspot.password, style, bold),
-              ] else ...[
                 Text(
-                  hotspot != null ? l10n.scanAgain : l10n.scanWithPhone,
+                  joinStep ? l10n.joinGpiWifi : l10n.scanAgain,
                   style: style.title,
+                  maxLines: 2,
                 ),
                 const SizedBox(height: 8),
-                _marked(l10n.typePasswordThere, state.ssid, style, bold),
-                const SizedBox(height: 6),
-                _marked(l10n.orOpenAddress, site.wifiAddress, style, bold),
-              ],
-              const SizedBox(height: 8),
-              if (!joinStep)
-                Text(
-                  l10n.code(site.code),
-                  style: style.title.copyWith(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                    color: style.accent,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                if (joinStep) ...[
+                  _marked(l10n.hotspotNetwork, hotspot.ssid, style, bold),
+                  const SizedBox(height: 4),
+                  _marked(l10n.hotspotPassword, hotspot.password, style, bold),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.joinGpiWifiNote,
+                    style: style.body.copyWith(color: style.dim),
                   ),
-                ),
-              const SizedBox(height: 12),
-              Text(
-                _status(adding, state.ssid, l10n),
-                key: const ValueKey('add-status'),
-                style: style.body.copyWith(
-                  color: failed ? style.accent : style.text,
-                  fontWeight: FontWeight.w700,
-                ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-              // Room for a longer error: the phone got here already.
-              if (!failed) ...[
+                ] else
+                  ...page,
                 const SizedBox(height: 6),
-                Text(
-                  hotspot != null ? l10n.hotspotTimeNote : l10n.addSameWifiNote,
-                  style: style.body.copyWith(color: style.dim),
-                ),
+                status,
+              ] else ...[
+                Text(l10n.scanWithPhone, style: style.title),
+                const SizedBox(height: 8),
+                ...page,
+                const SizedBox(height: 12),
+                status,
+                // Room for a longer error: the phone got here already.
+                if (!failed) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.addSameWifiNote,
+                    style: style.body.copyWith(color: style.dim),
+                  ),
+                ],
               ],
             ],
           ),
         ),
       ],
+    );
+    // The two steps look alike (a QR code and some lines), so the change
+    // to the second one is shown: it comes in from the right.
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 350),
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: animation.drive(
+            Tween(
+              begin: const Offset(0.15, 0),
+              end: Offset.zero,
+            ).chain(CurveTween(curve: Curves.easeOutCubic)),
+          ),
+          child: child,
+        ),
+      ),
+      child: KeyedSubtree(
+        key: ValueKey(hotspot == null ? 0 : (joinStep ? 1 : 2)),
+        child: row,
+      ),
     );
   }
 
@@ -244,6 +279,51 @@ class _HowTo extends StatelessWidget {
     AddingNetwork(error: WifiError.notFound) => l10n.addNotFound,
     AddingNetwork() => l10n.addFailed,
   };
+}
+
+/// "Step 1 of 2" over a hotspot step; on the second one, also that the
+/// phone got onto Helma's Wi-Fi, which is what brought it up.
+class _StepMark extends StatelessWidget {
+  const _StepMark({required this.step, required this.joined});
+  final int step;
+  final bool joined;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = HelmaStyle.of(context);
+    final l10n = context.l10n;
+    final text = style.body.copyWith(color: style.accent, height: 1);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            border: Border.all(color: style.accent, width: 2),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            l10n.stepOf(step, 2),
+            key: const ValueKey('add-step'),
+            style: text,
+          ),
+        ),
+        if (step == 2 && joined) ...[
+          const SizedBox(width: 10),
+          Icon(Icons.check_circle_rounded, size: 22, color: style.accent),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              l10n.phoneJoined,
+              style: text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 class _Message extends StatelessWidget {

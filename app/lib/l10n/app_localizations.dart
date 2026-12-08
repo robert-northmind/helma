@@ -814,10 +814,10 @@ abstract class AppLocalizations {
   /// **'Helma\'s own Wi-Fi is on'**
   String get hotspotIsOn;
 
-  /// Add network via hotspot, first QR code
+  /// Add network via hotspot, step 1: title over the QR code that joins the phone to Helma's own Wi-Fi
   ///
   /// In en, this message translates to:
-  /// **'1. Scan to join Helma\'s Wi-Fi'**
+  /// **'Connect your phone to Helma'**
   String get joinGpiWifi;
 
   /// Add network via hotspot: the hotspot's name
@@ -832,10 +832,10 @@ abstract class AppLocalizations {
   /// **'Password: {password}'**
   String hotspotPassword(String password);
 
-  /// Add network via hotspot, second QR code (the password page)
+  /// Add network via hotspot, step 2: title over the second QR code (the password page)
   ///
   /// In en, this message translates to:
-  /// **'2. Scan again'**
+  /// **'Now scan this new code'**
   String get scanAgain;
 
   /// Hint for left/right: show the other QR code
@@ -867,12 +867,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Helma couldn\'t start its own Wi-Fi. Y tries again.'**
   String get hotspotFailed;
-
-  /// Add network via hotspot: note at the bottom
-  ///
-  /// In en, this message translates to:
-  /// **'Helma\'s Wi-Fi closes after 10 minutes.'**
-  String get hotspotTimeNote;
 
   /// Button hint and screen title: put what Spotify plays on a shelf
   ///
@@ -1431,6 +1425,112 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Helma was switched off during the update. Nothing was changed.'**
   String get updateInterrupted;
+
+  /// Add network via hotspot, step 1: says this isn't the home Wi-Fi's password yet
+  ///
+  /// In en, this message translates to:
+  /// **'This only links the phone to Helma. Your Wi-Fi password comes in step 2.'**
+  String get joinGpiWifiNote;
+
+  /// Add network via hotspot, step 2: the phone joined Helma's Wi-Fi
+  ///
+  /// In en, this message translates to:
+  /// **'Phone connected'**
+  String get phoneJoined;
+
+  /// Add network via hotspot, step 1: status
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the phone…'**
+  String get waitingForPhone;
+
+  /// Which step of a few this is, e.g. Step 1 of 2
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String stepOf(int step, int total);
+
+  /// First-start setup: its title
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Helma'**
+  String get welcomeTitle;
+
+  /// First-start setup, language step
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your language'**
+  String get welcomeLanguage;
+
+  /// First-start setup, look step
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a look'**
+  String get welcomeLook;
+
+  /// First-start setup, look step: note
+  ///
+  /// In en, this message translates to:
+  /// **'Kids can change it under Settings.'**
+  String get welcomeLookNote;
+
+  /// First-start setup, Wi-Fi step: why
+  ///
+  /// In en, this message translates to:
+  /// **'Helma uses Wi-Fi to get music from your phone, for updates and for Spotify. What is on the shelves plays without it.'**
+  String get welcomeWifi;
+
+  /// First-start setup, Wi-Fi step: opens the Wi-Fi list
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a network'**
+  String get chooseNetwork;
+
+  /// First-start setup: button hint, leave a step out
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get skipForNow;
+
+  /// Parent mode row and screen title: the clock's time zone
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get timeZone;
+
+  /// Time zone screen: what to do
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a city that has your time.'**
+  String get timeZoneNote;
+
+  /// First-start setup, last step: title
+  ///
+  /// In en, this message translates to:
+  /// **'All set!'**
+  String get welcomeDone;
+
+  /// First-start setup, last step: where to add stories and music; the placeholders are the names of the screens
+  ///
+  /// In en, this message translates to:
+  /// **'The shelves are still empty. Add stories and music under {settings} > {parentMode} > {manageLibrary}.'**
+  String welcomeDoneNote(
+    String settings,
+    String parentMode,
+    String manageLibrary,
+  );
+
+  /// First-start setup, last step: button hint, go to the home screen
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get start;
+
+  /// Hint for left/right in a long list: move several rows at once
+  ///
+  /// In en, this message translates to:
+  /// **'Jump'**
+  String get jump;
 }
 
 class _AppLocalizationsDelegate

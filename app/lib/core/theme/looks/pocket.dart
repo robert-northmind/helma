@@ -33,6 +33,7 @@ class PocketStyle extends HelmaStyle {
 
   static const _jersey = 'Jersey15';
   static const _silk = 'Silkscreen';
+  static const _vt = 'VT323';
 
   static const _label = TextStyle(
     fontFamily: _silk,
@@ -69,8 +70,15 @@ class PocketStyle extends HelmaStyle {
     color: lilac,
   );
   @override
+  // Jersey has one, heavy weight: small, or with a bold made up from it,
+  // its figures fill in (the hole of an 8). The clock and the figures to
+  // read off are in VT323, a thin terminal font.
   TextStyle get statusText =>
-      const TextStyle(fontFamily: _jersey, fontSize: 22, color: mist);
+      const TextStyle(fontFamily: _vt, fontSize: 24, height: 1, color: mist);
+  @override
+  FontWeight get strong => FontWeight.w400;
+  @override
+  TextStyle get figures => const TextStyle(fontFamily: _vt, color: mist);
   @override
   Color get statusBackground => ink;
 
@@ -393,6 +401,7 @@ class PocketStyle extends HelmaStyle {
   @override
   Widget listRow({
     required IconData icon,
+    Language? flag,
     required String label,
     required bool selected,
     required RowValue value,
@@ -405,7 +414,10 @@ class PocketStyle extends HelmaStyle {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 1),
         child: Row(
           children: [
-            Icon(icon, size: 28, color: selected ? ink : lilac),
+            if (flag != null)
+              languageFlag(flag)
+            else
+              Icon(icon, size: 28, color: selected ? ink : lilac),
             const SizedBox(width: 16),
             Expanded(
               child: ScrollingText(

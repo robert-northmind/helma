@@ -175,7 +175,7 @@ void main() {
     }
     await _press(tester, LogicalKeyboardKey.enter);
     await _settle(tester);
-    expect(find.text("1. Scan to join Helma's Wi-Fi"), findsOneWidget);
+    expect(find.text('Connect your phone to Helma'), findsOneWidget);
     expect(find.textContaining('Helma-1A2B'), findsOneWidget);
     expect(find.textContaining('48151623'), findsOneWidget);
     expect(find.text('Same Wi-Fi'), findsOneWidget); // Y
@@ -183,11 +183,11 @@ void main() {
     // A phone joins: the password page's code, through the hotspot.
     backend.phoneJoinsHotspot();
     await _settle(tester);
-    expect(find.text('2. Scan again'), findsOneWidget);
+    expect(find.text('Now scan this new code'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(find.text("1. Scan to join Helma's Wi-Fi"), findsOneWidget);
+    expect(find.text('Connect your phone to Helma'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.arrowRight);
-    expect(find.text('2. Scan again'), findsOneWidget);
+    expect(find.text('Now scan this new code'), findsOneWidget);
 
     // Wrong, then right: the hotspot goes for each try.
     unawaited(backend.phoneSendsPassword('wrong one'));
@@ -205,9 +205,7 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets('Y switches between the same Wi-Fi and Helma\'s', (
-    tester,
-  ) async {
+  testWidgets('Y switches between the same Wi-Fi and Helma\'s', (tester) async {
     final backend = await _open(tester);
     for (var i = 0; i < 5; i++) {
       await _press(tester, LogicalKeyboardKey.arrowDown); // Neighbour 5G
@@ -217,7 +215,7 @@ void main() {
     expect(find.text('Scan with a phone'), findsOneWidget); // online
     await _press(tester, LogicalKeyboardKey.keyY);
     await _settle(tester);
-    expect(find.text("1. Scan to join Helma's Wi-Fi"), findsOneWidget);
+    expect(find.text('Connect your phone to Helma'), findsOneWidget);
     expect(backend.wifiInfo.link, WifiLink.hotspot);
     await _press(tester, LogicalKeyboardKey.keyY);
     await _settle(tester);

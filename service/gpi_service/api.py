@@ -198,6 +198,7 @@ from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from .library import item_cover_url, series_list
 from .listen_timer import MAX_MINUTES, MODES, ListenTimer
 from .store import CASE_OUTPUTS, DEFAULTS, LANGUAGES, VOLUME_OUTPUTS, Store, current_language, volume_cap, volume_output
+from . import timezone
 from .telemetry import TELEMETRY, trace_requests
 from .update import Updates
 from .upload import Uploads, info
@@ -298,6 +299,10 @@ def make_app(
     app.router.add_get("/api/parent-pin", _parent_pin)
     app.router.add_post("/api/parent-pin", _set_parent_pin)
     app.router.add_post("/api/parent-pin/check", _check_parent_pin)
+    app.router.add_get("/api/setup", _setup)
+    app.router.add_post("/api/setup", _set_setup)
+    app.router.add_get("/api/timezone", _timezone)
+    app.router.add_post("/api/timezone", _set_timezone)
     app.router.add_get("/api/device", _device)
     app.router.add_get("/api/health", _health)
     app.router.add_get("/api/learn/progress", _learn_progress)
@@ -615,6 +620,49 @@ async def _set_parent_pin(request: web.Request) -> web.Response:
     except ValueError as err:
         raise web.HTTPBadRequest(text=str(err)) from None
     return web.json_response({"ok": ok, "wait": pin.wait_s()})
+
+
+def setup_done(store: Store, pin: ParentPin) -> bool:
+    """Whether the first-start setup (language, look, PIN, Wi-Fi, time zone)
+    is behind this device. One that never heard of it counts as set up once
+    it has a PIN or something on its shelves: it was in use before."""
+    flag = store.setting("setup_done")
+    if flag in ("0", "1"):
+        return flag == "1"
+    return pin.is_set() or bool(store.items())
+
+
+async def _setup(request: web.Request) -> web.Response:
+    return web.json_response({"done": setup_done(request.app[STORE], request.app[PARENT_PIN])})
+
+
+async def _set_setup(request: web.Request) -> web.Response:
+    """done false: the setup began, and shows again until it was finished,
+    also once a PIN is chosen on the way."""
+    body = await request.json()
+    done = body.get("done") if isinstance(body, dict) else None
+    if not isinstance(done, bool):
+        raise web.HTTPBadRequest(text="done must be true or false")
+    request.app[STORE].set_setting("setup_done", "1" if done else "0")
+    return web.json_response({"done": done})
+
+
+async def _timezone(request: web.Request) -> web.Response:
+    store = request.app[STORE]
+    zone = timezone.stored(store)
+    first = await timezone.guess(store)
+    return web.json_response({"zone": zone, "guess": first, "zones": timezone.choices(zone or first)})
+
+
+async def _set_timezone(request: web.Request) -> web.Response:
+    body = await request.json()
+    zone = body.get("zone") if isinstance(body, dict) else None
+    if not timezone.valid(zone):
+        raise web.HTTPBadRequest(text="zone must be an IANA time zone, e.g. Europe/Berlin")
+    request.app[STORE].set_setting("timezone", zone)
+    if STATUS in request.app:
+        request.app[STATUS].wake()  # the clock follows at once
+    return web.json_response({"zone": zone})
 
 
 async def _bluetooth(request: web.Request) -> web.Response:

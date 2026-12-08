@@ -446,7 +446,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get hotspotIsOn => 'Helmas eigenes WLAN ist an';
 
   @override
-  String get joinGpiWifi => '1. Scannen, um Helmas WLAN beizutreten';
+  String get joinGpiWifi => 'Verbinde dein Handy mit Helma';
 
   @override
   String hotspotNetwork(String name) {
@@ -459,7 +459,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get scanAgain => '2. Noch einmal scannen';
+  String get scanAgain => 'Jetzt diesen neuen Code scannen';
 
   @override
   String get otherStep => 'Anderer Schritt';
@@ -476,9 +476,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get hotspotFailed =>
       'Helma konnte ihr eigenes WLAN nicht starten. Y versucht es erneut.';
-
-  @override
-  String get hotspotTimeNote => 'Helmas WLAN schließt nach 10 Minuten.';
 
   @override
   String get save => 'Speichern';
@@ -827,4 +824,65 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get updateInterrupted =>
       'Helma wurde während des Updates ausgeschaltet. Es wurde nichts geändert.';
+
+  @override
+  String get joinGpiWifiNote =>
+      'Das verbindet nur das Handy mit Helma. Dein WLAN-Passwort kommt in Schritt 2.';
+
+  @override
+  String get phoneJoined => 'Verbunden';
+
+  @override
+  String get waitingForPhone => 'Warte auf das Handy…';
+
+  @override
+  String stepOf(int step, int total) {
+    return 'Schritt $step von $total';
+  }
+
+  @override
+  String get welcomeTitle => 'Willkommen bei Helma';
+
+  @override
+  String get welcomeLanguage => 'Wähle deine Sprache';
+
+  @override
+  String get welcomeLook => 'Wähle ein Design';
+
+  @override
+  String get welcomeLookNote => 'Kinder können es in den Einstellungen ändern.';
+
+  @override
+  String get welcomeWifi =>
+      'Helma braucht WLAN, um Musik vom Handy zu holen, für Updates und für Spotify. Was im Regal steht, läuft auch ohne.';
+
+  @override
+  String get chooseNetwork => 'Netzwerk wählen';
+
+  @override
+  String get skipForNow => 'Überspringen';
+
+  @override
+  String get timeZone => 'Zeitzone';
+
+  @override
+  String get timeZoneNote => 'Wähle eine Stadt mit deiner Uhrzeit.';
+
+  @override
+  String get welcomeDone => 'Alles bereit!';
+
+  @override
+  String welcomeDoneNote(
+    String settings,
+    String parentMode,
+    String manageLibrary,
+  ) {
+    return 'Die Regale sind noch leer. Geschichten und Musik kommen unter $settings > $parentMode > $manageLibrary dazu.';
+  }
+
+  @override
+  String get start => 'Los geht\'s';
+
+  @override
+  String get jump => 'Springen';
 }
