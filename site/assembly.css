@@ -1,0 +1,75 @@
+/* The assembly page (assembly.html, made by scripts/build_site.py from
+   docs/guide/assembly.md). It wears the look styles.css sets. */
+
+html { scroll-padding-top: 4.5rem; }
+body { overflow-x: visible; }
+
+.guide { max-width: 1240px; margin: 0 auto; padding: 0 var(--gutter) 10vh; }
+.guide p { max-width: 38rem; }
+.guide a { text-underline-offset: 4px; text-decoration-thickness: 2px; text-decoration-color: var(--accent); }
+.guide strong { font-weight: 700; color: var(--ink); }
+[data-look="cassette"] .guide strong { color: var(--accent); }
+[data-look="pocket"] .guide strong { color: var(--hot); }
+.guide ul, .guide ol { margin: 0; padding-left: 1.3em; max-width: 38rem; display: grid; gap: 0.5rem; }
+
+.guide-head { padding: 9vh 0 5vh; display: grid; gap: 1rem; }
+.guide-head h1 { font-size: clamp(2.6rem, 7vw, 5rem); }
+.guide-head .lede p { font-size: 1.4rem; line-height: 1.35; max-width: 34rem; }
+.guide-head > p { color: var(--ink-soft); }
+
+/* A part's letter, as the drawings print it. */
+.part { display: inline-block; min-width: 1.5em; padding: 0 0.3em; text-align: center; font-weight: 700; font-size: 0.9em; line-height: 1.45; color: #fff; background: #f26b1d; border-radius: 5px; }
+
+/* The rail: the steps' numbers, kept in view. */
+.rail { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 0.45rem; padding: 10px var(--gutter); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 2px solid var(--line); overflow-x: auto; }
+.rail-label { font-size: 0.95rem; color: var(--ink-soft); margin-right: 0.3rem; }
+.rail a { flex: none; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; text-decoration: none; font: var(--display-style) var(--display-weight) 1.25rem/1 var(--display); color: var(--ink); background: var(--bg-2); border-radius: 50%; }
+[data-look="pocket"] .rail a { border-radius: 0; font-size: 1.7rem; }
+.rail a:hover { outline: 2px solid var(--accent); }
+.rail a[aria-current] { background: var(--accent); color: var(--accent-ink); }
+
+/* Every drawing is on its own paper, in every look. */
+.guide figure { margin: 0; }
+.guide figure img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28); }
+[data-look="pocket"] .guide figure img { border-radius: 0; box-shadow: 8px 8px 0 #0f0a1c; }
+[data-look="book"] .guide figure img { box-shadow: 5px 6px 0 var(--hot); }
+
+.step { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; padding: 6vh 0; border-top: 5px solid var(--line); }
+.step:nth-of-type(4n + 1) { border-top-color: var(--s1); }
+.step:nth-of-type(4n + 2) { border-top-color: var(--s2); }
+.step:nth-of-type(4n + 3) { border-top-color: var(--s3); }
+.step:nth-of-type(4n + 4) { border-top-color: var(--s4); }
+.step-text { display: grid; gap: 0.9rem; align-content: center; }
+.step-no { font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.step h2 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); }
+
+.note, .check { display: grid; gap: 1.1rem; padding: 6vh 0; border-top: 5px solid var(--line); }
+.note h2, .check h2 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); }
+.note figure { max-width: 760px; }
+
+.check ul { list-style: none; padding: 0; }
+.check label { display: flex; gap: 0.8rem; align-items: baseline; cursor: pointer; }
+.check input { flex: none; width: 1.25rem; height: 1.25rem; accent-color: var(--accent); translate: 0 0.15rem; }
+.check input:checked + span { color: var(--ink-soft); text-decoration: line-through; }
+
+.aside { padding: 0.8rem 1rem; background: var(--bg-2); border-left: 5px solid var(--accent); border-radius: var(--radius); font-size: 1.05rem; }
+
+.table { overflow-x: auto; max-width: 100%; }
+.guide table { border-collapse: collapse; font-size: 1.05rem; min-width: 30rem; }
+.guide th, .guide td { text-align: left; vertical-align: top; padding: 0.55rem 1.2rem 0.55rem 0; border-bottom: 2px solid var(--line); }
+.guide th { color: var(--ink-soft); font-weight: 600; font-size: 0.95rem; }
+.guide td:first-child { white-space: nowrap; }
+.guide td:first-child:has(+ td + td) { width: 3rem; }
+
+.next { padding-top: 5vh; display: flex; flex-wrap: wrap; gap: 1rem; max-width: none; }
+
+@media (max-width: 880px) {
+  .step { grid-template-columns: 1fr; gap: 1.4rem; padding: 4.5vh 0; }
+  .guide td:first-child { white-space: normal; }
+}
+@media (max-width: 520px) {
+  .rail { gap: 0.3rem; }
+  .rail-label { display: none; }
+  .rail a { width: 2.2rem; height: 2.2rem; font-size: 1.1rem; }
+  [data-look="pocket"] .rail a { font-size: 1.45rem; }
+}
