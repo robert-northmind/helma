@@ -1,8 +1,8 @@
-# Installing Helma
+# Installing Helma from source
 
-Today the installation is done from a computer with a terminal: you write Raspberry Pi OS to the card, run one setup script on the Pi over SSH, and install a build of Helma. Allow about an hour, most of it waiting. A ready-made card image that needs no terminal is planned.
+For changing Helma yourself, or for building everything from this repository. To only use Helma, write the ready-made card image instead: [installing Helma](install.md).
 
-After that, Helma updates itself: Settings → Parent mode → Software update.
+You write Raspberry Pi OS to the card, run one setup script on the Pi over SSH, and install a build of Helma. Allow about an hour, most of it waiting.
 
 ## What you need
 
@@ -69,6 +69,10 @@ scripts/deploy.sh <user>@<hostname>.local
 ```
 
 Helma starts by itself. From now on it shows its splash about 10 seconds after switching on, and the home screen after about 25.
+
+## The card image
+
+`scripts/build_image.sh` makes the card image from a signed release: it runs the same setup inside a stock Raspberry Pi OS image and installs the release into it. It needs Docker and the release's files in `build/release` (`scripts/make_release.sh`, or downloaded from a release).
 
 ## Updates
 

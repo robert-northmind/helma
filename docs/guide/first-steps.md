@@ -15,9 +15,9 @@ The screen goes dark after two minutes without a press (Settings → Screen time
 
 ## Parent mode
 
-Settings → Parent mode asks you to choose a four-digit PIN the first time. Up and down change a digit, A moves on. Behind it: Timer, Manage library, Learn, Wi-Fi, Bluetooth, Max volume, Software update and Change PIN. Parent mode locks again when you leave it or the screen sleeps.
+Settings → Parent mode asks for the four-digit PIN chosen on the first start. Up and down change a digit, A moves on, B steps back a digit. Behind it: Timer, Manage library, Learn, Wi-Fi, Bluetooth, Max volume, Time zone, Software update and Change PIN. Parent mode locks again when you leave it or the screen sleeps.
 
-A forgotten PIN is reset over SSH:
+A forgotten PIN is reset over SSH ([how to switch SSH on](install.md#ssh-if-you-want-it)):
 
 ```sh
 cd /opt/gpi/current/service && sudo -u gpi python3 -m gpi_service.parent_pin --data /var/lib/gpi reset

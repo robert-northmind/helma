@@ -30,7 +30,7 @@ It works without Wi-Fi, and sends nothing anywhere unless you set that up.
 
 1. [Buy the parts](docs/guide/parts.md): the case, a Pi Zero 2 W without a header, a microSD card and a USB charger.
 2. [Put it together](docs/guide/assembly.md): about 15 minutes, no soldering.
-3. [Install Helma](docs/guide/install.md): about an hour with a computer and a terminal.
+3. [Install Helma](docs/guide/install.md): write the card image with Raspberry Pi Imager, put the card in and switch on.
 4. [First steps](docs/guide/first-steps.md): the buttons, Parent mode, and filling the shelves.
 
 ## For developers
