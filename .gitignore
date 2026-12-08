@@ -24,6 +24,8 @@
 !tools/display_probe/lib/**/*.dart
 !tools/display_probe/test/**/*.dart
 !tools/release_builder/Dockerfile
+!tools/image_builder/build.sh
+!tools/image_builder/os.sha256
 !system/
 !system/**/*.service
 !system/**/*.rules
@@ -33,6 +35,8 @@
 !system/LEVEL
 !system/update/
 !system/update/*
+!system/image/
+!system/image/*
 !system/initramfs/**
 !system/networkmanager/*.conf
 !system/pulse/*.pa

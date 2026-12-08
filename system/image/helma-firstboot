@@ -1,0 +1,36 @@
+#!/bin/sh
+# What a card written from Helma's image still needs on the device it ends
+# up in. helma-firstboot.service runs this at every start; each step does
+# nothing once it is done. Only the image has it (tools/image_builder).
+#
+# - The image's data partition is small, so the image is. Here it grows over
+#   the rest of the card, while mounted.
+# - Every card from the image starts with the same machine id. The device
+#   gets its own in cmdline.txt (systemd.machine_id=), used from the next
+#   start on: the root is read-only, the boot partition can be written.
+set -eu
+cmdline=/boot/firmware/cmdline.txt
+
+part=$(findmnt -no SOURCE /data)
+name=${part#/dev/}
+disk=/dev/$(lsblk -no PKNAME "$part")
+sys=/sys/class/block/$name
+end=$(( $(cat "$sys/start") + $(cat "$sys/size") ))
+disk_size=$(cat "/sys/class/block/${disk#/dev/}/size")
+# More than 64 MiB free behind it (512-byte sectors): not grown yet.
+if [ $((disk_size - end)) -gt 131072 ]; then
+  echo "grow $part over the rest of $disk"
+  echo ", +" | sfdisk --no-reread --no-tell-kernel --force -N "$(cat "$sys/partition")" "$disk"
+  partx -u -n "$(cat "$sys/partition")" "$disk"
+  resize2fs "$part"
+fi
+
+if ! grep -q 'systemd.machine_id=' "$cmdline"; then
+  id=$(tr -d '-' < /proc/sys/kernel/random/uuid)
+  mount -o remount,rw /boot/firmware
+  sed "s/\$/ systemd.machine_id=$id/" "$cmdline" > "$cmdline.new"
+  mv "$cmdline.new" "$cmdline"
+  sync
+  mount -o remount,ro /boot/firmware
+  echo "machine id set for the next start"
+fi

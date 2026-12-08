@@ -52,8 +52,11 @@ if findmnt -n -t overlay / >/dev/null; then
   exit 1
 fi
 # In gpi-maint's chroot nothing is mounted or started; the reboot does that.
+# The same when the card image is built (tools/image_builder, HELMA_IMAGE=1):
+# there the partitions are made beforehand and /data is mounted.
 in_chroot=false
-systemd-detect-virt -q --chroot && in_chroot=true
+image=${HELMA_IMAGE:+true}; image=${image:-false}
+{ $image || systemd-detect-virt -q --chroot; } && in_chroot=true
 
 if findmnt -no OPTIONS /boot/firmware | grep -q '^ro'; then
   mount -o remount,rw /boot/firmware
@@ -61,7 +64,9 @@ if findmnt -no OPTIONS /boot/firmware | grep -q '^ro'; then
 fi
 
 echo "== partitions"
-if blkid -L gpidata >/dev/null; then
+if $image; then
+  mountpoint -q /data || { echo "image build: /data isn't mounted" >&2; exit 1; }
+elif blkid -L gpidata >/dev/null; then
   echo "data partition exists: $(blkid -L gpidata)"
 else
   rootpart=$(findmnt -no SOURCE /)

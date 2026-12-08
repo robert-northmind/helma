@@ -1,0 +1,17 @@
+[Unit]
+Description=Helma: SSH for the keys in helma-authorized_keys on the boot partition
+# Off unless that file exists: put your public key in a file of that name
+# on the card's boot partition (the one a computer shows), then log in as
+# `helma`. No passwords. The host key is made once and kept on /data.
+ConditionPathExists=/boot/firmware/helma-authorized_keys
+RequiresMountsFor=/data /boot/firmware
+After=network.target
+
+[Service]
+RuntimeDirectory=sshd
+ExecStartPre=/bin/sh -c 'mkdir -p -m 700 /data/ssh && { [ -f /data/ssh/ssh_host_ed25519_key ] || ssh-keygen -q -t ed25519 -N "" -f /data/ssh/ssh_host_ed25519_key; }'
+ExecStart=/usr/sbin/sshd -D -e -o HostKey=/data/ssh/ssh_host_ed25519_key -o AuthorizedKeysFile=/boot/firmware/helma-authorized_keys -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o AllowUsers=helma
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

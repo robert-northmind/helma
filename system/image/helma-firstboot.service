@@ -1,0 +1,12 @@
+[Unit]
+Description=Helma: fit a card written from the image to this device
+Documentation=file:///usr/local/sbin/helma-firstboot
+RequiresMountsFor=/data /boot/firmware
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/helma-firstboot
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target
