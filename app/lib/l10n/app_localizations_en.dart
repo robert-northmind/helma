@@ -875,4 +875,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jump => 'Jump';
+
+  @override
+  String get chooseOtherNetwork => 'Choose another network';
 }

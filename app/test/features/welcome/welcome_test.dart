@@ -98,13 +98,16 @@ void main() {
     }
     expect(backend.parentPinValue, '0000');
 
-    // Wi-Fi: connected already here, so A goes on; Y opens the list.
+    // Wi-Fi: connected already here, so Next is picked; the row under it
+    // opens the list.
     expect(find.text('Connected to Home'), findsOneWidget);
-    await _press(tester, LogicalKeyboardKey.keyY);
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    await _press(tester, LogicalKeyboardKey.enter);
     expect(_path(container), Routes.welcomeWifi);
     expect(find.text('Saved networks'), findsOneWidget);
     await _press(tester, LogicalKeyboardKey.home); // not out of the setup
     expect(_path(container), Routes.welcome);
+    await _press(tester, LogicalKeyboardKey.arrowUp); // Next
     await _press(tester, LogicalKeyboardKey.enter);
 
     // The time zone starts on the guess; the clock follows the pick.
@@ -142,8 +145,36 @@ void main() {
     unawaited(backend.setWifiEnabled(false));
     await _press(tester, LogicalKeyboardKey.enter);
     await _press(tester, LogicalKeyboardKey.enter);
-    expect(find.text('Skip for now'), findsOneWidget);
-    await _press(tester, LogicalKeyboardKey.keyY);
+    expect(find.text('Choose a network'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowDown); // Skip for now
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(find.text('Pick a city that has your time.'), findsOneWidget);
+  });
+
+  testWidgets('joining from the list comes back to the setup by itself', (
+    tester,
+  ) async {
+    final backend = FakeBackend()
+      ..setupIsDone = false
+      ..parentPinValue = '2580'
+      ..wifiConnectTime = const Duration(milliseconds: 300);
+    final container = await _start(tester, backend);
+    await _press(tester, LogicalKeyboardKey.enter); // language
+    await _press(tester, LogicalKeyboardKey.enter); // look
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    await _press(tester, LogicalKeyboardKey.enter); // another network
+    expect(_path(container), Routes.welcomeWifi);
+    await _press(tester, LogicalKeyboardKey.arrowDown); // Home
+    await _press(tester, LogicalKeyboardKey.arrowDown); // Grandma
+    await _press(tester, LogicalKeyboardKey.arrowDown); // Cabin
+    await _press(tester, LogicalKeyboardKey.arrowDown); // Café Lumen, open
+    await _press(tester, LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(_path(container), Routes.welcome);
+    expect(find.text('Connected to Café Lumen'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.enter); // Next
     expect(find.text('Pick a city that has your time.'), findsOneWidget);
   });
 

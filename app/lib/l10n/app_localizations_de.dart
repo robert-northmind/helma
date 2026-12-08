@@ -885,4 +885,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get jump => 'Springen';
+
+  @override
+  String get chooseOtherNetwork => 'Anderes Netzwerk wählen';
 }

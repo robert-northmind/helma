@@ -1200,5 +1200,9 @@
   "jump": "Jump",
   "@jump": {
     "description": "Hint for left/right in a long list: move several rows at once"
+  },
+  "chooseOtherNetwork": "Choose another network",
+  "@chooseOtherNetwork": {
+    "description": "First-start setup, Wi-Fi step, once connected: opens the Wi-Fi list"
   }
 }

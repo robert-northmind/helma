@@ -237,5 +237,6 @@
   "welcomeDone": "Alles bereit!",
   "welcomeDoneNote": "Die Regale sind noch leer. Geschichten und Musik kommen unter {settings} > {parentMode} > {manageLibrary} dazu.",
   "start": "Los geht's",
-  "jump": "Springen"
+  "jump": "Springen",
+  "chooseOtherNetwork": "Anderes Netzwerk wählen"
 }

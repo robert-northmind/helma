@@ -880,4 +880,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get jump => 'Hoppa';
+
+  @override
+  String get chooseOtherNetwork => 'Välj ett annat nätverk';
 }

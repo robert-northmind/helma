@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +14,7 @@ import '../../../core/widgets/themed_page.dart';
 import '../../parent_mode/presentation/pin_pad.dart';
 import '../../parent_mode/presentation/pin_view_model.dart';
 import '../../time_zone/presentation/time_zone_screen.dart';
+import '../../wifi/presentation/add_network_screen.dart';
 import '../../wifi/presentation/wifi_view_model.dart';
 import 'welcome_view_model.dart';
 
@@ -233,44 +236,87 @@ class _Look extends ConsumerWidget {
   }
 }
 
-/// Wi-Fi now, or later from Parent mode: A opens the Wi-Fi list (and goes
-/// on once Helma is connected), Y leaves it out.
-class _Wifi extends ConsumerWidget {
+/// Wi-Fi now, or later from Parent mode: two rows, the first one picked.
+/// Not connected: Choose a network (opens the Wi-Fi list) and Skip for now.
+/// Connected: Next and Choose another network. Once Helma got onto a
+/// network from the list, the list closes by itself and this step shows
+/// again, on Next.
+class _Wifi extends ConsumerStatefulWidget {
   const _Wifi(this.state, this.actions);
   final WelcomeUiState state;
   final WelcomeActions actions;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final info = ref.watch(wifiInfoProvider).value;
-    final network = switch (info) {
-      WifiInfo(enabled: true, link: WifiLink.connected, :final network?) =>
-        network,
-      _ => null,
-    };
+  ConsumerState<_Wifi> createState() => _WifiState();
+}
+
+class _WifiState extends ConsumerState<_Wifi> {
+  var _selected = 0;
+
+  static String? _network(WifiInfo? info) => switch (info) {
+    WifiInfo(enabled: true, link: WifiLink.connected, :final network?) =>
+      network,
+    _ => null,
+  };
+
+  Timer? _return;
+
+  String get _path =>
+      GoRouter.of(context).routerDelegate.currentConfiguration.uri.path;
+
+  /// Joined from the Wi-Fi list (or Add network over it): back here, after
+  /// "Connected to …" had its moment there.
+  void _joined() {
+    setState(() => _selected = 0);
+    if (!_path.startsWith(Routes.welcomeWifi)) return;
+    _return?.cancel();
+    _return = Timer(ref.read(addNetworkDoneDelayProvider), () {
+      if (mounted && _path.startsWith(Routes.welcomeWifi)) {
+        context.go(Routes.welcome);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _return?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(wifiInfoProvider.select((w) => _network(w.value)), (
+      before,
+      now,
+    ) {
+      if (now != null && now != before) _joined();
+    });
+    final network = _network(ref.watch(wifiInfoProvider).value);
+    final actions = widget.actions;
     final style = HelmaStyle.of(context);
     final l10n = context.l10n;
     void choose() => context.go(Routes.welcomeWifi);
+    final rows = network != null
+        ? [
+            (Icons.arrow_forward_rounded, l10n.next, actions.next),
+            (Icons.wifi_find_rounded, l10n.chooseOtherNetwork, choose),
+          ]
+        : [
+            (Icons.wifi_find_rounded, l10n.chooseNetwork, choose),
+            (Icons.arrow_forward_rounded, l10n.skipForNow, actions.next),
+          ];
     return _Step(
-      state: state,
+      state: widget.state,
       title: l10n.wifi,
-      hints: network != null
-          ? [('A', l10n.next), ('Y', l10n.chooseNetwork), ('B', l10n.back)]
-          : [
-              ('A', l10n.chooseNetwork),
-              ('Y', l10n.skipForNow),
-              ('B', l10n.back),
-            ],
+      hints: [('A', l10n.ok), ('B', l10n.back)],
       onAction: (a) {
         switch (a) {
-          case PadAction.a when network != null:
-            actions.next();
+          case PadAction.up:
+            setState(() => _selected = 0);
+          case PadAction.down:
+            setState(() => _selected = 1);
           case PadAction.a:
-            choose();
-          case PadAction.y when network != null:
-            choose();
-          case PadAction.y:
-            actions.next();
+            rows[_selected].$3();
           case PadAction.b:
             actions.back();
           default:
@@ -280,27 +326,38 @@ class _Wifi extends ConsumerWidget {
       },
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(
-            network != null ? Icons.wifi_rounded : Icons.wifi_find_rounded,
-            size: 72,
-            color: network != null ? style.accent : style.dim,
-          ),
-          const SizedBox(height: 16),
           if (network != null)
-            Text(
-              l10n.wifiConnectedTo(network),
-              key: const ValueKey('welcome-wifi-connected'),
-              style: style.title,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.wifi_rounded, size: 36, color: style.accent),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    l10n.wifiConnectedTo(network),
+                    key: const ValueKey('welcome-wifi-connected'),
+                    style: style.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             )
           else
             Text(
               l10n.welcomeWifi,
               style: style.body,
               textAlign: TextAlign.center,
+            ),
+          const SizedBox(height: 20),
+          for (final (i, (icon, label, _)) in rows.indexed)
+            style.listRow(
+              icon: icon,
+              label: label,
+              selected: i == _selected,
+              value: const RowDetail(''),
             ),
         ],
       ),

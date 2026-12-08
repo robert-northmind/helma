@@ -237,5 +237,6 @@
   "welcomeDone": "Allt är klart!",
   "welcomeDoneNote": "Hyllorna är fortfarande tomma. Lägg till sagor och musik under {settings} > {parentMode} > {manageLibrary}.",
   "start": "Sätt igång",
-  "jump": "Hoppa"
+  "jump": "Hoppa",
+  "chooseOtherNetwork": "Välj ett annat nätverk"
 }

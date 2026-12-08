@@ -1531,6 +1531,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Jump'**
   String get jump;
+
+  /// First-start setup, Wi-Fi step, once connected: opens the Wi-Fi list
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another network'**
+  String get chooseOtherNetwork;
 }
 
 class _AppLocalizationsDelegate

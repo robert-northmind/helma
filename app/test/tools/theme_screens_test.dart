@@ -872,14 +872,15 @@ void _walk(Look look, Language language, AppLocalizations l10n) {
       for (var i = 0; i < 8; i++) {
         await _press(tester, LogicalKeyboardKey.enter); // 0000, twice
       }
-      expect(find.text(l10n.chooseNetwork), findsOneWidget);
+      expect(find.text(l10n.chooseOtherNetwork), findsOneWidget);
       await shot('w4-wifi-connected');
       unawaited(backend.setWifiEnabled(false));
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
       expect(find.text(l10n.welcomeWifi), findsOneWidget);
       await shot('w4-wifi');
-      await _press(tester, LogicalKeyboardKey.keyY); // skip
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      await _press(tester, LogicalKeyboardKey.enter); // skip
       expect(find.text(l10n.timeZoneNote), findsOneWidget);
       await shot('w5-time-zone');
       await _press(tester, LogicalKeyboardKey.enter);
