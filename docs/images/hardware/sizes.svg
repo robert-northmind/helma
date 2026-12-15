@@ -1,0 +1,39 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 580' width='760' height='580' role='img' aria-label='Four sizes drawn to the same scale: the Hidizs AP30, Helma at 1.25 and 1.5 times that size, and the GPi Case 2W'><title>Four sizes drawn to the same scale: the Hidizs AP30, Helma at 1.25 and 1.5 times that size, and the GPi Case 2W</title>
+<rect width='760' height='580' rx='18' fill='#f6f1e7'/>
+<text x='32' y='44' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='22' font-weight='700' fill='#2b2622'>Sizes, to scale</text>
+<text x='728' y='44' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#6f675e' text-anchor='end'>front above, thickness below</text>
+<line x1='24' y1='351' x2='736' y2='351' stroke='#d9d2c3'/>
+<line x1='24' y1='441' x2='736' y2='441' stroke='#d9d2c3'/>
+<rect x='42.0' y='214.0' width='106' height='136' rx='10' fill='#fffaf0' stroke='#2b2622' stroke-width='1.5'/>
+<rect x='54.4' y='228.0' width='81.2' height='61.0' rx='3' fill='#d9d2c3'/>
+<rect x='42.0' y='406.0' width='106' height='34' rx='7' fill='#fffaf0' stroke='#2b2622' stroke-width='1.5'/>
+<text x='95.0' y='476' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='15' font-weight='700' fill='#2b2622' text-anchor='middle'>AP30 (reference)</text>
+<text x='95.0' y='498' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#2b2622' text-anchor='middle'>68 × 53 × 17 mm</text>
+<text x='95.0' y='517' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#2b2622' text-anchor='middle'>1200 mAh, 2.0" screen</text>
+<text x='95.0' y='536' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#2b2622' text-anchor='middle'>no speaker</text>
+<text x='95.0' y='555' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#6f675e' text-anchor='middle'>10–12 h (no Linux, no Wi-Fi)</text>
+<rect x='219.0' y='180.0' width='132' height='170' rx='12' fill='#fffaf0' stroke='#c2553a' stroke-width='3'/>
+<rect x='236.2' y='196.0' width='97.6' height='73.2' rx='3' fill='#d9d2c3'/>
+<rect x='219.0' y='392.0' width='132' height='48' rx='7' fill='#fffaf0' stroke='#c2553a' stroke-width='3'/>
+<text x='285.0' y='476' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='15' font-weight='700' fill='#c2553a' text-anchor='middle'>Helma 1.25×</text>
+<text x='285.0' y='498' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#2b2622' text-anchor='middle'>85 × 66 × 24 mm</text>
+<text x='285.0' y='517' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#2b2622' text-anchor='middle'>3000 mAh, 2.4" screen</text>
+<text x='285.0' y='536' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#2b2622' text-anchor='middle'>28 mm speaker</text>
+<text x='285.0' y='555' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#6f675e' text-anchor='middle'>about 6 h (calculated)</text>
+<rect x='395.0' y='146.0' width='160' height='204' rx='14' fill='#fffaf0' stroke='#2b2622' stroke-width='1.5'/>
+<rect x='418.1' y='164.0' width='113.8' height='85.4' rx='3' fill='#d9d2c3'/>
+<rect x='395.0' y='390.0' width='160' height='50' rx='7' fill='#fffaf0' stroke='#2b2622' stroke-width='1.5'/>
+<text x='475.0' y='476' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='15' font-weight='700' fill='#2b2622' text-anchor='middle'>Helma 1.5×</text>
+<text x='475.0' y='498' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#2b2622' text-anchor='middle'>102 × 80 × 25 mm</text>
+<text x='475.0' y='517' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#2b2622' text-anchor='middle'>5000 mAh, 2.8" screen</text>
+<text x='475.0' y='536' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#2b2622' text-anchor='middle'>36 mm speaker</text>
+<text x='475.0' y='555' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#6f675e' text-anchor='middle'>about 10 h (calculated)</text>
+<rect x='584.0' y='80.0' width='162' height='270' rx='15' fill='#fffaf0' stroke='#2b2622' stroke-width='1.5'/>
+<rect x='604.0' y='108.0' width='122.0' height='91.4' rx='3' fill='#d9d2c3'/>
+<rect x='584.0' y='376.0' width='162' height='64' rx='7' fill='#fffaf0' stroke='#2b2622' stroke-width='1.5'/>
+<text x='665.0' y='476' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='15' font-weight='700' fill='#2b2622' text-anchor='middle'>GPi Case 2W (today)</text>
+<text x='665.0' y='498' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#2b2622' text-anchor='middle'>about 135 × 81 × 32 mm</text>
+<text x='665.0' y='517' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#2b2622' text-anchor='middle'>2800 mAh, 3.0" screen</text>
+<text x='665.0' y='536' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#2b2622' text-anchor='middle'>speaker</text>
+<text x='665.0' y='555' font-family='Helvetica Neue, Helvetica, Arial, sans-serif' font-size='13' fill='#6f675e' text-anchor='middle'>runtime not measured</text>
+</svg>

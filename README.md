@@ -43,6 +43,7 @@ Helma is a Flutter interface run with flutter-pi and a Python device service (MP
 | [`service/`](service/README.md) | The device service: player, library, upload page, Wi-Fi, Bluetooth, timer, Spotify, telemetry |
 | [`system/`](system/), [`scripts/`](scripts/), [`config/`](config/) | What the device setup installs, and the scripts to set up, build, deploy and release |
 | [`docs/releases.md`](docs/releases.md) | How releases are built and signed, and how the device checks them |
+| [`docs/hardware/plan.md`](docs/hardware/plan.md) | The plan for Helma's own hardware, now that the case is no longer made: target, routes and next steps |
 | [`docs/poc/`](docs/poc/) | Working notes from building it: what was measured on the hardware and why things are the way they are |
 | [`site/`](site/), [`video/`](video/README.md) | The website, and the film with its soundtrack, both made in code |
 
