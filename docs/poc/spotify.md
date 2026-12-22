@@ -35,6 +35,7 @@ Measured on 2026-11-25 with Soloist 1.4.0.15, run by hand from the data partitio
 | Sound through the case's speaker | Yes, at volume 70 (the local player's cap) |
 | Memory | Soloist about 54 MB (three processes), PulseAudio about 9 MB; about 185 MB still available while it played |
 | Sharing the sound card with MPD | PulseAudio opens the card only while Spotify plays and closes it 2 s after; MPD keeps opening it itself |
+| Audiobooks | `play` takes the link (a "show" URI) and starts where the account stopped listening, not at the first chapter. The queue lists the chapters as placeholders until Soloist has looked them up (within about 2 s), and names only those next to the current one |
 | Continue at a saved track and time | No command for it. Start muted, skip track by track, seek, unmute: about 1 s for track 4 of an album. When Soloist still has the album loaded, a plain resume |
 | Without Wi-Fi (off for 70 s) | The track that plays goes on to its end. Soloist reports nothing and accepts `play`, which then does nothing |
 | Reading an album's tracks | Only by playing it: the queue lists the tracks (at most about 80, by Spotify's description) |
@@ -53,10 +54,11 @@ Soloist's volume follows PulseAudio's scale, which is steep: 40 is −24 dB and 
 
 ### Still open
 
-- **Audiobooks:** whether `play` takes an audiobook's link (a "show" URI) is untested.
+- **Freezes:** now and then Spotify says it plays while the position stands still, with albums and audiobooks, mostly after a skip or when a phone moves the playback to Helma. The cause isn't known; PulseAudio often logs "Failed to push data into queue" then. The service logs each freeze ("spotify: frozen at ...", with the last command, Wi-Fi and PulseAudio's state) and counts it in `gpi.spotify.stalls` ([spotify_stall.py](../../service/gpi_service/spotify_stall.py)).
+- **An audiobook's last entry** can be a short clip with the book's own title, which the Spotify app doesn't list as a chapter. Helma lists it, as Spotify plays it.
 - **Bluetooth headphones:** Spotify follows the sound to a connected Bluetooth device: the service makes the device's sink PulseAudio's default and moves Spotify's stream there (`service/gpi_service/audio.py`).
 - **More than about 80 tracks:** later tracks play, but Helma doesn't know their names or number.
-- **Seeking:** Spotify refused the seek when continuing 10 s into a one-minute intro track ("seek_to_restricted"); it started from the track's beginning instead.
+- **Seeking:** Spotify refused the seek when continuing 10 s into a one-minute intro track ("seek_to_restricted"); it started from the track's beginning instead. Spotify also refuses while a track is still loading, which the service waits for; whether that was the cause here is unconfirmed.
 - **Pairing:** how long a stored session lasts is not documented.
 
 ### Limits that don't depend on the device

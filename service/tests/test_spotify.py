@@ -377,6 +377,7 @@ from PIL import Image  # noqa: E402
 
 from gpi_service.api import make_app  # noqa: E402
 from gpi_service.spotify_shelf import ShelfError, SpotifyShelf, add_routes, parse_link  # noqa: E402
+from gpi_service.spotify_stall import StallWatch  # noqa: E402
 from gpi_service.upload import Uploads, make_upload_app  # noqa: E402
 
 OTHER = "spotify:album:other"
@@ -453,6 +454,150 @@ async def test_save_what_plays_and_carry_on(shelf_env):
     with pytest.raises(ShelfError) as err:
         await shelf.save_playing("audiobook")
     assert (err.value.code, err.value.item_id) == ("already_saved", "a-story")
+
+
+BOOK = "spotify:show:book"
+
+
+def book(soloist, chapters=7):
+    """An audiobook Spotify's account is in the middle of (chapter 6)."""
+    soloist.contexts[BOOK] = ("The Turtle", [(f"spotify:episode:b{n}", f"Track {n}", 240.0 + n) for n in range(1, chapters + 1)])
+    soloist.own_place[BOOK] = (5, 84000)
+
+
+async def test_save_an_audiobook_with_all_its_chapters(shelf_env, monkeypatch):
+    shelf, players, soloist, mpd, store, lib, fetched, told = shelf_env
+    monkeypatch.setattr(spotify, "LIST_EVERY", 0.01)
+    book(soloist)
+    soloist.placeholders = 2
+    soloist.cast(BOOK)
+    await _settle()
+    item_id = await shelf.save_playing("audiobook")
+    tracks = json.loads((lib / item_id / "item.json").read_text())["tracks"]
+    assert [(t["uri"], t["title"], t["duration"]) for t in tracks] == [(f"spotify:episode:b{n}", f"Track {n}", 240.0 + n) for n in range(1, 8)]
+    state = players.state()
+    assert (state["trackIndex"], state["trackCount"], state["playing"]) == (0, 7, True), "back to where the cast was"
+    assert soloist.vol == 70
+
+
+async def test_audiobook_that_stays_unlisted_is_not_saved(shelf_env, monkeypatch):
+    shelf, players, soloist, mpd, store, lib, fetched, told = shelf_env
+    monkeypatch.setattr(spotify, "LIST_EVERY", 0.01)
+    monkeypatch.setattr(spotify, "LIST_TIMEOUT", 0.05)
+    book(soloist)
+    soloist.placeholders = 1000
+    with pytest.raises(ShelfError) as err:
+        await shelf.add_link(BOOK, "audiobook")
+    assert err.value.code == "not_loaded" and not (lib / "the-turtle").exists()
+    assert soloist.state == "paused" and soloist.vol == 70
+
+
+async def test_a_list_cut_at_soloists_limit_is_saved(shelf_env, monkeypatch):
+    shelf, players, soloist, mpd, store, lib, fetched, told = shelf_env
+    monkeypatch.setattr(spotify, "LIST_TIMEOUT", 0.0)
+    long = [{"uri": f"spotify:track:l{n}", "decorations": {"identity": {"name": f"Song {n}"}}} for n in range(80)]
+
+    async def queue():
+        return [*long, {"uri": "spotify:meta:node_rules_placeholder", "decorations": {}}]
+
+    monkeypatch.setattr(soloist, "queue", queue)
+    item_id = await shelf.add_link(OTHER, "album")
+    assert store.item(item_id).track_count == 80
+
+
+@pytest.mark.parametrize("resume", [(0, 0.0), (1, 30.0), (5, 10.0), (6, 100.0)])
+async def test_audiobook_plays_from_helmas_place_not_spotifys(shelf_env, resume):
+    shelf, players, soloist, mpd, store, lib, fetched, told = shelf_env
+    book(soloist)
+    await shelf.add_link(BOOK, "audiobook")
+    await players.play("fox", 3)
+    store.save_resume("the-turtle", *resume)
+    soloist.sent.clear()
+    await players.play("the-turtle")
+    state = players.state()
+    assert (state["trackIndex"], state["position"], state["playing"]) == (*resume, True)
+    assert soloist.sent[0] == ("set_volume", {"volume": 0}), "Spotify's own place isn't heard"
+    assert soloist.vol == 70
+
+
+async def test_save_a_paused_audiobook_continues_where_it_was(shelf_env):
+    shelf, players, soloist, mpd, store, lib, fetched, told = shelf_env
+    book(soloist)
+    soloist.cast(BOOK)
+    await _settle()
+    soloist.track_ends()
+    soloist.at(33)
+    await soloist.command("pause")
+    await _settle()
+    await shelf.save_playing("audiobook")
+    assert not players.state()["playing"] and soloist.state == "paused"
+    await players.toggle()
+    state = players.state()
+    assert (state["itemId"], state["trackIndex"], state["position"], state["playing"]) == ("the-turtle", 1, 33.0, True)
+
+
+async def test_the_last_items_track_is_not_taken_for_the_new_ones(env):
+    """Soloist shows a new context with the old track for a moment."""
+    players, soloist, mpd, store, sent, lib = env
+    await players.play("fox", 3)
+    soloist.late_item = True
+    store.save_resume("mix", 1, 20.0)
+    await players.play("mix")
+    state = players.state()
+    assert (state["itemId"], state["trackIndex"], state["position"], soloist.item_uri) == ("mix", 1, 20.0, "spotify:track:mix2")
+
+
+async def test_unknown_first_track_counts_as_the_first(env, monkeypatch):
+    """A changed playlist, played after an item that was further along."""
+    players, soloist, mpd, store, sent, lib = env
+    monkeypatch.setattr(spotify, "SKIP_TIMEOUT", 0.05)
+    await players.play("fox", 3)
+    soloist.contexts = soloist.contexts | {MIX: ("Mix", [("spotify:track:new", "New", 100.0), *CONTEXTS[MIX][1][1:]])}
+    await players.play("mix", 1)
+    assert soloist.item_uri == "spotify:track:mix2" and players.state()["trackIndex"] == 1
+
+
+async def test_placeholders_in_a_saved_item_are_left_out(env):
+    players, soloist, mpd, store, sent, lib = env
+    hole = {"uri": "spotify:meta:node_rules_placeholder", "title": "", "duration": 0.0}
+    (lib / "old").mkdir()
+    (lib / "old" / "item.json").write_text(json.dumps({"source": "spotify", "uri": BOOK, "tracks": [hole, {"uri": "spotify:episode:b1", "title": "Track 1", "duration": 33}, hole]}))
+    await library.scan(mpd, lib, lib.parent / "covers", store)
+    assert [t.file for t in store.tracks("old")] == ["spotify:episode:b1"]
+
+
+async def test_a_freeze_is_logged_once_with_what_may_explain_it(env, caplog):
+    players, soloist, mpd, store, sent, lib = env
+    now = [0.0]
+
+    async def pactl(*args):
+        if args == ("list", "short", "sinks"):
+            return 0, "0\tspeaker\tmodule-alsa-sink.c\ts16le\tRUNNING\n1\tbluez_sink.AA_BB.a2dp_sink\tm\ts\tIDLE\n"
+        return 0, 'Sink Input #14\n\tCorked: no\n\tBuffer Latency: 1776598 usec\n\tSink Latency: 192111 usec\n\tapplication.process.binary = "soloist"\n'
+
+    watch = StallWatch(players.spotify, pactl, lambda: -60, lambda: now[0])
+    await players.play("fox")
+    soloist.last_command = ("skip_next", 0.0)
+    caplog.set_level("INFO")
+
+    async def look(ms):
+        soloist.ms = ms
+        soloist._report()
+        await watch.look()
+        now[0] += 5
+
+    for ms in (0, 5000, 10000):
+        await look(ms)
+    assert "frozen" not in caplog.text
+    for _ in range(4):
+        await look(10100)
+    lines = [r.getMessage() for r in caplog.records if "frozen at" in r.getMessage()]
+    assert len(lines) == 1
+    for part in ("10.1 s of spotify:track:fox1", "last command skip_next", "-60 dBm", "speaker RUNNING, bluetooth IDLE", "corked no", "buffered 1776598 usec"):
+        assert part in lines[0]
+    assert "AA_BB" not in caplog.text
+    await look(15000)
+    assert "moves again" in caplog.text
 
 
 async def test_save_while_paused_stays_paused(shelf_env):

@@ -4,6 +4,7 @@ spotify.md), without a socket: commands change its playback and report it.
 Time doesn't pass on its own: positions only move by `seek` and `at()`.
 """
 
+import asyncio
 import time
 
 from gpi_service.soloist import Soloist
@@ -31,6 +32,10 @@ class FakeSoloist(Soloist):
         self.ms = 0
         self.vol = 40
         self.shuffled = False
+        # Audiobooks: {context uri: track to start at, position in ms}
+        self.own_place: dict[str, tuple[int, int]] = {}
+        self.placeholders = 0  # answers to queue() before the chapters are looked up
+        self.late_item = False  # a new context first shows with the old track
         self._report()
 
     def _tracks(self):
@@ -62,7 +67,13 @@ class FakeSoloist(Soloist):
                 if "uri" in fields and fields["uri"] not in self.contexts:
                     return True  # like the real one: accepted, nothing happens
                 if "uri" in fields:
-                    self.context_now, self.index, self.ms = fields["uri"], 0, 0
+                    if self.late_item and self.context_now not in (None, fields["uri"]):
+                        self.playback = self.playback | {"context": entity(fields["uri"], self.contexts[fields["uri"]][0])}
+                        self.context_now, (self.index, self.ms) = fields["uri"], self.own_place.get(fields["uri"], (0, 0))
+                        self.state = "playing"
+                        asyncio.get_running_loop().call_later(0.1, self._report)
+                        return True
+                    self.context_now, (self.index, self.ms) = fields["uri"], self.own_place.get(fields["uri"], (0, 0))
                 if self.context_now:
                     self.state = "playing"
             case "pause":
@@ -89,7 +100,18 @@ class FakeSoloist(Soloist):
         return True
 
     async def queue(self):
-        return [entity(*t) for t in self._tracks()] if self.context_now else None
+        if not self.context_now:
+            return None
+        tracks = self._tracks()
+        if not self.context_now.startswith("spotify:show:"):
+            return [entity(*t) for t in tracks]
+        # An audiobook: only the chapters around the current one have names,
+        # and at first the others aren't there at all.
+        if self.placeholders:
+            self.placeholders -= 1
+            hole = {"uri": "spotify:meta:node_rules_placeholder", "decorations": {}}
+            return [hole, entity(*tracks[self.index]), hole]
+        return [entity(*t) if abs(n - self.index) <= 1 else {"uri": t[0], "entity_type": "episode", "decorations": {}} for n, t in enumerate(tracks)]
 
     # For tests
 

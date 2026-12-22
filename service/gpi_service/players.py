@@ -74,6 +74,13 @@ class Players:
     async def watch(self):
         await self.local.watch()
 
+    def cue_spotify(self, item_id: str):
+        """What Spotify has paused became [item_id]: play continues at its
+        resume point, wherever Soloist is."""
+        if self._on_spotify:
+            self.spotify.cue(item_id)
+            self._spotify_changed()
+
     # Commands
 
     def _locked(self, what: str) -> bool:

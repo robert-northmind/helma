@@ -10,8 +10,8 @@ Two ways in, both for parents:
   Manage library page
 - a Spotify link pasted on the Manage library page
 
-Either way the tracks are read by loading the album from its start, muted
-(SpotifyPlayer.read_tracks): a few seconds in which Spotify playback
+Either way the tracks are read by loading it muted, and for an audiobook
+stepping through its chapters (SpotifyPlayer.read_tracks): a few seconds in which Spotify playback
 pauses. Saving what plays then continues where it was, as the new item.
 """
 
@@ -133,6 +133,8 @@ class SpotifyShelf:
         self.store.save_resume(item_id, index, was[1] if tracks[index]["uri"] == was[0] else 0.0)
         if was[2]:
             await self.players.play(item_id)
+        else:
+            self.players.cue_spotify(item_id)
         self.changed()
         return item_id
 

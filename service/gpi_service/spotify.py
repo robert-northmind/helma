@@ -7,10 +7,12 @@ the MPD player (player.py): never autoplay, at start the last item is only
 cued, and resume points (track and time) are saved on pause, track change,
 item change and every RESUME_EVERY seconds while playing.
 
-Soloist can only start a context at its first track. To continue at a saved
-point the player starts it muted, skips ahead track by track, seeks, and
-turns the volume back up. When Soloist still has the item loaded (the usual
-case: the same story as last time) a plain resume is enough.
+Soloist can't start a context at a given track: an album or playlist starts
+at its first, an audiobook wherever Spotify thinks its account stopped
+listening. To continue at a saved point the player starts it muted, skips
+track by track to the right one, seeks, and turns the volume back up. When
+Soloist still has the item loaded (the usual case: the same story as last
+time) a plain resume is enough.
 
 At the end of a context Soloist goes back to its first track, paused, so
 the resume point saved on that pause is the start: no special case.
@@ -21,11 +23,12 @@ else plays with no item (itemId null).
 """
 
 import asyncio
+import itertools
 import logging
 import time
 from collections.abc import Callable
 
-from .soloist import Soloist, duration_of, name_of
+from .soloist import Soloist, duration_of, is_placeholder, name_of
 from .store import Store, Track, volume_cap
 from .telemetry import TELEMETRY
 
@@ -34,11 +37,17 @@ log = logging.getLogger(__name__)
 RESUME_EVERY = 15.0  # s
 RESTART_WITHIN = 3.0  # s; "previous" later than this restarts the track
 LOAD_TIMEOUT = 10.0  # s for Soloist to load a context
+ITEM_TIMEOUT = 3.0  # s for a loaded context's own track to replace the last one's
+LIST_TIMEOUT = 8.0  # s for the queue to name all tracks of a context
+LIST_EVERY = 0.5  # s between looks at it
+LONG = 50  # tracks: a list cut after this many is Soloist's limit, not a gap
+TITLES_TIMEOUT = 20.0  # s to step through a context for its tracks' titles
 SKIP_TIMEOUT = 4.0  # s for one skip to show
 SHOW_TIMEOUT = 3.0  # s for a seek and play to show
 SEEK_SLACK = 5.0  # s around the wanted position that count as there
 SETTLE = 3.0  # s after a pause we sent in which "playing" is old news
 PLAYING = ("playing", "buffering")  # buffering: between tracks, after a seek
+OWN_PLACE = ("show", "audiobook")  # contexts Spotify starts where it left off
 
 
 class SpotifyPlayer:
@@ -72,6 +81,11 @@ class SpotifyPlayer:
             return False
         return self.soloist.status in PLAYING and time.monotonic() >= self._quiet_until
 
+    @property
+    def busy(self) -> bool:
+        """play() or read_tracks() is moving Soloist around."""
+        return self._target is not None or self._reading
+
     def _uri(self) -> str | None:
         item = self.store.item(self.item_id) if self.item_id else None
         return item.uri if item else None
@@ -83,14 +97,16 @@ class SpotifyPlayer:
     def _tracks(self) -> list[Track]:
         return self.store.tracks(self.item_id) if self.item_id else []
 
-    def _index(self) -> int:
-        """The current track's place in the item (playlists change: a track
-        we don't know counts as the one last seen)."""
+    def _find(self) -> int | None:
+        """The current track's place in the item; None for one that isn't
+        in it (playlists change)."""
         uri = self.soloist.item_uri
-        for n, track in enumerate(self._tracks()):
-            if track.file == uri:
-                return n
-        return self._seen[0]
+        return next((n for n, track in enumerate(self._tracks()) if track.file == uri), None)
+
+    def _index(self) -> int:
+        """Like _find(); a track we don't know counts as the one last seen."""
+        found = self._find()
+        return self._seen[0] if found is None else found
 
     def state(self) -> dict:
         s = self.soloist
@@ -164,7 +180,7 @@ class SpotifyPlayer:
             if not same:
                 self._save()
             self.item_id, self._cued = item_id, None
-            self._target = (track, position)
+            self._target = self._seen = (track, position)
             self._run_saver(False)
             self.on_change()
             started = time.monotonic()
@@ -194,9 +210,9 @@ class SpotifyPlayer:
         outcome = "started"
         s = self.soloist
         self._quiet_until = 0.0
-        loaded = s.context_uri == uri and s.item_uri in [t.file for t in tracks]
-        steps = track - self._index() if loaded else track
-        quiet = not loaded and (track > 0 or position > 1)
+        loaded = s.context_uri == uri and self._find() is not None
+        own_place = uri.split(":")[1] in OWN_PLACE
+        quiet = not loaded and (track > 0 or position > 1 or own_place)
         try:
             if not loaded:
                 if s.shuffle:
@@ -206,17 +222,14 @@ class SpotifyPlayer:
                     await s.command("set_repeat_context", enabled=False)
                 if quiet:
                     await s.command("set_volume", volume=0)
-                await s.command("play", uri=uri)
-                if not await self._until(lambda: s.context_uri == uri and s.item_uri is not None, LOAD_TIMEOUT):
+                if not await self._load(uri):
                     log.warning("play: Spotify didn't load %s", uri)
                     return "not_loaded"
-                steps = track - self._index()
-            at = track - steps
+            at = self._find() or 0  # not in the item: a changed playlist's new first track
             while at != track:
                 step = 1 if track > at else -1
                 if step < 0:
-                    # Later in a track, "previous" only restarts it.
-                    await s.command("seek", position_ms=0)
+                    await self._rewind()
                 await s.command("skip_next" if step > 0 else "skip_prev")
                 expected = tracks[at + step].file
                 if not await self._until(lambda: s.item_uri == expected, SKIP_TIMEOUT):
@@ -224,7 +237,9 @@ class SpotifyPlayer:
                     outcome = "track_missing"
                     break
                 at += step
-            if position > 1 or loaded:
+            if position > 1 or loaded or own_place:
+                # Spotify refuses to seek in a track that is still loading.
+                await self._until(lambda: s.status != "buffering", SHOW_TIMEOUT)
                 await s.command("seek", position_ms=int(position * 1000))
             if s.status != "playing":
                 await s.command("play")
@@ -234,6 +249,26 @@ class SpotifyPlayer:
         finally:
             if quiet:
                 await s.command("set_volume", volume=self.volume_cap())
+
+    async def _load(self, uri: str) -> bool:
+        """Start a context; False when Spotify doesn't load it. For a moment
+        Soloist reports the new context with the last one's track: waits for
+        its own."""
+        s = self.soloist
+        context, item = s.context_uri, s.item_uri
+        await s.command("play", uri=uri)
+        if not await self._until(lambda: s.context_uri == uri and s.item_uri is not None, LOAD_TIMEOUT):
+            return False
+        if context != uri:
+            await self._until(lambda: s.item_uri != item, ITEM_TIMEOUT)
+        return True
+
+    async def _rewind(self):
+        """To the start of the track, where "previous" goes to the one before
+        (later in a track it only restarts it)."""
+        await self._until(lambda: self.soloist.status != "buffering", SHOW_TIMEOUT)
+        await self.soloist.command("seek", position_ms=0)
+        await self._until(lambda: self.soloist.position() < RESTART_WITHIN, SHOW_TIMEOUT)
 
     async def _until(self, condition: Callable[[], bool], timeout: float) -> bool:
         deadline = time.monotonic() + timeout
@@ -245,10 +280,10 @@ class SpotifyPlayer:
 
     async def read_tracks(self, uri: str) -> list[dict] | None:
         """The tracks of an album, playlist or audiobook as Soloist entities
-        in play order, or None when Spotify doesn't load it. The only way to
-        ask is to play it: from its start (played tracks aren't all listed
-        otherwise), muted and unshuffled. Leaves it loaded and paused, and
-        this player without an item. Soloist lists at most about 80 tracks."""
+        in play order, or None when Spotify doesn't load it or doesn't list
+        them. The only way to ask is to play it, muted and unshuffled. Leaves
+        it loaded and paused at any track, and this player without an item.
+        Soloist lists at most about 80 tracks."""
         s = self.soloist
         if not s.available:
             return None
@@ -262,17 +297,52 @@ class SpotifyPlayer:
                     await s.command("set_shuffle", enabled=False)
                     await self._until(lambda: not s.shuffle, SHOW_TIMEOUT)
                 await s.command("set_volume", volume=0)
-                await s.command("play", uri=uri)
-                if not await self._until(lambda: s.context_uri == uri and s.item_uri is not None, LOAD_TIMEOUT):
+                if not await self._load(uri):
                     log.warning("Spotify didn't load %s", uri)
                     return None
-                return await s.queue()
+                listed = await self._list()
+                if listed is None:
+                    log.warning("Spotify didn't list the tracks of %s", uri)
+                    return None
+                return await self._with_titles(listed)
             finally:
                 self._quiet_until = time.monotonic() + SETTLE
                 await s.command("pause")
                 await self._until(lambda: s.status not in PLAYING, SHOW_TIMEOUT)
                 await s.command("set_volume", volume=self.volume_cap())
                 self._reading = False
+
+    async def _list(self) -> list[dict] | None:
+        """The loaded context's tracks. An audiobook's chapters are
+        placeholders at first, until Soloist has looked them up. A very long
+        context stays cut at the end; None when tracks are missing otherwise."""
+        deadline = time.monotonic() + LIST_TIMEOUT
+        while True:
+            listed = await self.soloist.queue()
+            if listed and not any(is_placeholder(e) for e in listed):
+                return listed
+            if time.monotonic() >= deadline or not self.soloist.available:
+                start = list(itertools.takewhile(lambda e: not is_placeholder(e), listed or []))
+                return start if len(start) >= LONG else None
+            await asyncio.sleep(LIST_EVERY)
+
+    async def _with_titles(self, listed: list[dict]) -> list[dict]:
+        """`listed` with titles and durations. Of an audiobook Soloist only
+        knows those next to the current chapter: step through the others
+        (after the last one comes the first). Any still missing after
+        TITLES_TIMEOUT stay without."""
+        s = self.soloist
+        known = {e["uri"]: e for e in listed if name_of(e)}
+        deadline = time.monotonic() + TITLES_TIMEOUT
+        for _ in listed:
+            if all(e["uri"] in known for e in listed) or time.monotonic() >= deadline:
+                break
+            last = s.item_uri
+            await s.command("skip_next")
+            if not await self._until(lambda: s.item_uri != last and name_of(s.playback.get("item")), SKIP_TIMEOUT):
+                break
+            known[s.item_uri] = s.playback["item"]
+        return [known.get(e["uri"], e) for e in listed]
 
     @property
     def needs_start(self) -> bool:

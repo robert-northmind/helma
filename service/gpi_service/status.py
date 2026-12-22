@@ -127,7 +127,7 @@ class Status:
         except (IndexError, ValueError):
             return "off", 0  # no NetworkManager or no wlan0
         if state == _CONNECTED:
-            return "connected", max(bars(self._dbm()), 1)
+            return "connected", max(bars(self.dbm()), 1)
         if state == _DISCONNECTED:
             # NetworkManager keeps scanning for saved networks it may join.
             saved = await self._nmcli("-f", "TYPE,AUTOCONNECT", "connection", "show") or ""
@@ -136,7 +136,7 @@ class Status:
             return "off", 0  # unmanaged or unavailable (radio off)
         return "searching", 0  # connecting, or failed and retrying
 
-    def _dbm(self) -> float | None:
+    def dbm(self) -> float | None:
         try:
             for line in self._wireless.read_text().splitlines():
                 parts = line.split()

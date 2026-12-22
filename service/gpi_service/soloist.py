@@ -16,7 +16,11 @@ All messages are JSON text. We send {"type": "command", "command": name,
                     on connect (when logged in) and after every change
     queue_changed   {previous: [entry], upcoming: [entry]}, entry: {uid,
                      source: context | queue | autoplay, item: entity};
-                    at most 10 each unless asked with get_queue and a limit
+                    at most 10 each unless asked with get_queue and a limit.
+                    Of an audiobook, chapters are placeholders (see
+                    is_placeholder) until Soloist has looked them up, and
+                    then have no name unless next to the current one
+    device_changed  {is_active, device_name}: Spotify plays here, or elsewhere
     entity          {uri, entity_type, decorations: {identity: {name},
                      visual_identity: {cover: [{url, size}]},
                      parent: {entity}, creators: [{entity}],
@@ -28,8 +32,9 @@ keeps the last playback_state and the last position.
 
 Commands used: play {uri?}, pause, skip_next, skip_prev, seek {position_ms},
 set_volume {volume}, set_shuffle {enabled}, set_repeat_context {enabled},
-set_repeat_track {enabled}, get_queue {limit}. `play` takes a track, album,
-playlist or episode URI and nothing else: no track number, no position.
+set_repeat_track {enabled}, get_queue {limit}, get_state (answered with a
+playback_state whose position is the real one now). `play` takes a track, album,
+playlist, show (audiobook) or episode URI and nothing else: no track number, no position.
 """
 
 import asyncio
@@ -47,6 +52,14 @@ log = logging.getLogger(__name__)
 RETRY = 5.0  # s between connection attempts while Soloist isn't there
 QUEUE_TIMEOUT = 5.0  # s to wait for the answer to get_queue
 QUEUE_SETTLE = 0.3  # s
+
+
+PLACEHOLDER = "spotify:meta:"  # e.g. spotify:meta:node_rules_placeholder
+
+
+def is_placeholder(entity: dict) -> bool:
+    """A queue entry that stands for tracks Soloist hasn't looked up yet."""
+    return str(entity.get("uri") or "").startswith(PLACEHOLDER)
 
 
 def name_of(entity: dict | None) -> str:
@@ -84,6 +97,7 @@ class Soloist:
         self.connected = False
         self.logged_in = False
         self.playback: dict = {}  # the last playback_state; {} while unknown
+        self.last_command: tuple[str, float] | None = None  # (name, monotonic), for the logs
         self._ws: aiohttp.ClientWebSocketResponse | None = None
         self._queues: list[dict] | None = None  # answers while queue() waits
         self._queue_seen = asyncio.Event()
@@ -143,6 +157,8 @@ class Soloist:
             return False
         try:
             await ws.send_json({"type": "command", "command": name, **fields})
+            if not name.startswith("get_"):
+                self.last_command = (name, time.monotonic())
             return True
         except (ConnectionError, aiohttp.ClientError) as err:
             log.warning("soloist: %s not sent: %s", name, err)
@@ -217,6 +233,8 @@ class Soloist:
                     self.playback = {}
                 log.info("soloist: logged %s", "in" if self.logged_in else "out")
                 self.on_change()
+            case "device_changed":
+                log.info("soloist: Spotify plays %s", "here" if message.get("is_active") else "elsewhere")
             case "playback_state":
                 self.playback = message
                 self.on_change()

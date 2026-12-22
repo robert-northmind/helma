@@ -31,6 +31,7 @@ import re
 import unicodedata
 from pathlib import Path
 
+from .soloist import is_placeholder
 from .store import Item, Store, Track
 
 log = logging.getLogger(__name__)
@@ -71,7 +72,7 @@ def read_spotify(meta: dict) -> tuple[str, list[Track]] | None:
         return None
     tracks = []
     for t in listed:
-        if not isinstance(t, dict) or not isinstance(t.get("uri"), str):
+        if not isinstance(t, dict) or not isinstance(t.get("uri"), str) or is_placeholder(t):
             continue
         try:
             duration = float(t.get("duration") or 0)
