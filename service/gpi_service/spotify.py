@@ -37,12 +37,12 @@ log = logging.getLogger(__name__)
 RESUME_EVERY = 15.0  # s
 RESTART_WITHIN = 3.0  # s; "previous" later than this restarts the track
 LOAD_TIMEOUT = 10.0  # s for Soloist to load a context
-ITEM_TIMEOUT = 3.0  # s for a loaded context's own track to replace the last one's
 LIST_TIMEOUT = 8.0  # s for the queue to name all tracks of a context
 LIST_EVERY = 0.5  # s between looks at it
 LONG = 50  # tracks: a list cut after this many is Soloist's limit, not a gap
 TITLES_TIMEOUT = 20.0  # s to step through a context for its tracks' titles
 SKIP_TIMEOUT = 4.0  # s for one skip to show
+LENGTH_TIMEOUT = 1.0  # s for a track's length to follow its title
 SHOW_TIMEOUT = 3.0  # s for a seek and play to show
 SEEK_SLACK = 5.0  # s around the wanted position that count as there
 SETTLE = 3.0  # s after a pause we sent in which "playing" is old news
@@ -251,17 +251,11 @@ class SpotifyPlayer:
                 await s.command("set_volume", volume=self.volume_cap())
 
     async def _load(self, uri: str) -> bool:
-        """Start a context; False when Spotify doesn't load it. For a moment
-        Soloist reports the new context with the last one's track: waits for
-        its own."""
+        """Start a context; False when Spotify doesn't load it. Soloist
+        reports the new context first and its track a moment later."""
         s = self.soloist
-        context, item = s.context_uri, s.item_uri
         await s.command("play", uri=uri)
-        if not await self._until(lambda: s.context_uri == uri and s.item_uri is not None, LOAD_TIMEOUT):
-            return False
-        if context != uri:
-            await self._until(lambda: s.item_uri != item, ITEM_TIMEOUT)
-        return True
+        return await self._until(lambda: s.context_uri == uri and s.item_uri is not None, LOAD_TIMEOUT)
 
     async def _rewind(self):
         """To the start of the track, where "previous" goes to the one before
@@ -328,11 +322,11 @@ class SpotifyPlayer:
 
     async def _with_titles(self, listed: list[dict]) -> list[dict]:
         """`listed` with titles and durations. Of an audiobook Soloist only
-        knows those next to the current chapter: step through the others
-        (after the last one comes the first). Any still missing after
-        TITLES_TIMEOUT stay without."""
+        knows the current chapter fully (and the titles next to it): step
+        through the others (after the last one comes the first). Any still
+        missing after TITLES_TIMEOUT stay without."""
         s = self.soloist
-        known = {e["uri"]: e for e in listed if name_of(e)}
+        known = {e["uri"]: e for e in listed if name_of(e) and duration_of(e)}
         deadline = time.monotonic() + TITLES_TIMEOUT
         for _ in listed:
             if all(e["uri"] in known for e in listed) or time.monotonic() >= deadline:
@@ -341,6 +335,7 @@ class SpotifyPlayer:
             await s.command("skip_next")
             if not await self._until(lambda: s.item_uri != last and name_of(s.playback.get("item")), SKIP_TIMEOUT):
                 break
+            await self._until(lambda: duration_of(s.playback.get("item")) > 0, LENGTH_TIMEOUT)
             known[s.item_uri] = s.playback["item"]
         return [known.get(e["uri"], e) for e in listed]
 

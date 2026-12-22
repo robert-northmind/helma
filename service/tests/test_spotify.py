@@ -536,10 +536,25 @@ async def test_save_a_paused_audiobook_continues_where_it_was(shelf_env):
     assert (state["itemId"], state["trackIndex"], state["position"], state["playing"]) == ("the-turtle", 1, 33.0, True)
 
 
-async def test_the_last_items_track_is_not_taken_for_the_new_ones(env):
-    """Soloist shows a new context with the old track for a moment."""
+@pytest.mark.parametrize("resume", [(0, 0.0), (3, 50.0)])
+async def test_switching_from_paused_to_an_audiobook_waits_for_its_chapter(shelf_env, resume):
+    shelf, players, soloist, mpd, store, lib, fetched, told = shelf_env
+    book(soloist)
+    await shelf.add_link(BOOK, "audiobook")
+    await players.play("fox", 3)
+    await players.toggle()
+    soloist.late_item = True
+    store.save_resume("the-turtle", *resume)
+    await players.play("the-turtle")
+    state = players.state()
+    assert (state["trackIndex"], state["position"], soloist.item_uri) == (*resume, f"spotify:episode:b{resume[0] + 1}")
+
+
+async def test_switching_from_paused_waits_for_the_new_track(env):
+    """Soloist shows the new context with an empty item for a moment."""
     players, soloist, mpd, store, sent, lib = env
     await players.play("fox", 3)
+    await players.toggle()
     soloist.late_item = True
     store.save_resume("mix", 1, 20.0)
     await players.play("mix")

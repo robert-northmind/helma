@@ -36,6 +36,7 @@ Measured on 2026-11-25 with Soloist 1.4.0.15, run by hand from the data partitio
 | Memory | Soloist about 54 MB (three processes), PulseAudio about 9 MB; about 185 MB still available while it played |
 | Sharing the sound card with MPD | PulseAudio opens the card only while Spotify plays and closes it 2 s after; MPD keeps opening it itself |
 | Audiobooks | `play` takes the link (a "show" URI) and starts where the account stopped listening, not at the first chapter. The queue lists the chapters as placeholders until Soloist has looked them up (within about 2 s), and names only those next to the current one |
+| Switching items while paused | Soloist first shows the new context with an empty item (`uri` is `""`), and its track about 0.3 s later. A seek before that is refused ("seek_to_restricted") |
 | Continue at a saved track and time | No command for it. Start muted, skip track by track, seek, unmute: about 1 s for track 4 of an album. When Soloist still has the album loaded, a plain resume |
 | Without Wi-Fi (off for 70 s) | The track that plays goes on to its end. Soloist reports nothing and accepts `play`, which then does nothing |
 | Reading an album's tracks | Only by playing it: the queue lists the tracks (at most about 80, by Spotify's description) |

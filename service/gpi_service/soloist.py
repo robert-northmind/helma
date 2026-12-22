@@ -115,7 +115,9 @@ class Soloist:
 
     @property
     def item_uri(self) -> str | None:
-        return (self.playback.get("item") or {}).get("uri")
+        """None also for the empty item Soloist shows for a moment when
+        another context is started while paused."""
+        return (self.playback.get("item") or {}).get("uri") or None
 
     @property
     def context(self) -> dict:

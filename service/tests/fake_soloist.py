@@ -35,7 +35,7 @@ class FakeSoloist(Soloist):
         # Audiobooks: {context uri: track to start at, position in ms}
         self.own_place: dict[str, tuple[int, int]] = {}
         self.placeholders = 0  # answers to queue() before the chapters are looked up
-        self.late_item = False  # a new context first shows with the old track
+        self.late_item = False  # started while paused, a context first shows with an empty item
         self._report()
 
     def _tracks(self):
@@ -67,8 +67,8 @@ class FakeSoloist(Soloist):
                 if "uri" in fields and fields["uri"] not in self.contexts:
                     return True  # like the real one: accepted, nothing happens
                 if "uri" in fields:
-                    if self.late_item and self.context_now not in (None, fields["uri"]):
-                        self.playback = self.playback | {"context": entity(fields["uri"], self.contexts[fields["uri"]][0])}
+                    if self.late_item and self.state == "paused" and self.context_now != fields["uri"]:
+                        self.playback = self.playback | {"status": "playing", "context": entity(fields["uri"], self.contexts[fields["uri"]][0]), "item": {"uri": "", "decorations": {}}}
                         self.context_now, (self.index, self.ms) = fields["uri"], self.own_place.get(fields["uri"], (0, 0))
                         self.state = "playing"
                         asyncio.get_running_loop().call_later(0.1, self._report)
@@ -111,7 +111,7 @@ class FakeSoloist(Soloist):
             self.placeholders -= 1
             hole = {"uri": "spotify:meta:node_rules_placeholder", "decorations": {}}
             return [hole, entity(*tracks[self.index]), hole]
-        return [entity(*t) if abs(n - self.index) <= 1 else {"uri": t[0], "entity_type": "episode", "decorations": {}} for n, t in enumerate(tracks)]
+        return [entity(t[0], t[1], t[2] if n == self.index else 0) if abs(n - self.index) <= 1 else {"uri": t[0], "entity_type": "episode", "decorations": {}} for n, t in enumerate(tracks)]
 
     # For tests
 
