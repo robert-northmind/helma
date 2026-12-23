@@ -102,6 +102,13 @@ class SoloistSetup:
             if await self._run(["systemctl", "--no-block", "restart", UNIT]) != 0:
                 raise SetupError("failed", "couldn't start Spotify's player")
 
+    async def restart(self) -> bool:
+        async with self._lock:
+            if await self._run(["systemctl", "--no-block", "restart", UNIT]) != 0:
+                log.warning("soloist: restart failed")
+                return False
+        return True
+
     async def watch(
         self,
         online: Callable[[], Awaitable[bool]] = online,
@@ -135,7 +142,5 @@ class SoloistSetup:
                 unit="{restart}",
                 description="Soloist restarted because it stayed logged out with the internet there",
             )
-            async with self._lock:
-                if await self._run(["systemctl", "--no-block", "restart", UNIT]) != 0:
-                    log.warning("soloist: restart failed")
+            await self.restart()
             stuck_since, not_before, wait = None, now + wait, min(wait * 2, BACKOFF[1])

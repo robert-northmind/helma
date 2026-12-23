@@ -20,7 +20,7 @@ from .players import Players
 from .power_sounds import PowerSounds
 from .screen import Screen
 from .soloist import Soloist
-from .soloist_setup import SoloistSetup
+from .soloist_setup import SoloistSetup, online
 from .speech import CLIPS_DIR, Speech
 from .spotify_shelf import SpotifyShelf, add_routes as add_spotify_routes
 from .spotify_stall import StallWatch
@@ -149,7 +149,7 @@ async def serve(args):
     if soloist is not None:
         tasks.append(asyncio.create_task(soloist.run()))
         tasks.append(asyncio.create_task(soloist_setup.watch()))
-        tasks.append(asyncio.create_task(StallWatch(player.spotify, dbm=status.dbm).run()))
+        tasks.append(asyncio.create_task(StallWatch(player.spotify, dbm=status.dbm, restart=soloist_setup.restart, online=online).run()))
     async def start_wifi():
         await wifi.cleanup()
         await wifi.apply_setting()

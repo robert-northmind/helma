@@ -41,6 +41,7 @@ import asyncio
 import json
 import logging
 import time
+from collections import deque
 from collections.abc import Callable
 
 import aiohttp
@@ -98,6 +99,7 @@ class Soloist:
         self.logged_in = False
         self.playback: dict = {}  # the last playback_state; {} while unknown
         self.last_command: tuple[str, float] | None = None  # (name, monotonic), for the logs
+        self.commands: deque[tuple[str, float]] = deque(maxlen=6)  # the last ones, likewise
         self._ws: aiohttp.ClientWebSocketResponse | None = None
         self._queues: list[dict] | None = None  # answers while queue() waits
         self._queue_seen = asyncio.Event()
@@ -161,6 +163,7 @@ class Soloist:
             await ws.send_json({"type": "command", "command": name, **fields})
             if not name.startswith("get_"):
                 self.last_command = (name, time.monotonic())
+                self.commands.append(self.last_command)
             return True
         except (ConnectionError, aiohttp.ClientError) as err:
             log.warning("soloist: %s not sent: %s", name, err)

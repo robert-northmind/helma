@@ -26,7 +26,7 @@ import asyncio
 import itertools
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 
 from .soloist import Soloist, duration_of, is_placeholder, name_of
 from .store import Store, Track, volume_cap
@@ -45,6 +45,8 @@ SKIP_TIMEOUT = 4.0  # s for one skip to show
 LENGTH_TIMEOUT = 1.0  # s for a track's length to follow its title
 SHOW_TIMEOUT = 3.0  # s for a seek and play to show
 SEEK_SLACK = 5.0  # s around the wanted position that count as there
+GONE_TIMEOUT = 20.0  # s for a restarted Soloist to go away
+BACK_TIMEOUT = 60.0  # s for it to come back with its Spotify session
 SETTLE = 3.0  # s after a pause we sent in which "playing" is old news
 PLAYING = ("playing", "buffering")  # buffering: between tracks, after a seek
 OWN_PLACE = ("show", "audiobook")  # contexts Spotify starts where it left off
@@ -61,6 +63,7 @@ class SpotifyPlayer:
         self._cued: tuple[int, float] | None = None  # (track, position) while cued
         self._target: tuple[int, float] | None = None  # while play() is working
         self._reading = False  # while read_tracks() is working
+        self._recovering = False  # while recover() is working
         self._seen: tuple[int, float] = (0, 0.0)  # where the item was when last known
         self._was: tuple[int, bool] | None = None  # (track, playing) at the last change
         self._lock = asyncio.Lock()
@@ -83,8 +86,8 @@ class SpotifyPlayer:
 
     @property
     def busy(self) -> bool:
-        """play() or read_tracks() is moving Soloist around."""
-        return self._target is not None or self._reading
+        """play(), read_tracks() or recover() is moving Soloist around."""
+        return self._target is not None or self._reading or self._recovering
 
     def _uri(self) -> str | None:
         item = self.store.item(self.item_id) if self.item_id else None
@@ -163,6 +166,7 @@ class SpotifyPlayer:
             log.warning("play: Spotify isn't available (connected %s, logged in %s)", s.connected, s.logged_in)
             self.on_change()
             return "unavailable"
+        self._stop_recovering()
         async with self._lock:
             same = item_id == self.item_id and self._cued is None and self._loaded()
             if same and track is None:
@@ -347,6 +351,8 @@ class SpotifyPlayer:
     async def toggle(self) -> str | None:
         """Returns why a cued item didn't start, like play()."""
         s = self.soloist
+        if self._stop_recovering():
+            return None  # it shows as playing: this press is a pause
         if self.needs_start:
             return await self.play(self.item_id)
         elif s.status in PLAYING:
@@ -356,6 +362,7 @@ class SpotifyPlayer:
 
     async def pause(self):
         """Stop the sound, whatever plays; nothing else changes."""
+        self._stop_recovering()
         if self.soloist.status in PLAYING and self._target is None:
             await self.soloist.command("pause")
 
@@ -398,6 +405,7 @@ class SpotifyPlayer:
     async def release(self):
         """Another player takes over: keep the resume point, stop the sound,
         let go of the item."""
+        self._stop_recovering()
         async with self._lock:
             self._save()
             if self.soloist.status in PLAYING:
@@ -416,6 +424,62 @@ class SpotifyPlayer:
         """Before the service exits."""
         self._run_saver(False)
         self._save()
+
+    # Getting a stuck Soloist going again
+
+    def place(self) -> tuple[str, int, float] | None:
+        """(item, track, position) now, while Soloist has our item."""
+        return (self.item_id, self._index(), self.soloist.position()) if self._live() else None
+
+    async def recover(self, restart: Callable[[], Awaitable[bool]], place: tuple[str, int, float] | None) -> str:
+        """Soloist plays without a sound (spotify_stall.py): restart it and
+        play on from `place`, where there last was one. Shows as starting
+        meanwhile; a pause, or playing something else, ends it. What a phone
+        started and isn't an item of ours stops: Helma can't start that at
+        its place. Returns "resumed", "stopped" (nothing to play on),
+        "cancelled", or what failed."""
+        s = self.soloist
+        item_id = self.item_id
+        if item_id is not None:
+            if place is None or place[0] != item_id:
+                place = (item_id, *self._seen)
+            self._target = self._seen = place[1:]
+            self.store.save_resume(item_id, *self._seen)
+        self._recovering = True
+        self._run_saver(False)
+        self.on_change()
+        try:
+            if not await restart():
+                return "restart_failed"
+            if not await self._while_recovering(lambda: not s.available, GONE_TIMEOUT):
+                return "restart_failed" if self._recovering else "cancelled"
+            if not await self._while_recovering(lambda: s.available, BACK_TIMEOUT):
+                return "not_back" if self._recovering else "cancelled"
+        finally:
+            going_on = self._stop_recovering()
+        if not going_on:
+            return "cancelled"
+        if item_id is None:
+            return "stopped"
+        return await self.play(item_id) or "resumed"
+
+    async def _while_recovering(self, condition: Callable[[], bool], timeout: float) -> bool:
+        deadline = time.monotonic() + timeout
+        while self._recovering and not condition():
+            if time.monotonic() >= deadline:
+                return False
+            await asyncio.sleep(0.05)
+        return self._recovering
+
+    def _stop_recovering(self) -> bool:
+        """End recover(), if it is at work. The item is cued where there last
+        was sound: Soloist comes back with it loaded, but further on."""
+        if not self._recovering:
+            return False
+        self._cued = self._target
+        self._recovering, self._target = False, None
+        self.on_change()
+        return True
 
     # Following Soloist
 
